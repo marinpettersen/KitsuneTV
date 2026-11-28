@@ -4017,6 +4017,12 @@ async def check_bookmark(slug: str = ""):
     return ok({"bookmarked": await is_bookmarked(slug)})
 
 
+def _mask_key(v):
+    """Key AI tidak pernah dikirim utuh ke UI: cukup prefix (untuk deteksi provider) + 4 akhir."""
+    if not v:
+        return ""
+    return "****" if len(v) <= 12 else v[:8] + "…" + v[-4:]
+
 @app.get("/api/settings")
 async def get_set():
     # Ambil seluruh setting dalam SATU query (get_settings_bulk) — sebelumnya
@@ -4037,7 +4043,7 @@ async def get_set():
         "sub_lang": _v("sub_lang", "English"),
         # Translate API (opsional). User isi via settings panel. Fallback ke
         # MyMemory kalau kosong. translate_apikey tidak pernah di-log.
-        "translate_apikey": _v("translate_apikey", ""),
+        "translate_apikey": _mask_key(_v("translate_apikey", "")),
         "translate_model": _v("translate_model", "gemini-3.1-flash-lite"),
         "translate_apiurl": _v("translate_apiurl", "https://generativelanguage.googleapis.com/v1beta/openai"),
         "translate_custom_prompt": _v("translate_custom_prompt", ""),
@@ -4053,7 +4059,10 @@ async def set_set(body: dict = None):
         if isinstance(val, str):
             val = val.strip().strip("\"'").strip()
             body["translate_apikey"] = val
-            if val:
+            # Form web mengirim balik nilai tersamar dari GET: jangan timpa key asli.
+            if val and val == _mask_key(await get_setting("translate_apikey", "")):
+                body.pop("translate_apikey")
+            elif val:
                 from api.translate import detect_provider_from_key
                 _, inferred_model, inferred_url = detect_provider_from_key(val)
                 if not body.get("translate_model"):
