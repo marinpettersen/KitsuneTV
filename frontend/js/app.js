@@ -7961,7 +7961,17 @@ async function syncAction(body){
       headers: {"Content-Type": "application/json"},
       body: body ? JSON.stringify(body) : undefined
     }).then(function(x){ return x.json(); });
-    if(!r || !r.success){ toast((r && r.error) || "Sinkron gagal", 2000); return null; }
+    if(r && r.error){
+      // Ditolak (mis. kode salah): beri tahu, lalu tampilkan lagi status yang sebenarnya.
+      toast(r.error, 2000);
+      if(body) syncAction(null);
+      return null;
+    }
+    if(!r || !r.success){
+      // Mis. 404 dari backend versi lama yang belum punya /api/sync.
+      if(st){ st.textContent = "Backend belum mendukung sinkron. Tutup lalu buka lagi aplikasinya"; st.className = "badge-status ongoing"; }
+      return null;
+    }
     renderSyncStatus(r.data);
     return r.data;
   }catch(e){
