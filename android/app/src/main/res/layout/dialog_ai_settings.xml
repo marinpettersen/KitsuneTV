@@ -173,7 +173,20 @@
                 android:textSize="12sp"
                 android:paddingHorizontal="10dp"
                 android:inputType="textPassword"
-                android:layout_marginBottom="10dp" />
+                android:layout_marginBottom="6dp" />
+
+            <!-- TV: tempel key dari HP lewat QR (tidak bisa copy-paste pakai remote) -->
+            <Button
+                android:id="@+id/btn_ai_from_phone"
+                android:layout_width="match_parent"
+                android:layout_height="38dp"
+                android:layout_marginBottom="10dp"
+                android:background="@drawable/bg_menu_toggle"
+                android:text="Tempel dari HP (pindai QR)"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="12sp"
+                android:visibility="gone" />
 
             <!-- Model Input Field -->
             <TextView

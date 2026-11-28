@@ -2457,6 +2457,117 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    /** QR berisi alamat sementara di TV; HP membuka halaman itu dan menempel API key. */
+    private void showPhoneKeySetupDialog(Dialog aiDialog) {
+        Dialog qr = new Dialog(this);
+        qr.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        box.setBackgroundResource(R.drawable.bg_dialog_card);
+        box.setPadding(dpToPx(24), dpToPx(20), dpToPx(24), dpToPx(20));
+
+        TextView title = new TextView(this);
+        title.setText("Tempel API key dari HP");
+        title.setTextColor(0xFFF2F0EC);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.text_title_large));
+        box.addView(title);
+
+        ImageView img = new ImageView(this);
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dpToPx(200), dpToPx(200));
+        ilp.setMargins(0, dpToPx(14), 0, dpToPx(12));
+        box.addView(img, ilp);
+
+        TextView info = new TextView(this);
+        info.setGravity(Gravity.CENTER);
+        info.setTextColor(0xFFA3A09A);
+        info.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.text_caption));
+        info.setText("Menyiapkan...");
+        info.setMinLines(4);
+        box.addView(info, new LinearLayout.LayoutParams(dpToPx(340), ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        Button btnCancel = new Button(this);
+        btnCancel.setText("Batal");
+        btnCancel.setAllCaps(false);
+        btnCancel.setTextColor(0xFFF2F0EC);
+        btnCancel.setBackgroundResource(R.drawable.bg_menu_toggle);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dpToPx(140), dpToPx(38));
+        blp.setMargins(0, dpToPx(14), 0, 0);
+        box.addView(btnCancel, blp);
+        TvFocusHelper.attachFocusScale(btnCancel, 1.06f, 4f);
+
+        qr.setContentView(box);
+        if (qr.getWindow() != null) qr.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+
+        final PhoneSetupServer[] holder = new PhoneSetupServer[1];
+        PhoneSetupServer srv = new PhoneSetupServer(new PhoneSetupServer.Listener() {
+            @Override
+            public String onKey(String key) {
+                try {
+                    HttpURLConnection conn = (HttpURLConnection) new URL("http://127.0.0.1:8767/api/settings").openConnection();
+                    conn.setRequestMethod("POST");
+                    conn.setRequestProperty("Content-Type", "application/json");
+                    conn.setConnectTimeout(3000);
+                    conn.setDoOutput(true);
+                    JSONObject body = new JSONObject();
+                    body.put("translate_apikey", key);
+                    conn.getOutputStream().write(body.toString().getBytes("UTF-8"));
+                    int code = conn.getResponseCode();
+                    conn.disconnect();
+                    if (code != 200) return "backend menjawab " + code;
+                } catch (Exception e) {
+                    return "backend tidak terjangkau";
+                }
+                runOnUiThread(() -> {
+                    qr.dismiss();
+                    if (aiDialog != null) aiDialog.dismiss();
+                    showCommandOutput("> tatap$ [OK] API key diterima dari HP", false);
+                    Toast.makeText(MainActivity.this, "API key tersimpan dari HP", Toast.LENGTH_LONG).show();
+                });
+                return null;
+            }
+
+            @Override
+            public void onStopped() {
+                runOnUiThread(() -> { if (qr.isShowing()) info.setText("Waktu habis. Tutup lalu buka lagi untuk QR baru."); });
+            }
+        });
+        holder[0] = srv;
+        btnCancel.setOnClickListener(v -> qr.dismiss());
+        qr.setOnDismissListener(d -> holder[0].stop());
+        qr.show();
+        btnCancel.requestFocus();
+
+        new Thread(() -> {
+            String url;
+            try { url = srv.start(); } catch (Exception e) { url = null; }
+            final String u = url;
+            if (u == null) {
+                runOnUiThread(() -> info.setText("TV tidak terhubung ke jaringan lokal (Wi-Fi/LAN)."));
+                return;
+            }
+            final android.graphics.Bitmap bmp = qrBitmap(u, dpToPx(200));
+            runOnUiThread(() -> {
+                img.setImageBitmap(bmp);
+                info.setText("Pindai pakai kamera HP yang satu Wi-Fi dengan TV, lalu tempel key dan tekan Kirim.\n" + u.substring(0, u.indexOf("/k/")) + " · berlaku 5 menit");
+            });
+        }).start();
+    }
+
+    private static android.graphics.Bitmap qrBitmap(String text, int size) {
+        try {
+            com.google.zxing.common.BitMatrix m = new com.google.zxing.qrcode.QRCodeWriter()
+                    .encode(text, com.google.zxing.BarcodeFormat.QR_CODE, size, size,
+                            java.util.Collections.singletonMap(com.google.zxing.EncodeHintType.MARGIN, 2));
+            int w = m.getWidth(), h = m.getHeight();
+            int[] px = new int[w * h];
+            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) px[y * w + x] = m.get(x, y) ? 0xFF101012 : 0xFFFFFFFF;
+            return android.graphics.Bitmap.createBitmap(px, w, h, android.graphics.Bitmap.Config.ARGB_8888);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     private void showTranslateLogsDialog() {
         Dialog dialog = new Dialog(this);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -2538,6 +2649,13 @@ public class MainActivity extends Activity {
         Button btnPromptReset = dialog.findViewById(R.id.btn_prompt_preset_reset);
 
         btnClose.setOnClickListener(v -> dialog.dismiss());
+
+        Button btnFromPhone = dialog.findViewById(R.id.btn_ai_from_phone);
+        if (btnFromPhone != null && TvFocusHelper.isTv(this)) {
+            btnFromPhone.setVisibility(View.VISIBLE);
+            TvFocusHelper.attachFocusScale(btnFromPhone, 1.04f, 4f);
+            btnFromPhone.setOnClickListener(v -> showPhoneKeySetupDialog(dialog));
+        }
 
         etKey.addTextChangedListener(new TextWatcher() {
             @Override
