@@ -4076,6 +4076,19 @@ async def set_set(body: dict = None):
             await set_setting(k, body[k])
     return await get_set()
 
+@app.post("/api/translate/models")
+async def get_translate_models_api(body: dict = None):
+    """Model yang tersedia untuk API key: key dari body (baru diketik) atau key tersimpan.
+    Nilai tersamar dari GET /api/settings dianggap 'pakai key tersimpan'."""
+    from api.translate import fetch_live_models
+    body = body or {}
+    stored = await get_setting("translate_apikey", "")
+    key = str(body.get("apikey") or "").strip()
+    if not key or key == _mask_key(stored):
+        key = stored
+    apiurl = str(body.get("apiurl") or "") or await get_setting("translate_apiurl", "")
+    return ok(await fetch_live_models(key, apiurl))
+
 @app.get("/api/translate/providers")
 async def get_translate_providers_api():
     """Mengembalikan katalog resmi provider AI free-tier dan model-model yang didukung."""

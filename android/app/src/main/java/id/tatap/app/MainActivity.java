@@ -2619,6 +2619,70 @@ public class MainActivity extends Activity {
         loadLogs.run();
     }
 
+    /** Daftar model dari provider sesuai key (backend /api/translate/models), lalu isi kolom model. */
+    private void showLiveModelPicker(EditText etKey, EditText etUrl, EditText etModel) {
+        Toast.makeText(this, "Mengambil daftar model...", Toast.LENGTH_SHORT).show();
+        String typedKey = etKey.getText().toString().trim();
+        String url = etUrl.getText().toString().trim();
+        new Thread(() -> {
+            String[] ids = new String[0];
+            String[] labels = new String[0];
+            boolean live = false;
+            try {
+                JSONObject body = new JSONObject();
+                body.put("apikey", typedKey);
+                body.put("apiurl", url);
+                HttpURLConnection conn = (HttpURLConnection) new URL("http://127.0.0.1:8767/api/translate/models").openConnection();
+                conn.setConnectTimeout(3000);
+                conn.setReadTimeout(15000);
+                conn.setRequestMethod("POST");
+                conn.setDoOutput(true);
+                conn.setRequestProperty("Content-Type", "application/json");
+                try (java.io.OutputStream os = conn.getOutputStream()) {
+                    os.write(body.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                }
+                BufferedReader r = new BufferedReader(new InputStreamReader(conn.getInputStream()));
+                StringBuilder sb = new StringBuilder();
+                String line;
+                while ((line = r.readLine()) != null) sb.append(line);
+                r.close();
+                JSONObject d = new JSONObject(sb.toString()).optJSONObject("data");
+                JSONArray arr = d != null ? d.optJSONArray("models") : null;
+                live = d != null && "live".equals(d.optString("source"));
+                if (arr != null) {
+                    ids = new String[arr.length()];
+                    labels = new String[arr.length()];
+                    for (int i = 0; i < arr.length(); i++) {
+                        JSONObject m = arr.getJSONObject(i);
+                        ids[i] = m.optString("id");
+                        String desc = m.optString("desc", "");
+                        labels[i] = desc.isEmpty() ? ids[i] : ids[i] + "\n" + desc;
+                    }
+                }
+            } catch (Exception ignored) {}
+            final String[] fIds = ids, fLabels = labels;
+            final boolean fLive = live;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (fIds.length == 0) {
+                    Toast.makeText(this, "Daftar model tidak bisa diambil. Cek key dan koneksi", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                String cur = etModel.getText().toString().trim();
+                int sel = java.util.Arrays.asList(fIds).indexOf(cur);
+                AlertDialog dlg = new AlertDialog.Builder(this)
+                        .setTitle(fLive ? "Model tersedia untuk key ini" : "Model bawaan (key belum terbaca)")
+                        .setSingleChoiceItems(fLabels, sel, (di, which) -> {
+                            etModel.setText(fIds[which]);
+                            di.dismiss();
+                        })
+                        .setNegativeButton("Batal", null)
+                        .create();
+                dlg.show();
+            });
+        }).start();
+    }
+
     private void showAiSettingsDialog() {
         Dialog dialog = new Dialog(this);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -2655,6 +2719,12 @@ public class MainActivity extends Activity {
             btnFromPhone.setVisibility(View.VISIBLE);
             TvFocusHelper.attachFocusScale(btnFromPhone, 1.04f, 4f);
             btnFromPhone.setOnClickListener(v -> showPhoneKeySetupDialog(dialog));
+        }
+
+        Button btnPickModel = dialog.findViewById(R.id.btn_ai_pick_model);
+        if (btnPickModel != null) {
+            TvFocusHelper.attachFocusScale(btnPickModel, 1.04f, 4f);
+            btnPickModel.setOnClickListener(v -> showLiveModelPicker(etKey, etUrl, etModel));
         }
 
         etKey.addTextChangedListener(new TextWatcher() {

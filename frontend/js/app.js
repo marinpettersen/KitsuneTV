@@ -6656,8 +6656,37 @@ function detectAiProviderKey(url, key) {
   return "gemini";
 }
 
+// Daftar model live per provider dari backend (/api/translate/models), mengikuti key pengguna.
+// Katalog AI_FREE_CATALOG hanya cadangan saat offline/key belum ada.
+var _liveAiModels = {};
+var _liveAiModelsPending = {};
+function loadLiveAiModels(providerKey) {
+  var keyEl = $("ai-input-key"), urlEl = $("ai-input-url");
+  var typedKey = keyEl ? keyEl.value.trim() : "";
+  if (typedKey && detectAiProviderKey("", typedKey) !== providerKey) typedKey = "";
+  var provData = AI_FREE_CATALOG[providerKey] || AI_FREE_CATALOG.gemini;
+  var cacheId = providerKey + "|" + typedKey;
+  if (_liveAiModels[cacheId] || _liveAiModelsPending[cacheId]) return;
+  _liveAiModelsPending[cacheId] = true;
+  fetch("/api/translate/models", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({apikey: typedKey, apiurl: provData.url || (urlEl ? urlEl.value : "")})
+  }).then(function(r){ return r.json(); }).then(function(res){
+    var d = res && res.data;
+    if (!d || d.source !== "live" || !d.models || !d.models.length) return;
+    if (detectAiProviderKey("", typedKey) !== providerKey && typedKey) return;
+    _liveAiModels[cacheId] = d.models;
+    _liveAiModels[providerKey] = d.models;
+    renderFreeTierModels(providerKey);
+  }).catch(function(){}).then(function(){ delete _liveAiModelsPending[cacheId]; });
+}
+
 function renderFreeTierModels(providerKey, activeModel) {
   var provData = AI_FREE_CATALOG[providerKey] || AI_FREE_CATALOG.gemini;
+  var liveModels = _liveAiModels[providerKey];
+  if (!liveModels) loadLiveAiModels(providerKey);
+  provData = Object.assign({}, provData, {models: liveModels || provData.models});
   var currentModel = (activeModel || ($("ai-input-model") ? $("ai-input-model").value : "") || provData.defaultModel).trim();
 
   // Update badge provider
@@ -6680,7 +6709,7 @@ function renderFreeTierModels(providerKey, activeModel) {
     (provData.models || []).forEach(function(m){
       var opt = document.createElement("option");
       opt.value = m.id;
-      opt.label = m.tag + " - " + m.desc;
+      opt.label = m.desc ? (m.tag + " - " + m.desc) : m.tag;
       dl.appendChild(opt);
     });
   }

@@ -208,7 +208,19 @@
                 android:textSize="12sp"
                 android:paddingHorizontal="10dp"
                 android:singleLine="true"
-                android:layout_marginBottom="10dp" />
+                android:layout_marginBottom="6dp" />
+
+            <!-- Pilih dari daftar model yang benar-benar tersedia untuk key (POST /api/translate/models) -->
+            <Button
+                android:id="@+id/btn_ai_pick_model"
+                android:layout_width="match_parent"
+                android:layout_height="38dp"
+                android:layout_marginBottom="10dp"
+                android:background="@drawable/bg_menu_toggle"
+                android:text="Pilih model gratis yang tersedia"
+                android:textAllCaps="false"
+                android:textColor="@color/text_primary"
+                android:textSize="12sp" />
 
             <!-- API URL Field -->
             <TextView
