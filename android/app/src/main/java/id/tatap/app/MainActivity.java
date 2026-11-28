@@ -524,12 +524,7 @@ public class MainActivity extends Activity {
                 btnToggleMenu.setPadding(0, 0, 0, 0);
                 btnToggleMenu.setCompoundDrawablePadding(dpToPx(4));
 
-                btnStatusPower.setNextFocusRightId(R.id.btn_toggle_menu);
-                btnStatusPower.setNextFocusDownId(R.id.btn_status_power);
-                btnToggleMenu.setNextFocusLeftId(R.id.btn_status_power);
-                btnToggleMenu.setNextFocusUpId(R.id.btn_tab_genre);
-                btnToggleMenu.setNextFocusRightId(R.id.rv_anime_grid);
-                btnToggleMenu.setNextFocusDownId(R.id.btn_toggle_menu);
+                wireTvBottomFocus();
             } else {
                 layoutTvBottomControls.setOrientation(LinearLayout.VERTICAL);
                 layoutTvBottomControls.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -549,14 +544,26 @@ public class MainActivity extends Activity {
                 btnToggleMenu.setCompoundDrawablePadding(0);
                 btnToggleMenu.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
 
-                btnStatusPower.setNextFocusDownId(R.id.btn_toggle_menu);
-                btnStatusPower.setNextFocusRightId(R.id.rv_anime_grid);
-                btnToggleMenu.setNextFocusUpId(R.id.btn_status_power);
-                btnToggleMenu.setNextFocusLeftId(R.id.btn_toggle_menu);
-                btnToggleMenu.setNextFocusRightId(R.id.rv_anime_grid);
-                btnToggleMenu.setNextFocusDownId(R.id.btn_toggle_menu);
+                wireTvBottomFocus();
             }
         }
+    }
+
+    /** Tombol status backend dan Menu di bawah sidebar TV: kanan/bawah dari status selalu ke Menu,
+     *  kiri/atas dari Menu kembali ke status, atas dari status ke tab terakhir yang terlihat. */
+    private void wireTvBottomFocus() {
+        if (btnStatusPower == null || btnToggleMenu == null) return;
+        TextView[] tabs = navTabs();
+        int lastTab = R.id.btn_status_power;
+        for (TextView t : tabs) if (t != null && t.getVisibility() == View.VISIBLE) lastTab = t.getId();
+        btnStatusPower.setNextFocusUpId(lastTab);
+        btnStatusPower.setNextFocusLeftId(R.id.btn_status_power);
+        btnStatusPower.setNextFocusRightId(R.id.btn_toggle_menu);
+        btnStatusPower.setNextFocusDownId(R.id.btn_toggle_menu);
+        btnToggleMenu.setNextFocusUpId(R.id.btn_status_power);
+        btnToggleMenu.setNextFocusLeftId(R.id.btn_status_power);
+        btnToggleMenu.setNextFocusRightId(R.id.rv_anime_grid);
+        btnToggleMenu.setNextFocusDownId(R.id.btn_toggle_menu);
     }
 
     private void applyTvTopBarCompression() {
@@ -586,18 +593,7 @@ public class MainActivity extends Activity {
                 layoutSearchBox.setNextFocusRightId(R.id.rv_anime_grid);
                 layoutSearchBox.setNextFocusLeftId(R.id.layout_search_box);
             }
-            if (btnStatusPower != null) {
-                btnStatusPower.setNextFocusUpId(R.id.btn_tab_genre);
-                btnStatusPower.setNextFocusRightId(isTvSidebarExpanded ? R.id.btn_toggle_menu : R.id.rv_anime_grid);
-                btnStatusPower.setNextFocusLeftId(R.id.btn_status_power);
-                btnStatusPower.setNextFocusDownId(isTvSidebarExpanded ? R.id.btn_status_power : R.id.btn_toggle_menu);
-            }
-            if (btnToggleMenu != null) {
-                btnToggleMenu.setNextFocusUpId(isTvSidebarExpanded ? R.id.btn_tab_genre : R.id.btn_status_power);
-                btnToggleMenu.setNextFocusLeftId(isTvSidebarExpanded ? R.id.btn_status_power : R.id.btn_toggle_menu);
-                btnToggleMenu.setNextFocusRightId(R.id.rv_anime_grid);
-                btnToggleMenu.setNextFocusDownId(R.id.btn_toggle_menu);
-            }
+            wireTvBottomFocus();
             setTvSidebarExpanded(isTvSidebarExpanded, false);
             updateTabButtons();
             return;
@@ -1215,6 +1211,14 @@ public class MainActivity extends Activity {
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        // Tombol status backend -> Menu. Harus sebelum tvHome, yang membawa semua tombol kanan
+        // dari sidebar ke baris anime.
+        if (event.getAction() == KeyEvent.ACTION_DOWN && event.getKeyCode() == KeyEvent.KEYCODE_DPAD_RIGHT
+                && btnStatusPower != null && getCurrentFocus() == btnStatusPower
+                && btnToggleMenu != null && btnToggleMenu.isShown()) {
+            btnToggleMenu.requestFocus();
+            return true;
+        }
         if (tvHome != null && "beranda".equals(currentView)) {
             View f = getCurrentFocus();
             boolean inSidebar = f != null && layoutTvSidebar != null && isViewDescendantOf(f, layoutTvSidebar);
