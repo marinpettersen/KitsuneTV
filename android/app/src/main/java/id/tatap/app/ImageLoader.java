@@ -52,13 +52,20 @@ public class ImageLoader {
     }
 
     public static void load(final String urlString, final ImageView imageView) {
+        load(urlString, imageView, 0, 0);
+    }
+
+    /** reqW/reqH = 0: ukuran kartu poster bawaan. Gambar besar (hero) memakai kunci cache tersendiri. */
+    public static void load(final String urlString, final ImageView imageView, final int wantW, final int wantH) {
         if (urlString == null || urlString.isEmpty()) {
             imageView.setImageDrawable(null);
             return;
         }
 
-        Bitmap cached = memoryCache.get(urlString);
+        final String cacheKey = wantW > 0 ? urlString + "@" + wantW : urlString;
+        Bitmap cached = memoryCache.get(cacheKey);
         if (cached != null) {
+            imageView.setTag(urlString);
             imageView.setAlpha(1.0f);
             imageView.setImageBitmap(cached);
             return;
@@ -85,8 +92,8 @@ public class ImageLoader {
                     BitmapFactory.decodeByteArray(data, 0, data.length, opts);
 
                     // Downsample target: TV 180x260 (hemat 63% RAM), Mobile 300x420
-                    int reqW = isTv ? 180 : 300;
-                    int reqH = isTv ? 260 : 420;
+                    int reqW = wantW > 0 ? wantW : (isTv ? 180 : 300);
+                    int reqH = wantH > 0 ? wantH : (isTv ? 260 : 420);
                     opts.inSampleSize = calculateInSampleSize(opts, reqW, reqH);
                     opts.inJustDecodeBounds = false;
                     // Gunakan format 16-bit RGB_565 (2 byte/pixel) alih-alih ARGB_8888 (4 byte/pixel)
@@ -94,7 +101,7 @@ public class ImageLoader {
 
                     Bitmap bitmap = BitmapFactory.decodeByteArray(data, 0, data.length, opts);
                     if (bitmap != null) {
-                        memoryCache.put(urlString, bitmap);
+                        memoryCache.put(cacheKey, bitmap);
                         mainHandler.post(() -> {
                             if (urlString.equals(imageView.getTag())) {
                                 if (isTv) {

@@ -37,6 +37,49 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
     public void setOptionsEnabled(boolean on) { optionsEnabled = on; }
     public List<JSONObject> getItems() { return new ArrayList<>(items); }
 
+    /** Intent ke halaman detail untuk satu item (dipakai kartu dan hero beranda TV). */
+    public static Intent detailIntent(Context context, JSONObject item) {
+        String epsCounter = item.optString("eps_counter", "");
+        boolean isFinished = item.optBoolean("is_finished", false);
+        if (!isFinished && !epsCounter.isEmpty()) {
+            String[] parts = epsCounter.split("/");
+            if (parts.length == 2 && !parts[1].equals("?")) {
+                try {
+                    int cur = Integer.parseInt(parts[0].trim());
+                    int tot = Integer.parseInt(parts[1].trim());
+                    if (tot > 0 && cur >= tot) isFinished = true;
+                } catch (Exception ignored) {}
+            }
+        }
+        String badge = item.optString("badge", "");
+        String rawStatus = item.optString("status", isFinished ? "finished" : (badge.equalsIgnoreCase("ONGOING") ? "releasing" : ""));
+        String status = (isFinished && (rawStatus.isEmpty() || rawStatus.equalsIgnoreCase("releasing"))) ? "finished" : rawStatus;
+        org.json.JSONArray genresArr = item.optJSONArray("genres");
+        String itemSlug = item.optString("id", item.optString("slug", ""));
+        if (itemSlug.isEmpty()) itemSlug = item.optString("slug", "");
+        String rawMode = item.optString("mode", "sub");
+        if (!"dub".equalsIgnoreCase(rawMode)) rawMode = "sub";
+
+        Intent intent = new Intent(context, DetailActivity.class);
+        intent.putExtra("slug", itemSlug);
+        intent.putExtra("mode", rawMode);
+        intent.putExtra("title", item.optString("title", "Tanpa Judul"));
+        intent.putExtra("poster", item.optString("poster", ""));
+        intent.putExtra("type", item.optString("type", ""));
+        intent.putExtra("eps", item.optString("eps", ""));
+        intent.putExtra("sub", item.optString("sub", ""));
+        intent.putExtra("eps_counter", epsCounter);
+        intent.putExtra("synopsis", item.optString("synopsis", ""));
+        intent.putExtra("score", item.optDouble("score", 0.0));
+        intent.putExtra("studio", item.optString("studio", ""));
+        intent.putExtra("season", item.optString("season", ""));
+        intent.putExtra("year", item.optString("year", ""));
+        intent.putExtra("status", status);
+        intent.putExtra("source", item.optString("source", ""));
+        intent.putExtra("genres", genresArr != null ? genresArr.toString() : "");
+        return intent;
+    }
+
     // Mode kartu ringkas untuk baris horizontal beranda TV: lebar & tinggi poster tetap, meta disembunyikan.
     private int compactWidthPx = 0;
     private int compactPosterHeightPx = 0;
@@ -286,32 +329,7 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         }
         holder.itemView.setOnClickListener(v -> {
             HapticHelper.performClick(v);
-            Intent intent = new Intent(context, DetailActivity.class);
-            String itemSlug = slug;
-            if (itemSlug == null || itemSlug.isEmpty()) {
-                itemSlug = item.optString("id", "");
-            }
-            String rawMode = item.optString("mode", "sub");
-            if (!"dub".equalsIgnoreCase(rawMode)) {
-                rawMode = "sub";
-            }
-            intent.putExtra("slug", itemSlug);
-            intent.putExtra("mode", rawMode);
-            intent.putExtra("title", title);
-            intent.putExtra("poster", poster);
-            intent.putExtra("type", type);
-            intent.putExtra("eps", eps);
-            intent.putExtra("sub", sub);
-            intent.putExtra("eps_counter", epsCounter);
-            intent.putExtra("synopsis", synopsis);
-            intent.putExtra("score", score);
-            intent.putExtra("studio", studio);
-            intent.putExtra("season", season);
-            intent.putExtra("year", year);
-            intent.putExtra("status", status);
-            intent.putExtra("source", source);
-            intent.putExtra("genres", genresStr);
-            context.startActivity(intent);
+            context.startActivity(detailIntent(context, item));
         });
     }
 

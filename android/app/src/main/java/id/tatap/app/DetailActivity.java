@@ -105,6 +105,7 @@ public class DetailActivity extends Activity {
         setContentView(R.layout.activity_detail);
 
         slug = getIntent().getStringExtra("slug");
+        autoplayPending = getIntent().getBooleanExtra("autoplay", false);
         String passedMode = getIntent().getStringExtra("mode");
         mode = (passedMode != null && !passedMode.isEmpty() && "dub".equalsIgnoreCase(passedMode)) ? "dub" : "sub";
         title = getIntent().getStringExtra("title");
@@ -329,6 +330,8 @@ public class DetailActivity extends Activity {
         }
     }
 
+    private boolean autoplayPending = false;
+
     private void playEpisode(int ep) {
         prefs.edit()
                 .putInt("last_ep_" + slug, ep)
@@ -424,6 +427,11 @@ public class DetailActivity extends Activity {
                         if (pbLoading != null) pbLoading.setVisibility(View.GONE);
                         originalEpisodes.clear();
                         originalEpisodes.addAll(list);
+                        if (autoplayPending && !list.isEmpty() && btnQuickPlay != null) {
+                            // Dari tombol "Lanjutkan" di hero beranda TV: langsung putar.
+                            autoplayPending = false;
+                            btnQuickPlay.post(() -> btnQuickPlay.performClick());
+                        }
                         if ((synopsis == null || synopsis.trim().isEmpty() || apiSynopsis.length() > synopsis.length()) && !apiSynopsis.trim().isEmpty()) {
                             synopsis = apiSynopsis;
                             setupSynopsis(apiSynopsis);

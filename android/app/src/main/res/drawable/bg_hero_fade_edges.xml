@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hero beranda TV: lunakkan tepi kanan & atas gambar supaya tidak terlihat seperti kotak -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:gravity="end" android:width="96dp">
+        <shape><gradient android:angle="0" android:startColor="#00101012" android:endColor="#FF101012" /></shape>
+    </item>
+    <item android:gravity="top" android:height="56dp">
+        <shape><gradient android:angle="270" android:startColor="#FF101012" android:endColor="#00101012" /></shape>
+    </item>
+</layer-list>

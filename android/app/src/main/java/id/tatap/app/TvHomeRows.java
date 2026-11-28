@@ -1,13 +1,16 @@
 package id.tatap.app;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.graphics.Rect;
 import android.os.Parcelable;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -75,10 +78,31 @@ final class TvHomeRows {
     private final ExecutorService io = Executors.newFixedThreadPool(2);
     private int lastRow = 0, lastCol = 0;
 
+    // Hero: anime yang sedang disorot (gambar besar, judul, info, tombol aksi).
+    private final View home;
+    private final ImageView heroImage;
+    private final TextView heroKicker, heroTitle, heroMeta, heroSynopsis, heroPlay;
+    private final ImageView heroFav, heroInfo;
+    private JSONObject heroItem;
+    private String heroImageUrl = "";
+    private boolean heroFavOn = false;
+    private final Runnable heroFromFocus = this::showHeroFromFocus;
+
     TvHomeRows(Activity activity, RecyclerView rv, Host host) {
         this.activity = activity;
         this.rv = rv;
         this.host = host;
+        View parent = (View) rv.getParent();
+        home = parent != null && parent.getId() == R.id.layout_tv_home ? parent : rv;
+        heroImage = home.findViewById(R.id.iv_hero_backdrop);
+        heroKicker = home.findViewById(R.id.tv_hero_kicker);
+        heroTitle = home.findViewById(R.id.tv_hero_title);
+        heroMeta = home.findViewById(R.id.tv_hero_meta);
+        heroSynopsis = home.findViewById(R.id.tv_hero_synopsis);
+        heroPlay = home.findViewById(R.id.btn_hero_play);
+        heroFav = home.findViewById(R.id.btn_hero_fav);
+        heroInfo = home.findViewById(R.id.btn_hero_info);
+        setupHeroButtons();
         float d = activity.getResources().getDisplayMetrics().density;
         int cardW = Math.round(132 * d);
         int posterH = Math.round(176 * d);
@@ -118,12 +142,182 @@ final class TvHomeRows {
             if (pos != null) {
                 lastRow = pos[0];
                 lastCol = pos[1];
+                // Tunggu remote berhenti sebentar supaya gambar hero tidak dimuat tiap tekan tombol.
+                rv.removeCallbacks(heroFromFocus);
+                rv.postDelayed(heroFromFocus, 260);
             }
         });
     }
 
     void setVisible(boolean visible) {
-        rv.setVisibility(visible ? View.VISIBLE : View.GONE);
+        home.setVisibility(visible ? View.VISIBLE : View.GONE);
+        if (home != rv) rv.setVisibility(View.VISIBLE);
+    }
+
+    // ------------------------------------------------------------------ hero
+
+    private boolean hasHero() {
+        return heroTitle != null && heroPlay != null;
+    }
+
+    private boolean isHeroButton(View v) {
+        return v != null && (v == heroPlay || v == heroFav || v == heroInfo);
+    }
+
+    private void showHeroFromFocus() {
+        if (shown.isEmpty() || lastRow >= shown.size()) return;
+        Row r = shown.get(lastRow);
+        if (lastCol < r.items.size()) setHero(r.items.get(lastCol), r);
+    }
+
+    private void setHero(JSONObject item, Row row) {
+        if (!hasHero() || item == null) return;
+        String slug = slugOf(item);
+        if (heroItem != null && slug.equals(slugOf(heroItem))) return;
+        heroItem = item;
+
+        heroKicker.setText(row.title);
+        heroTitle.setText(item.optString("title", ""));
+        heroMeta.setText(metaOf(item));
+        String syn = item.optString("synopsis", "").replaceAll("<[^>]*>", "").trim();
+        heroSynopsis.setText(syn);
+        heroSynopsis.setVisibility(syn.isEmpty() ? View.GONE : View.VISIBLE);
+
+        // "episode" di baris riwayat = progres; di baris lain = episode terbaru yang tayang.
+        int ep = row.title.startsWith("Lanjutkan") ? item.optInt("episode", 0) : 0;
+        heroPlay.setText(ep > 0 ? "Lanjutkan · Ep " + ep : "Tonton");
+
+        // Banner landscape AniList bila ada; poster resolusi tinggi sebagai cadangan.
+        String banner = item.optString("banner", "");
+        String img = !banner.isEmpty() ? banner : item.optString("poster_hd", "");
+        if (img.isEmpty()) img = item.optString("poster", "");
+        if (heroImage != null && !img.equals(heroImageUrl)) {
+            heroImageUrl = img;
+            heroImage.setAlpha(banner.isEmpty() ? 0.55f : 0.9f);
+            ImageLoader.load(img, heroImage, 640, 360);
+        }
+        heroFavOn = "Favorit".equals(row.title);
+        renderHeroFav();
+        if (!heroFavOn) checkHeroFav(slug);
+    }
+
+    private static String slugOf(JSONObject o) {
+        String s = o.optString("id", "");
+        return s.isEmpty() ? o.optString("slug", "") : s;
+    }
+
+    private static String metaOf(JSONObject o) {
+        List<String> parts = new ArrayList<>();
+        double score = o.optDouble("score", 0);
+        if (score > 0) parts.add("★ " + String.format(java.util.Locale.US, "%.1f", score));
+        String season = o.optString("season", "");
+        if (!season.isEmpty()) parts.add(season);
+        String type = o.optString("type", "");
+        if (!type.isEmpty()) parts.add(type);
+        int ep = o.optInt("episode", 0);
+        String cnt = o.optString("eps_counter", "");
+        if (ep > 0) parts.add("Terakhir Ep " + ep);
+        else if (!cnt.isEmpty() && !cnt.startsWith("?")) parts.add("Ep " + cnt);
+        String time = o.optString("time", "");
+        if (!time.isEmpty()) parts.add("Tayang " + time);
+        String dur = o.optString("duration", "");
+        if (!dur.isEmpty()) parts.add(dur);
+        return android.text.TextUtils.join("  ·  ", parts);
+    }
+
+    private void renderHeroFav() {
+        if (heroFav == null) return;
+        heroFav.setImageResource(heroFavOn ? R.drawable.ic_check : R.drawable.ic_add);
+        heroFav.setContentDescription(heroFavOn ? "Hapus dari favorit" : "Tambah ke favorit");
+    }
+
+    private void checkHeroFav(final String slug) {
+        io.execute(() -> {
+            boolean on = false;
+            HttpURLConnection c = null;
+            try {
+                c = (HttpURLConnection) new URL("http://127.0.0.1:8767/api/bookmarks/check?slug="
+                        + java.net.URLEncoder.encode(slug, "UTF-8")).openConnection();
+                c.setConnectTimeout(3000);
+                c.setReadTimeout(3000);
+                StringBuilder sb = new StringBuilder();
+                try (BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"))) {
+                    String line;
+                    while ((line = r.readLine()) != null) sb.append(line);
+                }
+                JSONObject d = new JSONObject(sb.toString()).optJSONObject("data");
+                on = d != null && d.optBoolean("bookmarked", false);
+            } catch (Exception ignored) {
+            } finally {
+                if (c != null) c.disconnect();
+            }
+            final boolean result = on;
+            activity.runOnUiThread(() -> {
+                if (heroItem != null && slug.equals(slugOf(heroItem))) {
+                    heroFavOn = result;
+                    renderHeroFav();
+                }
+            });
+        });
+    }
+
+    private void setupHeroButtons() {
+        if (!hasHero()) return;
+        TvFocusHelper.attachFocusScale(heroPlay, 1.06f, 0f);
+        if (heroFav != null) TvFocusHelper.attachFocusScale(heroFav, 1.1f, 0f);
+        if (heroInfo != null) TvFocusHelper.attachFocusScale(heroInfo, 1.1f, 0f);
+        heroPlay.setOnClickListener(v -> {
+            if (heroItem == null) return;
+            Intent i = AnimeAdapter.detailIntent(activity, heroItem);
+            i.putExtra("autoplay", true);
+            activity.startActivity(i);
+        });
+        if (heroInfo != null) heroInfo.setOnClickListener(v -> {
+            if (heroItem != null) activity.startActivity(AnimeAdapter.detailIntent(activity, heroItem));
+        });
+        if (heroFav != null) heroFav.setOnClickListener(v -> toggleHeroFav());
+    }
+
+    private void toggleHeroFav() {
+        if (heroItem == null) return;
+        final JSONObject item = heroItem;
+        final boolean next = !heroFavOn;
+        heroFavOn = next;
+        renderHeroFav();
+        Toast.makeText(activity, next ? "Tersimpan ke Favorit" : "Dihapus dari Favorit", Toast.LENGTH_SHORT).show();
+        io.execute(() -> {
+            HttpURLConnection c = null;
+            try {
+                String slug = slugOf(item);
+                if (next) {
+                    c = (HttpURLConnection) new URL("http://127.0.0.1:8767/api/bookmarks").openConnection();
+                    c.setRequestMethod("POST");
+                    c.setRequestProperty("Content-Type", "application/json");
+                    c.setDoOutput(true);
+                    JSONObject b = new JSONObject();
+                    b.put("slug", slug);
+                    b.put("title", item.optString("title", ""));
+                    b.put("poster", item.optString("poster", ""));
+                    b.put("type", item.optString("type", ""));
+                    b.put("sub", item.optString("sub", ""));
+                    b.put("eps", item.optString("eps", ""));
+                    b.put("score", item.optDouble("score", 0));
+                    try (java.io.OutputStream os = c.getOutputStream()) {
+                        os.write(b.toString().getBytes("UTF-8"));
+                    }
+                } else {
+                    c = (HttpURLConnection) new URL("http://127.0.0.1:8767/api/bookmarks/"
+                            + java.net.URLEncoder.encode(slug, "UTF-8").replace("+", "%20")).openConnection();
+                    c.setRequestMethod("DELETE");
+                }
+                c.setConnectTimeout(3000);
+                c.getResponseCode();
+            } catch (Exception ignored) {
+            } finally {
+                if (c != null) c.disconnect();
+            }
+            activity.runOnUiThread(() -> load(true));
+        });
     }
 
     boolean hasRows() {
@@ -206,6 +400,11 @@ final class TvHomeRows {
         }
         shown.add(insertAt, row);
         rowsAdapter.notifyItemInserted(insertAt);
+        if (insertAt == 0 && !list.isEmpty() && !isHeroButton(activity.getCurrentFocus())
+                && positionOf(activity.getCurrentFocus()) == null) {
+            heroItem = null;
+            setHero(list.get(0), row);
+        }
         if (insertAt == 0 && !rv.canScrollVertically(-1)) rv.scrollToPosition(0);
     }
 
@@ -223,6 +422,29 @@ final class TvHomeRows {
             if (kc == KeyEvent.KEYCODE_DPAD_RIGHT) {
                 focusRowCol(Math.min(lastRow, shown.size() - 1), lastCol);
                 return true;
+            }
+            return false;
+        }
+
+        if (isHeroButton(focused)) {
+            switch (kc) {
+                case KeyEvent.KEYCODE_DPAD_DOWN:
+                    focusRowCol(Math.min(lastRow, shown.size() - 1), lastCol);
+                    return true;
+                case KeyEvent.KEYCODE_DPAD_UP:
+                    return true;
+                case KeyEvent.KEYCODE_DPAD_LEFT:
+                    if (focused == heroPlay) {
+                        View target = host.sidebarTarget();
+                        if (target != null) target.requestFocus();
+                    } else {
+                        (focused == heroInfo ? heroFav : heroPlay).requestFocus();
+                    }
+                    return true;
+                case KeyEvent.KEYCODE_DPAD_RIGHT:
+                    if (focused == heroPlay && heroFav != null) heroFav.requestFocus();
+                    else if (focused == heroFav && heroInfo != null) heroInfo.requestFocus();
+                    return true;
             }
             return false;
         }
@@ -251,6 +473,13 @@ final class TvHomeRows {
             case KeyEvent.KEYCODE_DPAD_UP:
             case KeyEvent.KEYCODE_DPAD_DOWN: {
                 int target = row + (kc == KeyEvent.KEYCODE_DPAD_DOWN ? 1 : -1);
+                if (target < 0 && hasHero() && heroPlay.getVisibility() == View.VISIBLE) {
+                    // Atas dari baris pertama: ke tombol hero untuk anime yang sedang disorot.
+                    rv.removeCallbacks(heroFromFocus);
+                    showHeroFromFocus();
+                    heroPlay.requestFocus();
+                    return true;
+                }
                 if (target < 0 || target >= shown.size()) return true;
                 View card = inner != null ? inner.findContainingItemView(focused) : null;
                 int x = card != null ? card.getLeft() : 0;

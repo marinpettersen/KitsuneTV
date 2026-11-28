@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hero beranda TV: gambar menyatu ke baris di bawahnya -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient android:angle="90" android:startColor="#FF101012" android:centerColor="#80101012" android:centerY="0.3" android:endColor="#00101012" />
+</shape>
