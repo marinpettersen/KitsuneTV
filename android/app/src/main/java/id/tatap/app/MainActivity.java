@@ -2691,6 +2691,7 @@ public class MainActivity extends Activity {
         Button btnJoin = mk.apply("Pakai kode ini");
         Button btnFromPhone = tv ? mk.apply("Tempel kode dari HP (pindai QR)") : null;
         Button btnNow = mk.apply("Sinkron sekarang");
+        Button btnAi = mk.apply("Pengaturan AI ikut: mati");
         Button btnNew = mk.apply("Buat kode baru");
         Button btnOff = mk.apply("Matikan sinkron");
         Button btnClose = mk.apply("Tutup");
@@ -2704,6 +2705,11 @@ public class MainActivity extends Activity {
             status.setText(syncStatusText(d));
             String c = d != null ? d.optString("code", "") : "";
             code.setText(c.isEmpty() ? "Belum ada kode" : c);
+            boolean aiOn = d != null && d.optBoolean("ai");
+            btnAi.setText("Pengaturan AI ikut: " + (aiOn ? "aktif" : "mati"));
+            btnAi.setTag(aiOn);
+            btnAi.setEnabled(!c.isEmpty());
+            btnAi.setAlpha(c.isEmpty() ? 0.5f : 1f);
             if (tv && !c.isEmpty()) {
                 qr.setImageBitmap(qrBitmap(c, dpToPx(120)));
                 qr.setVisibility(View.VISIBLE);
@@ -2749,6 +2755,21 @@ public class MainActivity extends Activity {
                     }, "Kode sinkron diterima dari HP"));
         }
         btnNow.setOnClickListener(v -> run.accept(act.apply("now")));
+        btnAi.setOnClickListener(v -> {
+            boolean on = Boolean.TRUE.equals(btnAi.getTag());
+            Runnable go = () -> {
+                JSONObject o = act.apply("ai");
+                try { o.put("enabled", !on); } catch (Exception ignored) {}
+                run.accept(o);
+            };
+            if (on) { go.run(); return; }
+            new AlertDialog.Builder(this)
+                    .setTitle("Ikut sinkronkan pengaturan AI?")
+                    .setMessage("API key, model, endpoint dan prompt dikirim terenkripsi. Siapa pun yang punya kode sinkron bisa membukanya. Bila perangkat lain sudah mengirim pengaturan AI, pengaturan itu yang dipakai di sini.")
+                    .setPositiveButton("Nyalakan", (d2, w) -> go.run())
+                    .setNegativeButton("Batal", null)
+                    .show();
+        });
         btnNew.setOnClickListener(v -> new AlertDialog.Builder(this)
                 .setTitle("Buat kode baru?")
                 .setMessage("Perangkat lain yang sudah tersambung perlu memakai kode yang baru.")

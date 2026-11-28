@@ -1,4 +1,5 @@
 """Sinkron antar perangkat: data lokal -> server -> perangkat lain, termasuk hapus (tombstone)."""
+import asyncio
 import os
 import sys
 import pytest
@@ -103,5 +104,91 @@ async def test_sync_endpoint_validates_code_and_sends_header(tmp_path, monkeypat
             assert calls[0][2][0]["kind"] == "bookmark" and calls[0][2][0]["updated_at"].endswith("Z")
             off = (await c.post("/api/sync", json={"action": "off"})).json()["data"]
             assert off["enabled"] is False
+    finally:
+        await db_mod.close_db_pool()
+
+
+class _FakeServer:
+    """Server sinkron palsu di memori: upsert last-write-wins + kursor synced_at."""
+
+    def __init__(self):
+        self.rows = {}
+        self.seq = 0
+
+    def client(self):
+        srv = self
+
+        class _Resp:
+            def __init__(self, status, data=None):
+                self.status_code, self._d, self.text = status, data, ""
+
+            def json(self):
+                return self._d
+
+        class _Client:
+            def __init__(self, *a, **kw):
+                pass
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *a):
+                return False
+
+            async def post(self, url, params=None, json=None, headers=None):
+                owner = headers["x-sync-code"]
+                for r in json:
+                    k = (owner, r["kind"], r["item_key"])
+                    old = srv.rows.get(k)
+                    if old and old["updated_at"] >= r["updated_at"]:
+                        continue
+                    srv.seq += 1
+                    srv.rows[k] = {**r, "synced_at": f"2026-01-01T00:00:{srv.seq:02d}+00:00"}
+                return _Resp(201)
+
+            async def get(self, url, params=None, headers=None):
+                owner = headers["x-sync-code"]
+                cur = (params.get("synced_at") or "gt.")[3:]
+                out = sorted((v for (o, _, _), v in srv.rows.items() if o == owner and v["synced_at"] > cur),
+                             key=lambda v: v["synced_at"])
+                return _Resp(200, [{**v, "updated_at": v["updated_at"].replace("Z", "+00:00")} for v in out])
+
+        return _Client
+
+
+@pytest.mark.asyncio
+async def test_ai_settings_sync_is_opt_in_and_encrypted(tmp_path, monkeypatch):
+    srv = _FakeServer()
+    monkeypatch.setattr(sync.httpx, "AsyncClient", srv.client())
+    KEY = "sk-or-v1-REALKEY0123456789"
+    try:
+        async with AsyncClient(transport=ASGITransport(app=main.app), base_url="http://test") as c:
+            # Perangkat A (laptop) punya key, sinkron AI dinyalakan.
+            await _use_db(monkeypatch, str(tmp_path / "laptop.db"))
+            await c.post("/api/settings", json={"translate_apikey": KEY, "translate_model": "google/gemma-4-31b-it:free"})
+            code = (await c.post("/api/sync", json={"action": "new"})).json()["data"]["code"]
+            st = (await c.post("/api/sync", json={"action": "ai", "enabled": True})).json()["data"]
+            assert st["ai"] is True and st["last_error"] == ""
+            stored = [v for (_, k, _), v in srv.rows.items() if k == "settings"]
+            assert len(stored) == 1 and KEY not in str(stored) and "gemma" not in str(stored)
+
+            # Perangkat B (TV) tanpa sinkron AI: key tidak ikut.
+            await _use_db(monkeypatch, str(tmp_path / "tv.db"))
+            await c.post("/api/sync", json={"action": "join", "code": code})
+            assert await db_mod.get_setting("translate_apikey", "") == ""
+
+            # Dinyalakan di TV: key dari laptop masuk.
+            await c.post("/api/sync", json={"action": "ai", "enabled": True})
+            assert await db_mod.get_setting("translate_apikey", "") == KEY
+            assert await db_mod.get_setting("translate_model", "") == "google/gemma-4-31b-it:free"
+
+            # Model diganti di TV -> kembali ke laptop.
+            await asyncio.sleep(1.1)  # cap waktu beresolusi detik
+            await c.post("/api/settings", json={"translate_model": "nvidia/nemotron-3.5-lightning:free"})
+            await sync.sync_now()
+            await _use_db(monkeypatch, str(tmp_path / "laptop.db"))
+            await sync.sync_now()
+            assert await db_mod.get_setting("translate_model", "") == "nvidia/nemotron-3.5-lightning:free"
+            assert await db_mod.get_setting("translate_apikey", "") == KEY
     finally:
         await db_mod.close_db_pool()

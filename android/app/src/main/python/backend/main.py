@@ -4039,7 +4039,8 @@ async def sync_status_api():
 
 @app.post("/api/sync")
 async def sync_action_api(body: dict = None):
-    """action: new (buat kode), join (pakai kode dari perangkat lain), now (sinkron sekarang), off."""
+    """action: new (buat kode), join (pakai kode dari perangkat lain), now (sinkron sekarang), off,
+    ai (enabled: true/false, ikut sinkronkan pengaturan AI terenkripsi)."""
     from api import sync
     body = body or {}
     action = str(body.get("action") or "now")
@@ -4050,9 +4051,11 @@ async def sync_action_api(body: dict = None):
         await sync.set_code(code)
     elif action == "off":
         await sync.set_code("")
+    elif action == "ai":
+        await sync.set_ai(bool(body.get("enabled")))
     elif action != "now":
         return fail("Aksi tidak dikenal")
-    if action != "off":
+    if action != "off" and await get_setting("sync_code", ""):
         await sync.sync_now()
     return ok(await sync.status())
 
@@ -4114,10 +4117,17 @@ async def set_set(body: dict = None):
                 if not body.get("translate_apiurl"):
                     body["translate_apiurl"] = inferred_url
 
+    ai_changed = False
     for k in ("quality", "mode", "player", "sub_lang", "preferred_source", "safe_mode",
               "translate_apikey", "translate_model", "translate_apiurl", "translate_custom_prompt"):
         if k in body:
+            if k.startswith("translate_") and str(body[k] or "") != str(await get_setting(k, "") or ""):
+                ai_changed = True
             await set_setting(k, body[k])
+    if ai_changed:
+        from api import sync
+        await sync.mark_ai_changed()
+        _sync_poke()
     return await get_set()
 
 @app.post("/api/translate/models")

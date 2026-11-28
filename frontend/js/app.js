@@ -7935,8 +7935,9 @@ init();
 // ---- Sinkron antar perangkat (/api/sync, Supabase di belakang backend) ----
 function renderSyncStatus(d){
   d = d || {};
-  var st = $("sync-status"), code = $("sync-code");
+  var st = $("sync-status"), code = $("sync-code"), ai = $("sync-ai-toggle");
   if(code) code.value = d.code || "";
+  if(ai){ ai.checked = !!d.ai; ai.disabled = !d.enabled; }
   if(!st) return;
   var txt, cls;
   if(!d.configured){ txt = "Server sinkron belum diatur"; cls = "ongoing"; }
@@ -8003,6 +8004,12 @@ function initSyncUi(){
   bind("drawer-sync", function(){ closeDrawer(); openSyncModal(); });
   bind("sync-modal-close", closeSyncModal);
   bind("sync-btn-now", function(){ syncAction({action: "now"}); });
+  var aiT = $("sync-ai-toggle");
+  if(aiT) aiT.addEventListener("change", function(){
+    syncAction({action: "ai", enabled: aiT.checked}).then(function(d){
+      if(d) toast(d.ai ? "Pengaturan AI ikut disinkronkan" : "Pengaturan AI tidak lagi disinkronkan", 1600);
+    });
+  });
   bind("sync-btn-off", function(){ syncAction({action: "off"}); });
   bind("sync-btn-new", function(){
     var cur = $("sync-code") && $("sync-code").value;
