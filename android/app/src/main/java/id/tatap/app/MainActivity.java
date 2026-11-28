@@ -39,6 +39,7 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
+import android.widget.ScrollView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -2260,6 +2261,14 @@ public class MainActivity extends Activity {
             });
         }
 
+        View itemSync = dialog.findViewById(R.id.cmd_item_sync);
+        if (itemSync != null) {
+            itemSync.setOnClickListener(v -> {
+                dialog.dismiss();
+                showSyncDialog();
+            });
+        }
+
         View itemUpdate = dialog.findViewById(R.id.cmd_item_update);
         if (itemUpdate != null) {
             itemUpdate.setOnClickListener(v -> {
@@ -2280,7 +2289,7 @@ public class MainActivity extends Activity {
             R.id.btn_close_help_dialog,
             R.id.cmd_item_season, R.id.cmd_item_source, R.id.cmd_item_clear,
             R.id.cmd_item_ai, R.id.cmd_item_logs,
-            R.id.cmd_item_safemode, R.id.cmd_item_haptic, R.id.cmd_item_update, R.id.cmd_item_ping
+            R.id.cmd_item_safemode, R.id.cmd_item_haptic, R.id.cmd_item_sync, R.id.cmd_item_update, R.id.cmd_item_ping
         };
         for (int id : cmdItemIds) {
             View item = dialog.findViewById(id);
@@ -2458,7 +2467,36 @@ public class MainActivity extends Activity {
     }
 
     /** QR berisi alamat sementara di TV; HP membuka halaman itu dan menempel API key. */
+    /** Nilai dari HP diterima di thread server; kembalikan null bila sukses atau pesan galat. */
+    interface PhonePasteHandler {
+        String onValue(String value);
+    }
+
     private void showPhoneKeySetupDialog(Dialog aiDialog) {
+        showPhonePasteDialog("Tempel API key dari HP", "API key",
+                "Tempel API key AI (Gemini, Groq, OpenRouter, dll.) lalu kirim.",
+                key -> {
+                    try {
+                        HttpURLConnection conn = (HttpURLConnection) new URL("http://127.0.0.1:8767/api/settings").openConnection();
+                        conn.setRequestMethod("POST");
+                        conn.setRequestProperty("Content-Type", "application/json");
+                        conn.setConnectTimeout(3000);
+                        conn.setDoOutput(true);
+                        JSONObject body = new JSONObject();
+                        body.put("translate_apikey", key);
+                        conn.getOutputStream().write(body.toString().getBytes("UTF-8"));
+                        int code = conn.getResponseCode();
+                        conn.disconnect();
+                        if (code != 200) return "backend menjawab " + code;
+                    } catch (Exception e) {
+                        return "backend tidak terjangkau";
+                    }
+                    runOnUiThread(() -> { if (aiDialog != null) aiDialog.dismiss(); });
+                    return null;
+                }, "API key tersimpan dari HP");
+    }
+
+    private void showPhonePasteDialog(String heading, String what, String intro, PhonePasteHandler handler, String doneToast) {
         Dialog qr = new Dialog(this);
         qr.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout box = new LinearLayout(this);
@@ -2468,7 +2506,7 @@ public class MainActivity extends Activity {
         box.setPadding(dpToPx(24), dpToPx(20), dpToPx(24), dpToPx(20));
 
         TextView title = new TextView(this);
-        title.setText("Tempel API key dari HP");
+        title.setText(heading);
         title.setTextColor(0xFFF2F0EC);
         title.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.text_title_large));
         box.addView(title);
@@ -2500,29 +2538,15 @@ public class MainActivity extends Activity {
         if (qr.getWindow() != null) qr.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
 
         final PhoneSetupServer[] holder = new PhoneSetupServer[1];
-        PhoneSetupServer srv = new PhoneSetupServer(new PhoneSetupServer.Listener() {
+        PhoneSetupServer srv = new PhoneSetupServer(what, intro, new PhoneSetupServer.Listener() {
             @Override
             public String onKey(String key) {
-                try {
-                    HttpURLConnection conn = (HttpURLConnection) new URL("http://127.0.0.1:8767/api/settings").openConnection();
-                    conn.setRequestMethod("POST");
-                    conn.setRequestProperty("Content-Type", "application/json");
-                    conn.setConnectTimeout(3000);
-                    conn.setDoOutput(true);
-                    JSONObject body = new JSONObject();
-                    body.put("translate_apikey", key);
-                    conn.getOutputStream().write(body.toString().getBytes("UTF-8"));
-                    int code = conn.getResponseCode();
-                    conn.disconnect();
-                    if (code != 200) return "backend menjawab " + code;
-                } catch (Exception e) {
-                    return "backend tidak terjangkau";
-                }
+                String err = handler.onValue(key);
+                if (err != null) return err;
                 runOnUiThread(() -> {
                     qr.dismiss();
-                    if (aiDialog != null) aiDialog.dismiss();
-                    showCommandOutput("> tatap$ [OK] API key diterima dari HP", false);
-                    Toast.makeText(MainActivity.this, "API key tersimpan dari HP", Toast.LENGTH_LONG).show();
+                    showCommandOutput("> tatap$ [OK] " + what + " diterima dari HP", false);
+                    Toast.makeText(MainActivity.this, doneToast, Toast.LENGTH_LONG).show();
                 });
                 return null;
             }
@@ -2549,9 +2573,194 @@ public class MainActivity extends Activity {
             final android.graphics.Bitmap bmp = qrBitmap(u, dpToPx(200));
             runOnUiThread(() -> {
                 img.setImageBitmap(bmp);
-                info.setText("Pindai pakai kamera HP yang satu Wi-Fi dengan TV, lalu tempel key dan tekan Kirim.\n" + u.substring(0, u.indexOf("/k/")) + " · berlaku 5 menit");
+                info.setText("Pindai pakai kamera HP yang satu Wi-Fi dengan TV, lalu tempel dan tekan Kirim.\n" + u.substring(0, u.indexOf("/k/")) + " · berlaku 5 menit");
             });
         }).start();
+    }
+
+    // ---- Sinkron antar perangkat (backend /api/sync -> Supabase) ----
+
+    /** Panggil /api/sync di thread latar. body null = GET status. Hasil: objek "data" atau null. */
+    private JSONObject syncCall(JSONObject body) {
+        try {
+            HttpURLConnection conn = (HttpURLConnection) new URL("http://127.0.0.1:8767/api/sync").openConnection();
+            conn.setConnectTimeout(3000);
+            conn.setReadTimeout(30000);
+            if (body != null) {
+                conn.setRequestMethod("POST");
+                conn.setDoOutput(true);
+                conn.setRequestProperty("Content-Type", "application/json");
+                try (java.io.OutputStream os = conn.getOutputStream()) {
+                    os.write(body.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                }
+            }
+            BufferedReader r = new BufferedReader(new InputStreamReader(conn.getInputStream()));
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = r.readLine()) != null) sb.append(line);
+            r.close();
+            JSONObject res = new JSONObject(sb.toString());
+            if (!res.optBoolean("success")) {
+                String e = res.optString("error", "Sinkron gagal");
+                runOnUiThread(() -> Toast.makeText(this, e, Toast.LENGTH_LONG).show());
+                return null;
+            }
+            return res.optJSONObject("data");
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static String syncStatusText(JSONObject d) {
+        if (d == null) return "Backend tidak terjangkau";
+        if (!d.optBoolean("configured")) return "Server sinkron belum diatur";
+        if (!d.optBoolean("enabled")) return "Mati. Buat kode baru, atau pakai kode dari perangkat lain.";
+        String err = d.optString("last_error", "");
+        if (!err.isEmpty()) return "Gagal: " + err;
+        long ok = d.optLong("last_ok", 0);
+        if (ok == 0) return "Aktif, menunggu sinkron pertama";
+        String t = new java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(ok * 1000));
+        return "Aktif · terakhir " + t + " · kirim " + d.optInt("pushed") + ", terima " + d.optInt("pulled");
+    }
+
+    private void showSyncDialog() {
+        Dialog dlg = new Dialog(this);
+        dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        boolean tv = TvFocusHelper.isTv(this);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setBackgroundResource(R.drawable.bg_dialog_card);
+        box.setPadding(dpToPx(22), dpToPx(18), dpToPx(22), dpToPx(18));
+
+        TextView title = new TextView(this);
+        title.setText("Sinkron antar perangkat");
+        title.setTextColor(0xFFF2F0EC);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.text_title_large));
+        box.addView(title);
+
+        TextView status = new TextView(this);
+        status.setTextColor(0xFFA3A09A);
+        status.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.text_caption));
+        status.setText("Memeriksa...");
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        slp.setMargins(0, dpToPx(6), 0, dpToPx(10));
+        box.addView(status, slp);
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView qr = new ImageView(this);
+        qr.setVisibility(View.GONE);
+        row.addView(qr, new LinearLayout.LayoutParams(dpToPx(120), dpToPx(120)));
+        TextView code = new TextView(this);
+        code.setTextColor(0xFFF2F0EC);
+        code.setTypeface(android.graphics.Typeface.MONOSPACE);
+        code.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.text_body_large));
+        code.setTextIsSelectable(!tv);
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        clp.setMargins(dpToPx(12), 0, 0, 0);
+        row.addView(code, clp);
+        box.addView(row, new LinearLayout.LayoutParams(dpToPx(420), ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        EditText input = new EditText(this);
+        input.setHint("Tempel kode dari perangkat lain");
+        input.setHintTextColor(0xFF5A6578);
+        input.setTextColor(0xFFF2F0EC);
+        input.setSingleLine(true);
+        input.setBackgroundResource(R.drawable.bg_input_field);
+        input.setPadding(dpToPx(10), 0, dpToPx(10), 0);
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(40));
+        ilp.setMargins(0, dpToPx(12), 0, dpToPx(8));
+        box.addView(input, ilp);
+
+        java.util.List<Button> buttons = new java.util.ArrayList<>();
+        java.util.function.Function<String, Button> mk = label -> {
+            Button b = new Button(this);
+            b.setText(label);
+            b.setAllCaps(false);
+            b.setTextColor(0xFFF2F0EC);
+            b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            b.setBackgroundResource(R.drawable.bg_menu_toggle);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(38));
+            lp.setMargins(0, dpToPx(4), 0, 0);
+            box.addView(b, lp);
+            TvFocusHelper.attachFocusScale(b, 1.04f, 4f);
+            buttons.add(b);
+            return b;
+        };
+        Button btnJoin = mk.apply("Pakai kode ini");
+        Button btnFromPhone = tv ? mk.apply("Tempel kode dari HP (pindai QR)") : null;
+        Button btnNow = mk.apply("Sinkron sekarang");
+        Button btnNew = mk.apply("Buat kode baru");
+        Button btnOff = mk.apply("Matikan sinkron");
+        Button btnClose = mk.apply("Tutup");
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(box);
+        dlg.setContentView(scroll);
+        if (dlg.getWindow() != null) dlg.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
+
+        java.util.function.Consumer<JSONObject> render = d -> {
+            status.setText(syncStatusText(d));
+            String c = d != null ? d.optString("code", "") : "";
+            code.setText(c.isEmpty() ? "Belum ada kode" : c);
+            if (tv && !c.isEmpty()) {
+                qr.setImageBitmap(qrBitmap(c, dpToPx(120)));
+                qr.setVisibility(View.VISIBLE);
+            } else {
+                qr.setVisibility(View.GONE);
+            }
+        };
+        java.util.function.Consumer<JSONObject> run = body -> {
+            status.setText("Menyinkronkan...");
+            new Thread(() -> {
+                JSONObject d = syncCall(body);
+                runOnUiThread(() -> { if (dlg.isShowing()) render.accept(d); });
+            }).start();
+        };
+        java.util.function.Function<String, JSONObject> act = a -> {
+            JSONObject o = new JSONObject();
+            try { o.put("action", a); } catch (Exception ignored) {}
+            return o;
+        };
+
+        btnJoin.setOnClickListener(v -> {
+            String c = input.getText().toString().trim();
+            if (c.isEmpty()) {
+                Toast.makeText(this, "Tempel kode dari perangkat lain dulu", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            JSONObject o = act.apply("join");
+            try { o.put("code", c); } catch (Exception ignored) {}
+            input.setText("");
+            run.accept(o);
+        });
+        if (btnFromPhone != null) {
+            btnFromPhone.setOnClickListener(v -> showPhonePasteDialog(
+                    "Tempel kode sinkron dari HP", "Kode sinkron",
+                    "Tempel kode sinkron dari laptop atau HP lain, lalu kirim.",
+                    value -> {
+                        JSONObject o = act.apply("join");
+                        try { o.put("code", value); } catch (Exception ignored) {}
+                        JSONObject d = syncCall(o);
+                        if (d == null || !d.optBoolean("enabled")) return "kode ditolak";
+                        runOnUiThread(() -> { if (dlg.isShowing()) render.accept(d); });
+                        return null;
+                    }, "Kode sinkron diterima dari HP"));
+        }
+        btnNow.setOnClickListener(v -> run.accept(act.apply("now")));
+        btnNew.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle("Buat kode baru?")
+                .setMessage("Perangkat lain yang sudah tersambung perlu memakai kode yang baru.")
+                .setPositiveButton("Buat", (d, w) -> run.accept(act.apply("new")))
+                .setNegativeButton("Batal", null)
+                .show());
+        btnOff.setOnClickListener(v -> run.accept(act.apply("off")));
+        btnClose.setOnClickListener(v -> dlg.dismiss());
+
+        dlg.show();
+        (tv ? btnNow : btnJoin).requestFocus();
+        run.accept(null);
     }
 
     private static android.graphics.Bitmap qrBitmap(String text, int size) {

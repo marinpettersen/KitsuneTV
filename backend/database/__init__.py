@@ -194,6 +194,12 @@ async def init_db():
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY (slug, episode)
         )""")
+        # Catatan hapus untuk sinkron antar perangkat (api/sync.py): riwayat/progres/favorit
+        # yang dihapus di satu perangkat ikut terhapus di perangkat lain.
+        await db.execute("""CREATE TABLE IF NOT EXISTS sync_tombstones(
+            kind TEXT, item_key TEXT, deleted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (kind, item_key)
+        )""")
         # Sanitasi satu kali relasi panzer yang salah ter-cache pada slug_map / cache
         try:
             await db.execute("DELETE FROM slug_map WHERE lower(title) LIKE '%panzer%' AND slug = 'girls-und-panzer-der-film-1161' AND lower(title) NOT LIKE '%film%'")
@@ -453,6 +459,7 @@ async def add_history(slug, title, episode, mode="sub", progress=0, poster="", t
                         type = row[1]
         if slug:
             await db.execute("DELETE FROM watch_history WHERE slug=?", (slug,))
+            await db.execute("DELETE FROM sync_tombstones WHERE kind='history' AND item_key=?", (slug,))
         await db.execute("INSERT INTO watch_history(slug,title,episode,mode,progress,poster,type,played_at) VALUES(?,?,?,?,?,?,?,CURRENT_TIMESTAMP)",
                          (slug, title, episode, mode, progress, poster or "", type or ""))
         await db.commit()
@@ -492,6 +499,7 @@ async def get_history(limit=50):
 
 async def clear_history():
     async with _write_db() as db:
+        await db.execute("INSERT OR REPLACE INTO sync_tombstones(kind, item_key, deleted_at) SELECT 'history', slug, CURRENT_TIMESTAMP FROM watch_history WHERE slug != ''")
         await db.execute("DELETE FROM watch_history")
         await db.commit()
 
@@ -503,6 +511,7 @@ async def save_progress(slug: str, episode: int, progress: int, duration: int = 
         await db.execute("""INSERT OR REPLACE INTO watch_progress(slug, episode, progress, duration, updated_at)
             VALUES(?, ?, ?, ?, CURRENT_TIMESTAMP)""",
             (slug, int(episode), int(progress), int(duration)))
+        await db.execute("DELETE FROM sync_tombstones WHERE kind='progress' AND item_key=?", (f"{slug}|{int(episode)}",))
         # Update progress di watch_history jika anime dan episode cocok
         await db.execute("UPDATE watch_history SET progress=? WHERE slug=? AND episode=?",
                          (int(progress), slug, int(episode)))
@@ -527,9 +536,11 @@ async def clear_progress(slug: str, episode: int = None):
         return
     async with _write_db() as db:
         if episode is not None:
+            await db.execute("INSERT OR REPLACE INTO sync_tombstones(kind, item_key, deleted_at) SELECT 'progress', slug || '|' || episode, CURRENT_TIMESTAMP FROM watch_progress WHERE slug=? AND episode=?", (slug, int(episode)))
             await db.execute("DELETE FROM watch_progress WHERE slug=? AND episode=?", (slug, int(episode)))
             await db.execute("UPDATE watch_history SET progress=0 WHERE slug=? AND episode=?", (slug, int(episode)))
         else:
+            await db.execute("INSERT OR REPLACE INTO sync_tombstones(kind, item_key, deleted_at) SELECT 'progress', slug || '|' || episode, CURRENT_TIMESTAMP FROM watch_progress WHERE slug=?", (slug,))
             await db.execute("DELETE FROM watch_progress WHERE slug=?", (slug,))
             await db.execute("UPDATE watch_history SET progress=0 WHERE slug=?", (slug,))
         await db.commit()
@@ -545,6 +556,7 @@ async def add_bookmark(slug: str, title: str, poster: str = "", type: str = "", 
         await db.execute("""INSERT OR REPLACE INTO bookmarks(slug, title, poster, type, sub, eps, score, created_at)
             VALUES(?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)""",
             (clean, title, poster or "", type or "", sub or "", eps or "", float(score or 0.0)))
+        await db.execute("DELETE FROM sync_tombstones WHERE kind='bookmark' AND item_key=?", (clean,))
         await db.execute("DELETE FROM episode_cache WHERE slug = ? OR slug LIKE ? OR slug LIKE ?",
                          (clean, f"{clean}:%", f"%:{clean}"))
         await db.commit()
@@ -555,6 +567,7 @@ async def remove_bookmark(slug: str):
         return
     clean = slug.strip()
     async with _write_db() as db:
+        await db.execute("INSERT OR REPLACE INTO sync_tombstones(kind, item_key, deleted_at) SELECT 'bookmark', slug, CURRENT_TIMESTAMP FROM bookmarks WHERE slug=?", (clean,))
         await db.execute("DELETE FROM bookmarks WHERE slug=?", (clean,))
         await db.execute("DELETE FROM episode_cache WHERE slug = ? OR slug LIKE ? OR slug LIKE ?",
                          (clean, f"{clean}:%", f"%:{clean}"))
@@ -585,6 +598,7 @@ async def is_bookmarked(slug: str) -> bool:
 async def clear_bookmarks():
     """Hapus seluruh bookmark favorit."""
     async with _write_db() as db:
+        await db.execute("INSERT OR REPLACE INTO sync_tombstones(kind, item_key, deleted_at) SELECT 'bookmark', slug, CURRENT_TIMESTAMP FROM bookmarks")
         await db.execute("DELETE FROM bookmarks")
         await db.commit()
 
@@ -795,3 +809,104 @@ async def add_today_char_count(day, n):
         async with db.execute("SELECT total FROM mychar_counts WHERE day=?", (day,)) as cur:
             row = await cur.fetchone()
             return row[0] if row else n
+
+
+# ---------------------------------------------------------------------------
+# Sinkron antar perangkat (dipakai api/sync.py). Waktu disimpan UTC "YYYY-MM-DD HH:MM:SS"
+# seperti CURRENT_TIMESTAMP SQLite; perubahan yang lebih baru menang (last-write-wins).
+# ---------------------------------------------------------------------------
+def _sync_ts_local(iso: str) -> str:
+    from datetime import datetime, timezone
+    dt = datetime.fromisoformat(str(iso).replace("Z", "+00:00"))
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+
+
+async def sync_collect(since: str = ""):
+    """Perubahan lokal sejak `since`: list (kind, item_key, data, deleted, updated_at)."""
+    out = []
+    async with _connect_db() as db:
+        db.row_factory = aiosqlite.Row
+        async with db.execute("SELECT slug, title, episode, mode, progress, poster, type, played_at FROM watch_history "
+                              "WHERE slug != '' AND played_at >= ?", (since,)) as cur:
+            for r in await cur.fetchall():
+                out.append(("history", r["slug"], {"title": r["title"] or "", "episode": r["episode"], "mode": r["mode"] or "sub",
+                            "progress": r["progress"] or 0, "poster": r["poster"] or "", "type": r["type"] or ""},
+                            False, r["played_at"]))
+        async with db.execute("SELECT slug, episode, progress, duration, updated_at FROM watch_progress "
+                              "WHERE slug != '' AND updated_at >= ?", (since,)) as cur:
+            for r in await cur.fetchall():
+                out.append(("progress", f"{r['slug']}|{r['episode']}", {"progress": r["progress"] or 0, "duration": r["duration"] or 0},
+                            False, r["updated_at"]))
+        async with db.execute("SELECT slug, title, poster, type, sub, eps, score, created_at FROM bookmarks "
+                              "WHERE slug != '' AND created_at >= ?", (since,)) as cur:
+            for r in await cur.fetchall():
+                out.append(("bookmark", r["slug"], {"title": r["title"] or "", "poster": r["poster"] or "", "type": r["type"] or "",
+                            "sub": r["sub"] or "", "eps": r["eps"] or "", "score": r["score"] or 0},
+                            False, r["created_at"]))
+        async with db.execute("SELECT kind, item_key, deleted_at FROM sync_tombstones WHERE deleted_at >= ?", (since,)) as cur:
+            for r in await cur.fetchall():
+                out.append((r["kind"], r["item_key"], {}, True, r["deleted_at"]))
+    return out
+
+
+_SYNC_LOCAL = {
+    "history": ("SELECT played_at FROM watch_history WHERE slug=? ORDER BY played_at DESC LIMIT 1",
+                "DELETE FROM watch_history WHERE slug=?"),
+    "progress": ("SELECT updated_at FROM watch_progress WHERE slug=? AND episode=?",
+                 "DELETE FROM watch_progress WHERE slug=? AND episode=?"),
+    "bookmark": ("SELECT created_at FROM bookmarks WHERE slug=?",
+                 "DELETE FROM bookmarks WHERE slug=?"),
+}
+
+
+async def sync_apply(rows) -> int:
+    """Terapkan baris dari server bila lebih baru dari data lokal. Return jumlah yang berubah."""
+    changed = 0
+    async with _write_db() as db:
+        for r in rows or []:
+            kind, key = r.get("kind"), str(r.get("item_key") or "")
+            if kind not in _SYNC_LOCAL or not key:
+                continue
+            try:
+                ts = _sync_ts_local(r.get("updated_at"))
+                if kind == "progress":
+                    slug, ep = key.rsplit("|", 1)
+                    ident = (slug, int(ep))
+                else:
+                    ident = (key,)
+            except Exception:
+                continue
+            d = r.get("data") or {}
+            async with db.execute("SELECT deleted_at FROM sync_tombstones WHERE kind=? AND item_key=?", (kind, key)) as cur:
+                tomb = await cur.fetchone()
+            if tomb and tomb[0] and tomb[0] >= ts:
+                continue
+            sel, dele = _SYNC_LOCAL[kind]
+            async with db.execute(sel, ident) as cur:
+                local = await cur.fetchone()
+            if local and local[0] and local[0] >= ts:
+                continue
+            if r.get("deleted"):
+                if not local:
+                    continue
+                await db.execute(dele, ident)
+            else:
+                await db.execute(dele, ident)
+                if kind == "history":
+                    await db.execute("INSERT INTO watch_history(slug,title,episode,mode,progress,poster,type,played_at) VALUES(?,?,?,?,?,?,?,?)",
+                                     (key, d.get("title", ""), int(d.get("episode") or 1), d.get("mode") or "sub",
+                                      int(d.get("progress") or 0), d.get("poster", ""), d.get("type", ""), ts))
+                elif kind == "progress":
+                    await db.execute("INSERT INTO watch_progress(slug,episode,progress,duration,updated_at) VALUES(?,?,?,?,?)",
+                                     (ident[0], ident[1], int(d.get("progress") or 0), int(d.get("duration") or 0), ts))
+                else:
+                    await db.execute("INSERT INTO bookmarks(slug,title,poster,type,sub,eps,score,created_at) VALUES(?,?,?,?,?,?,?,?)",
+                                     (key, d.get("title", ""), d.get("poster", ""), d.get("type", ""), str(d.get("sub", "")),
+                                      str(d.get("eps", "")), float(d.get("score") or 0), ts))
+            if tomb:
+                await db.execute("DELETE FROM sync_tombstones WHERE kind=? AND item_key=?", (kind, key))
+            changed += 1
+        await db.commit()
+    return changed

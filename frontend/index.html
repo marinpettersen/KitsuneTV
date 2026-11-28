@@ -401,6 +401,10 @@
             <svg class="ui-icon"><use href="#icon-cpu"/></svg>
             <span class="sidebar-nav-label">AI Fansub</span>
           </button>
+          <button class="sidebar-nav-item" id="sidebar-sync" title="Sinkron riwayat dan favorit antar perangkat">
+            <svg class="ui-icon"><use href="#icon-switch"/></svg>
+            <span class="sidebar-nav-label">Sinkron</span>
+          </button>
           <button class="sidebar-nav-item" id="sidebar-toggle-theme" title="Ganti Mode Gelap / Terang (:tema)">
             <svg class="ui-icon" id="sidebar-theme-icon"><use href="#icon-sun"/></svg>
             <span class="sidebar-nav-label" id="sidebar-theme-label">Mode Terang</span>
@@ -732,6 +736,10 @@
           <span class="drawer-item-label">Pengaturan AI Fansub</span>
           <span class="drawer-item-badge">:ai</span>
         </button>
+        <button class="drawer-item" id="drawer-sync">
+          <span class="drawer-item-icon"><svg class="ui-icon"><use href="#icon-switch"/></svg></span>
+          <span class="drawer-item-label">Sinkron antar perangkat</span>
+        </button>
         <button class="drawer-item" id="drawer-help">
           <span class="drawer-item-icon"><svg class="ui-icon"><use href="#icon-help"/></svg></span>
           <span class="drawer-item-label">Daftar Perintah Terminal</span>
@@ -912,6 +920,46 @@
         <div style="flex:1"></div>
         <button type="button" id="ai-btn-cancel" class="btn-secondary">Batal</button>
         <button type="button" id="ai-btn-save" class="btn-primary">Simpan Pengaturan</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="sync-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="sync-title">
+  <div class="sheet ai-settings-sheet">
+    <div class="sheet-head ai-sheet-head">
+      <div>
+        <h2 id="sync-title">Sinkron antar perangkat</h2>
+        <div class="dim small">Riwayat, progres tonton dan favorit sama di TV, HP dan laptop</div>
+      </div>
+      <button class="icon-btn big" id="sync-modal-close" title="Tutup (Esc)"><svg class="ui-icon"><use href="#icon-close"/></svg></button>
+    </div>
+    <div class="ai-settings-body">
+      <div class="ai-glass-card ai-status-card">
+        <div class="ai-status-row">
+          <span class="ai-status-label">Status:</span>
+          <span id="sync-status" class="badge-status ongoing">Memeriksa…</span>
+        </div>
+      </div>
+      <div class="ai-glass-card" id="sync-code-card">
+        <label class="ai-field-label" for="sync-code">Kode sinkron perangkat ini</label>
+        <div class="ai-input-wrap">
+          <input type="text" id="sync-code" class="ai-input" readonly placeholder="Belum aktif" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="dim small">Masukkan kode ini di perangkat lain. Siapa pun yang punya kode bisa melihat riwayatmu, jadi jangan dibagikan.</div>
+      </div>
+      <div class="ai-glass-card">
+        <label class="ai-field-label" for="sync-join-code">Pakai kode dari perangkat lain</label>
+        <div class="ai-input-wrap">
+          <input type="text" id="sync-join-code" class="ai-input" placeholder="Tempel kode sinkron" autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+      <div class="ai-actions-row">
+        <button type="button" id="sync-btn-off" class="btn-danger">Matikan</button>
+        <div style="flex:1"></div>
+        <button type="button" id="sync-btn-new" class="btn-secondary">Buat kode baru</button>
+        <button type="button" id="sync-btn-now" class="btn-secondary">Sinkron sekarang</button>
+        <button type="button" id="sync-btn-join" class="btn-primary">Pakai kode</button>
       </div>
     </div>
   </div>

@@ -39,11 +39,19 @@ final class PhoneSetupServer {
 
     private final String token;
     private final Listener listener;
+    private final String what;   // mis. "API key" / "Kode sinkron"
+    private final String intro;  // kalimat penjelas di halaman HP
     private ServerSocket server;
     private String url;
     private volatile boolean stopped;
 
     PhoneSetupServer(Listener listener) {
+        this("API key", "Tempel API key AI (Gemini, Groq, OpenRouter, dll.) lalu kirim.", listener);
+    }
+
+    PhoneSetupServer(String what, String intro, Listener listener) {
+        this.what = what;
+        this.intro = intro;
         byte[] b = new byte[16];
         new SecureRandom().nextBytes(b);
         StringBuilder sb = new StringBuilder();
@@ -132,7 +140,7 @@ final class PhoneSetupServer {
             if (kv.startsWith("key=")) key = URLDecoder.decode(kv.substring(4), "UTF-8").trim();
         }
         if (key.length() < 8 || key.length() > 512 || !key.matches("[\\x21-\\x7E]+")) {
-            send(out, 200, page("Key kosong atau formatnya tidak dikenali. Coba tempel ulang.", false));
+            send(out, 200, page(what + " kosong atau formatnya tidak dikenali. Coba tempel ulang.", false));
             return false;
         }
         String err = listener.onKey(key);
@@ -159,13 +167,13 @@ final class PhoneSetupServer {
         out.flush();
     }
 
-    private static String page(String error, boolean done) {
+    private String page(String error, boolean done) {
         String body;
         if (done) {
-            body = "<h1>Tersimpan</h1><p>API key sudah masuk ke KitsuneTV di TV. Halaman ini boleh ditutup.</p>";
+            body = "<h1>Tersimpan</h1><p>" + what + " sudah masuk ke KitsuneTV di TV. Halaman ini boleh ditutup.</p>";
         } else {
-            body = "<h1>API key untuk TV</h1>"
-                    + "<p>Tempel API key AI (Gemini, Groq, OpenRouter, dll.) lalu kirim.</p>"
+            body = "<h1>" + what + " untuk TV</h1>"
+                    + "<p>" + intro + "</p>"
                     + (error != null ? "<p class=e>" + error + "</p>" : "")
                     + "<form method=post><input name=key autocomplete=off autocapitalize=off spellcheck=false "
                     + "placeholder='Tempel key di sini' required><button>Kirim ke TV</button></form>";

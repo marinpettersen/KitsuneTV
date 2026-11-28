@@ -137,6 +137,11 @@ async def lifespan(app: FastAPI):
     # bersifat "ignore on read" — tanpa sweeper ini tabel cache (terutama
     # subtitle_cache yang menyimpan payload VTT utuh) tumbuh tanpa batas.
     try:
+        from api import sync as _sync
+        _spawn_background(_sync.run_forever())
+    except Exception:
+        pass
+    try:
         from database import purge_expired_caches
         removed = await purge_expired_caches()
         total = sum(v for v in removed.values() if v)
@@ -3909,11 +3914,13 @@ async def save_hist(body: dict = None):
         body.get("poster", ""),
         body.get("type", "")
     )
+    _sync_poke()
     return ok(True)
 
 @app.delete("/api/history")
 async def del_hist():
     await clear_history()
+    _sync_poke()
     return ok(True)
 
 def _format_time_sec(sec: int) -> str:
@@ -3965,6 +3972,7 @@ async def save_watch_progress(body: dict = None):
     progress = int(body.get("progress", 0))
     duration = int(body.get("duration", 0))
     await save_progress(slug, int(ep_val), progress, duration)
+    _sync_poke()
     return ok(True)
 
 @app.delete("/api/progress")
@@ -3975,6 +3983,7 @@ async def delete_watch_progress(slug: str = Query(""), ep: int = Query(None), ep
     if not s:
         return fail("Slug wajib diisi")
     await clear_progress(s, int(e) if e is not None else None)
+    _sync_poke()
     return ok(True)
 
 @app.get("/api/bookmarks")
@@ -3997,6 +4006,7 @@ async def save_bookmark(body: dict = None):
         eps=str(body.get("eps", "")),
         score=float(body.get("score") or 0.0)
     )
+    _sync_poke()
     return ok(True)
 
 @app.delete("/api/bookmarks/{slug}")
@@ -4004,13 +4014,47 @@ async def delete_one_bookmark(slug: str):
     slug_clean = (slug or "").strip()
     _ANIME_FAILOVER_CACHE.pop(slug_clean, None)
     await remove_bookmark(slug_clean)
+    _sync_poke()
     return ok(True)
 
 @app.delete("/api/bookmarks")
 async def del_all_bookmarks():
     _ANIME_FAILOVER_CACHE.clear()
     await clear_bookmarks()
+    _sync_poke()
     return ok(True)
+
+def _sync_poke():
+    """Riwayat/progres/favorit berubah: kirim ke perangkat lain sebentar lagi (bila sinkron aktif)."""
+    try:
+        from api import sync
+        sync.poke()
+    except Exception:
+        pass
+
+@app.get("/api/sync")
+async def sync_status_api():
+    from api import sync
+    return ok(await sync.status())
+
+@app.post("/api/sync")
+async def sync_action_api(body: dict = None):
+    """action: new (buat kode), join (pakai kode dari perangkat lain), now (sinkron sekarang), off."""
+    from api import sync
+    body = body or {}
+    action = str(body.get("action") or "now")
+    if action in ("new", "join"):
+        code = sync.new_code() if action == "new" else str(body.get("code") or "").strip()
+        if not sync.CODE_RE.match(code):
+            return fail("Kode sinkron tidak valid")
+        await sync.set_code(code)
+    elif action == "off":
+        await sync.set_code("")
+    elif action != "now":
+        return fail("Aksi tidak dikenal")
+    if action != "off":
+        await sync.sync_now()
+    return ok(await sync.status())
 
 @app.get("/api/bookmarks/check")
 async def check_bookmark(slug: str = ""):

@@ -440,6 +440,38 @@
             </LinearLayout>
 
             <LinearLayout
+                android:id="@+id/cmd_item_sync"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_command_tag"
+                android:clickable="true"
+                android:focusable="true"
+                android:orientation="vertical"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:layout_marginBottom="4dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Sinkron antar perangkat"
+                    android:textColor="@color/text_primary"
+                    android:textSize="@dimen/text_body_large"
+                    android:fontFamily="sans-serif-medium" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Riwayat, progres dan favorit sama di semua perangkat"
+                    android:textColor="@color/text_muted"
+                    android:textSize="@dimen/text_caption"
+                    android:fontFamily="sans-serif" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:id="@+id/cmd_item_update"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

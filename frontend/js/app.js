@@ -7931,3 +7931,86 @@ function updateMainWallpaper(){ /* no-op: clean mac texture active */ }
 window.updateMainWallpaper = updateMainWallpaper;
 
 init();
+
+// ---- Sinkron antar perangkat (/api/sync, Supabase di belakang backend) ----
+function renderSyncStatus(d){
+  d = d || {};
+  var st = $("sync-status"), code = $("sync-code");
+  if(code) code.value = d.code || "";
+  if(!st) return;
+  var txt, cls;
+  if(!d.configured){ txt = "Server sinkron belum diatur"; cls = "ongoing"; }
+  else if(!d.enabled){ txt = "Mati"; cls = "ongoing"; }
+  else if(d.running){ txt = "Menyinkronkan…"; cls = "ongoing"; }
+  else if(d.last_error){ txt = "Gagal: " + d.last_error; cls = "ongoing"; }
+  else if(d.last_ok){
+    txt = "Aktif · terakhir " + new Date(d.last_ok * 1000).toLocaleTimeString("id-ID", {hour:"2-digit", minute:"2-digit"}) +
+      " · kirim " + (d.pushed || 0) + ", terima " + (d.pulled || 0);
+    cls = "completed";
+  } else { txt = "Aktif, menunggu sinkron pertama"; cls = "completed"; }
+  st.textContent = txt;
+  st.className = "badge-status " + cls;
+}
+
+async function syncAction(body){
+  var st = $("sync-status");
+  if(st){ st.textContent = "Menyinkronkan…"; st.className = "badge-status ongoing"; }
+  try{
+    var r = await fetch("/api/sync", {
+      method: body ? "POST" : "GET",
+      headers: {"Content-Type": "application/json"},
+      body: body ? JSON.stringify(body) : undefined
+    }).then(function(x){ return x.json(); });
+    if(!r || !r.success){ toast((r && r.error) || "Sinkron gagal", 2000); return null; }
+    renderSyncStatus(r.data);
+    return r.data;
+  }catch(e){
+    if(st) st.textContent = "Backend tidak terjangkau";
+    return null;
+  }
+}
+
+function openSyncModal(){
+  var m = $("sync-modal");
+  if(!m) return;
+  attachModalToActiveLayer(m);
+  m.classList.remove("hidden");
+  m.style.display = "flex";
+  syncAction(null);
+}
+
+function closeSyncModal(){
+  var m = $("sync-modal");
+  if(!m) return;
+  m.classList.add("hidden");
+  m.style.display = "none";
+  detachModalFromActiveLayer(m);
+}
+
+function initSyncUi(){
+  var bind = function(id, fn){ var el = $(id); if(el) el.addEventListener("click", fn); };
+  bind("sidebar-sync", openSyncModal);
+  bind("drawer-sync", function(){ closeDrawer(); openSyncModal(); });
+  bind("sync-modal-close", closeSyncModal);
+  bind("sync-btn-now", function(){ syncAction({action: "now"}); });
+  bind("sync-btn-off", function(){ syncAction({action: "off"}); });
+  bind("sync-btn-new", function(){
+    var cur = $("sync-code") && $("sync-code").value;
+    if(cur && !confirm("Ganti kode? Perangkat lain perlu memakai kode yang baru")) return;
+    syncAction({action: "new"}).then(function(d){ if(d && d.code) toast("Kode sinkron dibuat", 1600); });
+  });
+  bind("sync-btn-join", function(){
+    var c = ($("sync-join-code") && $("sync-join-code").value || "").trim();
+    if(!c){ toast("Tempel kode dari perangkat lain dulu", 1600); return; }
+    syncAction({action: "join", code: c}).then(function(d){
+      if(d && d.enabled){ $("sync-join-code").value = ""; toast("Perangkat tersambung", 1600); }
+    });
+  });
+  var m = $("sync-modal");
+  if(m) m.addEventListener("click", function(e){ if(e.target === m) closeSyncModal(); });
+  document.addEventListener("keydown", function(e){
+    if(e.key === "Escape" && m && !m.classList.contains("hidden")){ e.stopPropagation(); closeSyncModal(); }
+  }, true);
+}
+if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", initSyncUi); else initSyncUi();
+window.openSyncModal = openSyncModal;
