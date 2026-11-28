@@ -192,3 +192,31 @@ async def test_ai_settings_sync_is_opt_in_and_encrypted(tmp_path, monkeypatch):
             assert await db_mod.get_setting("translate_apikey", "") == KEY
     finally:
         await db_mod.close_db_pool()
+
+
+@pytest.mark.asyncio
+async def test_remove_single_history_item_syncs_as_tombstone(tmp_path, monkeypatch):
+    try:
+        await _use_db(monkeypatch, str(tmp_path / "a.db"))
+        await db_mod.add_history("frieren", "Frieren", 5)
+        await db_mod.add_history("dandadan", "Dandadan", 2)
+        await db_mod.save_progress("dandadan", 2, 300, 1400)
+        transport = ASGITransport(app=main.app)
+        async with AsyncClient(transport=transport, base_url="http://test") as c:
+            r = await c.delete("/api/history/dandadan")
+            assert r.json()["success"] is True
+        assert [h["slug"] for h in await db_mod.get_history()] == ["frieren"]
+        # Progres episode tetap ada supaya bisa lanjut nonton dari detail.
+        assert (await db_mod.get_progress("dandadan", 2))["progress"] == 300
+        items = await db_mod.sync_collect("")
+        assert ("history", "dandadan", True) in {(k, key, dl) for (k, key, _, dl, _) in items}
+
+        await _use_db(monkeypatch, str(tmp_path / "b.db"))
+        await db_mod.add_history("dandadan", "Dandadan", 2)
+        async with db_mod._write_db() as db:
+            await db.execute("UPDATE watch_history SET played_at='2000-01-01 00:00:00'")
+            await db.commit()
+        await db_mod.sync_apply(_as_server_rows(items))
+        assert [h["slug"] for h in await db_mod.get_history()] == ["frieren"]
+    finally:
+        await db_mod.close_db_pool()

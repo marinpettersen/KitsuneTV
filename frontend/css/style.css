@@ -660,6 +660,7 @@ body.no-crt #crt{display:none}
 }
 
 .ai-actions-row .btn-secondary,
+.confirm-actions .btn-secondary,
 .sub-style-foot .btn-secondary {
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.14);
@@ -677,6 +678,7 @@ body.no-crt #crt{display:none}
 }
 
 .ai-actions-row .btn-secondary:hover,
+.confirm-actions .btn-secondary:hover,
 .sub-style-foot .btn-secondary:hover {
   background: rgba(255, 255, 255, 0.14);
   border-color: var(--accent);
@@ -691,6 +693,7 @@ body.no-crt #crt{display:none}
 }
 
 .ai-actions-row .btn-danger,
+.confirm-actions .btn-danger,
 .sub-style-foot .btn-danger {
   background: rgba(224,100,92, 0.12);
   border: 1px solid rgba(224,100,92, 0.32);
@@ -707,6 +710,7 @@ body.no-crt #crt{display:none}
 }
 
 .ai-actions-row .btn-danger:hover,
+.confirm-actions .btn-danger:hover,
 .sub-style-foot .btn-danger:hover {
   background: rgba(224,100,92, 0.24);
   border-color: #e0645c;
@@ -1052,6 +1056,25 @@ body.kb-nav .poster-card:hover:not(.sel):not(.tv-focus):not(:focus-visible) .pos
 .pc-badge-long{color:#d9b25c;border-color:rgba(217,178,92,0.35);background:rgba(14,14,16,0.88)}
 
 .pc-badge-type{bottom:12px;right:8px;color:var(--text-muted);letter-spacing:0.04em}
+
+/* Koleksi: tombol opsi (titik tiga), menu kecil, dan mode pilih beberapa */
+.poster-card .pc-more{position:absolute;top:8px;right:8px;z-index:4;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;border:1px solid rgba(255,255,255,0.12);background:rgba(14,14,16,0.86);color:var(--text);cursor:pointer;opacity:0;transition:opacity .15s,border-color .15s}
+.poster-card:hover .pc-more,.poster-card.sel .pc-more,.poster-card:focus-within .pc-more,.poster-card:focus .pc-more{opacity:1}
+.poster-card .pc-more:hover{border-color:rgba(255,255,255,0.3)}
+@media (hover:none){.poster-card .pc-more{opacity:1}}
+.card-menu{position:fixed;z-index:400;min-width:180px;padding:4px;border-radius:10px;background:#1a1a1d;border:1px solid rgba(255,255,255,0.1);box-shadow:0 12px 32px rgba(0,0,0,0.55);display:flex;flex-direction:column}
+.card-menu-item{all:unset;box-sizing:border-box;padding:8px 12px;border-radius:6px;font-size:13px;color:var(--text);cursor:pointer}
+.card-menu-item:hover,.card-menu-item:focus-visible{background:rgba(255,255,255,0.07)}
+.card-menu-item.danger{color:var(--err)}
+.poster-card .pc-check{position:absolute;top:8px;right:8px;z-index:4;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;border:1.5px solid rgba(255,255,255,0.55);background:rgba(14,14,16,0.7);color:transparent;pointer-events:none}
+.poster-card .pc-check.on{background:var(--accent);border-color:var(--accent);color:#141414}
+.poster-card.picked .pc-media{outline:2px solid var(--accent);outline-offset:-2px}
+#results-meta .link-btn.danger{color:var(--err)}
+#results-meta .link-btn:disabled{opacity:.4;cursor:default}
+.confirm-sheet{max-width:400px;width:100%;padding:20px;border-radius:14px;background:#17171a;border:1px solid rgba(255,255,255,0.08)}
+.confirm-sheet h2{margin:0 0 8px;font-size:16px;font-weight:600}
+.confirm-sheet p{margin:0 0 20px;font-size:13px;color:var(--text-muted);line-height:1.5}
+.confirm-actions{display:flex;justify-content:flex-end;gap:8px}
 
 /* Progress Track for History */
 .pc-progress-track{position:absolute;bottom:0;left:0;right:0;height:3px;background:rgba(255,255,255,0.15);z-index:4;overflow:hidden}

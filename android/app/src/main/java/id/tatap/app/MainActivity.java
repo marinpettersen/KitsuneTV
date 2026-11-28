@@ -317,6 +317,7 @@ public class MainActivity extends Activity {
             }
         };
         adapter = new AnimeAdapter(this);
+        adapter.setOnItemOptions(this::showCollectionOptions);
         glm.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
             @Override
             public int getSpanSize(int position) {
@@ -3796,7 +3797,9 @@ public class MainActivity extends Activity {
         if (pbLoading != null) pbLoading.setVisibility(View.GONE);
         if (swipeRefreshLayout != null) swipeRefreshLayout.setRefreshing(false);
         if (rvGrid != null) rvGrid.setAlpha(1.0f);
-        tvItemCount.setText(count + " judul");
+        boolean koleksi = "riwayat".equals(currentView) || "favorit".equals(currentView);
+        tvItemCount.setText(count + " judul" + (koleksi && count > 0 && TvFocusHelper.isTv(this) ? " · tahan OK untuk opsi" : ""));
+        adapter.setOptionsEnabled(koleksi);
         adapter.setData(list);
         boolean canNext;
         if (hasPagingInfo) {
@@ -3882,6 +3885,106 @@ public class MainActivity extends Activity {
                 }
             }
         }
+    }
+
+    // ---- Koleksi: hapus satu / beberapa judul dari Riwayat atau Favorit (ikut tersinkron).
+    private static String collectionSlug(JSONObject o) {
+        return o.optString("slug", o.optString("id", ""));
+    }
+
+    /** Opsi kartu (tombol titik tiga di HP, tahan OK di TV). */
+    private void showCollectionOptions(JSONObject item) {
+        final boolean hist = "riwayat".equals(currentView);
+        if (!hist && !"favorit".equals(currentView)) return;
+        if (collectionSlug(item).isEmpty()) return;
+        String[] opts = {hist ? "Hapus dari riwayat" : "Hapus dari favorit", "Pilih beberapa untuk dihapus"};
+        new AlertDialog.Builder(this)
+                .setTitle(item.optString("title", collectionSlug(item)))
+                .setItems(opts, (d, which) -> {
+                    if (which == 0) {
+                        java.util.List<JSONObject> one = new java.util.ArrayList<>();
+                        one.add(item);
+                        confirmRemoveCollection(one);
+                    } else {
+                        showCollectionPicker(item);
+                    }
+                })
+                .setNegativeButton("Tutup", null)
+                .show();
+    }
+
+    /** Daftar centang semua judul di tampilan ini; judul yang dibuka dari opsi sudah tercentang. */
+    private void showCollectionPicker(JSONObject preselect) {
+        final java.util.List<JSONObject> all = new java.util.ArrayList<>();
+        for (JSONObject o : adapter.getItems()) if (!collectionSlug(o).isEmpty()) all.add(o);
+        if (all.isEmpty()) return;
+        String[] names = new String[all.size()];
+        final boolean[] picked = new boolean[all.size()];
+        String pre = preselect != null ? collectionSlug(preselect) : "";
+        for (int i = 0; i < all.size(); i++) {
+            names[i] = all.get(i).optString("title", collectionSlug(all.get(i)));
+            picked[i] = collectionSlug(all.get(i)).equals(pre);
+        }
+        AlertDialog dlg = new AlertDialog.Builder(this)
+                .setTitle("Pilih judul untuk dihapus")
+                .setMultiChoiceItems(names, picked, (d, which, on) -> picked[which] = on)
+                .setPositiveButton("Hapus", null)
+                .setNeutralButton("Pilih semua", null)
+                .setNegativeButton("Batal", null)
+                .create();
+        dlg.setOnShowListener(x -> {
+            dlg.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+                boolean allOn = true;
+                for (boolean b : picked) allOn &= b;
+                for (int i = 0; i < picked.length; i++) {
+                    picked[i] = !allOn;
+                    dlg.getListView().setItemChecked(i, !allOn);
+                }
+            });
+            dlg.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                java.util.List<JSONObject> sel = new java.util.ArrayList<>();
+                for (int i = 0; i < picked.length; i++) if (picked[i]) sel.add(all.get(i));
+                if (sel.isEmpty()) {
+                    Toast.makeText(this, "Belum ada judul yang dipilih", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                dlg.dismiss();
+                confirmRemoveCollection(sel);
+            });
+        });
+        dlg.show();
+    }
+
+    private void confirmRemoveCollection(java.util.List<JSONObject> list) {
+        final boolean hist = "riwayat".equals(currentView);
+        String where = hist ? "riwayat" : "favorit";
+        boolean one = list.size() == 1;
+        new AlertDialog.Builder(this)
+                .setTitle(one ? "Hapus dari " + where + "?" : "Hapus " + list.size() + " judul dari " + where + "?")
+                .setMessage(one
+                        ? list.get(0).optString("title", collectionSlug(list.get(0))) + (hist ? " hilang dari riwayat. Progres episode tetap tersimpan." : " hilang dari favorit.")
+                        : "Juga terhapus di perangkat lain yang tersinkron.")
+                .setPositiveButton("Hapus", (d, w) -> new Thread(() -> {
+                    int ok = 0;
+                    for (JSONObject o : list) {
+                        try {
+                            HttpURLConnection conn = (HttpURLConnection) new URL("http://127.0.0.1:8767/api/"
+                                    + (hist ? "history/" : "bookmarks/") + URLEncoder.encode(collectionSlug(o), "UTF-8").replace("+", "%20")).openConnection();
+                            conn.setRequestMethod("DELETE");
+                            conn.setConnectTimeout(3000);
+                            if (conn.getResponseCode() < 300) ok++;
+                            conn.disconnect();
+                        } catch (Exception ignored) {}
+                    }
+                    final int done = ok;
+                    runOnUiThread(() -> {
+                        Toast.makeText(this, done + " judul dihapus dari " + where
+                                + (done < list.size() ? " (" + (list.size() - done) + " gagal)" : ""), Toast.LENGTH_SHORT).show();
+                        fetchData();
+                    });
+                }).start())
+                .setNegativeButton("Batal", null)
+                .show();
     }
 
     private void confirmAndClearHistory() {

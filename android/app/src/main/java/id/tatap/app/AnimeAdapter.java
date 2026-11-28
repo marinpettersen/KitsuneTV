@@ -28,6 +28,15 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         this.context = context;
     }
 
+    /** Opsi kartu di Koleksi (hapus / pilih beberapa): lewat tekan lama, atau tombol titik tiga di HP. */
+    public interface OnItemOptions { void onOptions(JSONObject item); }
+    private OnItemOptions options;
+    private boolean optionsEnabled = false;
+    public void setOnItemOptions(OnItemOptions l) { options = l; }
+    /** Nyalakan hanya di Riwayat/Favorit. */
+    public void setOptionsEnabled(boolean on) { optionsEnabled = on; }
+    public List<JSONObject> getItems() { return new ArrayList<>(items); }
+
     // Mode kartu ringkas untuk baris horizontal beranda TV: lebar & tinggi poster tetap, meta disembunyikan.
     private int compactWidthPx = 0;
     private int compactPosterHeightPx = 0;
@@ -262,6 +271,19 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         org.json.JSONArray genresArr = item.optJSONArray("genres");
         String genresStr = genresArr != null ? genresArr.toString() : "";
 
+        boolean withOptions = options != null && optionsEnabled;
+        if (withOptions) {
+            holder.itemView.setOnLongClickListener(v -> { options.onOptions(item); return true; });
+        } else {
+            holder.itemView.setOnLongClickListener(null);
+            holder.itemView.setLongClickable(false);
+        }
+        if (holder.ivMore != null) {
+            boolean showMore = withOptions && !TvFocusHelper.isTv(context);
+            holder.ivMore.setVisibility(showMore ? View.VISIBLE : View.GONE);
+            holder.ivMore.setOnClickListener(showMore ? v -> options.onOptions(item) : null);
+            if (showMore) holder.tvBadgeScore.setVisibility(View.GONE);
+        }
         holder.itemView.setOnClickListener(v -> {
             HapticHelper.performClick(v);
             Intent intent = new Intent(context, DetailActivity.class);
@@ -314,6 +336,7 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
     public static class AnimeViewHolder extends RecyclerView.ViewHolder {
         ImageView ivPoster;
         TextView tvTitle, tvMeta, tvBadgeEp, tvBadgeScore, tvBadgeType;
+        ImageView ivMore;
         android.widget.ProgressBar pbEpProgress;
 
         public AnimeViewHolder(@NonNull View itemView) {
@@ -325,6 +348,7 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             tvBadgeScore = itemView.findViewById(R.id.tv_badge_score);
             tvBadgeType = itemView.findViewById(R.id.tv_badge_type);
             pbEpProgress = itemView.findViewById(R.id.pb_ep_progress);
+            ivMore = itemView.findViewById(R.id.iv_more);
 
             if (itemView instanceof com.google.android.material.card.MaterialCardView) {
                 TvFocusHelper.attachCardFocus((com.google.android.material.card.MaterialCardView) itemView);

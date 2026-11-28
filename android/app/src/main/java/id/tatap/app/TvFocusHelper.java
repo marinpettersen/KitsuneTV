@@ -76,6 +76,16 @@ public class TvFocusHelper {
             if (v instanceof MaterialCardView) {
                 MaterialCardView card = (MaterialCardView) v;
                 card.setStrokeColor(hasFocus ? COLOR_FOCUSED_STROKE : COLOR_NORMAL_STROKE);
+                // Cincin tebal sebagai foreground: hanya invalidate, tidak memicu layout ulang.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && isTv(card.getContext())) {
+                    if (card.getTag(R.id.tag_orig_foreground) == null) {
+                        card.setTag(R.id.tag_orig_foreground, card.getForeground() != null ? card.getForeground() : NO_FOREGROUND);
+                    }
+                    Object orig = card.getTag(R.id.tag_orig_foreground);
+                    card.setForeground(hasFocus
+                            ? androidx.core.content.ContextCompat.getDrawable(card.getContext(), R.drawable.bg_card_focus_ring)
+                            : (orig instanceof android.graphics.drawable.Drawable ? (android.graphics.drawable.Drawable) orig : null));
+                }
             } else if (v instanceof MaterialButton) {
                 MaterialButton btn = (MaterialButton) v;
                 btn.setStrokeColor(ColorStateList.valueOf(hasFocus ? COLOR_FOCUSED_STROKE : Color.parseColor("#33FFFFFF")));
@@ -103,8 +113,10 @@ public class TvFocusHelper {
         });
     }
 
+    private static final Object NO_FOREGROUND = new Object();
+
     public static void attachCardFocus(final MaterialCardView card) {
-        attachFocusScale(card, 1.04f, 0f);
+        attachFocusScale(card, 1.07f, 6f);
     }
 
     /**

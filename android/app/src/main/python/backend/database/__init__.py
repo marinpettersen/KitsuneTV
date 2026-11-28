@@ -497,6 +497,16 @@ async def get_history(limit=50):
                 await db.commit()
             return rows
 
+async def remove_history(slug: str):
+    """Hapus satu judul dari riwayat (progres episode tetap disimpan untuk lanjut nonton)."""
+    clean = (slug or "").strip()
+    if not clean:
+        return
+    async with _write_db() as db:
+        await db.execute("INSERT OR REPLACE INTO sync_tombstones(kind, item_key, deleted_at) SELECT 'history', slug, CURRENT_TIMESTAMP FROM watch_history WHERE slug=?", (clean,))
+        await db.execute("DELETE FROM watch_history WHERE slug=?", (clean,))
+        await db.commit()
+
 async def clear_history():
     async with _write_db() as db:
         await db.execute("INSERT OR REPLACE INTO sync_tombstones(kind, item_key, deleted_at) SELECT 'history', slug, CURRENT_TIMESTAMP FROM watch_history WHERE slug != ''")

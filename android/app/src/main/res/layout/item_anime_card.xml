@@ -74,6 +74,21 @@
                 android:letterSpacing="0.02"
                 android:visibility="gone" />
 
+            <!-- Top Right (Koleksi di HP): tombol opsi titik tiga, menggantikan skor -->
+            <ImageView
+                android:id="@+id/iv_more"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_gravity="top|end"
+                android:layout_margin="4dp"
+                android:padding="7dp"
+                android:background="@drawable/bg_badge_type"
+                android:src="@drawable/ic_more_vert"
+                app:tint="#EDEDED"
+                android:contentDescription="Opsi"
+                android:focusable="false"
+                android:visibility="gone" />
+
             <!-- Bottom Left: Subtitle / Episode Status Badge -->
             <TextView
                 android:id="@+id/tv_badge_ep"
