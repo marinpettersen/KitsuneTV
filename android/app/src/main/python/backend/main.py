@@ -196,6 +196,27 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Penjaga akses lokal: backend menyimpan API key AI dan bisa diubah/dimatikan lewat API,
+# jadi situs lain yang dibuka di browser yang sama tidak boleh memanggilnya.
+# - Origin asing ditolak (blokir pencurian key, CSRF ke /api/settings & /api/shutdown).
+# - Host non-lokal ditolak saat bind ke loopback (blokir DNS rebinding).
+# /api/ping dikecualikan karena bootscreen file:// (Origin "null") memakainya untuk menunggu backend.
+_LOCAL_ORIGIN_RE = re.compile(r"^https?://(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$")
+_LOCAL_HOSTNAMES = {"127.0.0.1", "localhost", "[::1]", "testserver", "test"}  # 2 terakhir: host test-client, tidak bisa di-resolve DNS
+
+
+@app.middleware("http")
+async def _local_only_guard(request, call_next):
+    if request.url.path != "/api/ping":
+        origin = request.headers.get("origin")
+        if origin and not _LOCAL_ORIGIN_RE.match(origin):
+            return JSONResponse({"success": False, "error": "origin ditolak"}, status_code=403)
+        if APP_HOST in ("127.0.0.1", "localhost", "::1"):
+            host = re.sub(r":\d+$", "", (request.headers.get("host") or "").lower())
+            if host and host not in _LOCAL_HOSTNAMES:
+                return JSONResponse({"success": False, "error": "host ditolak"}, status_code=403)
+    return await call_next(request)
+
 def ok(data):
     return {"success": True, "data": data}
 def fail(msg):

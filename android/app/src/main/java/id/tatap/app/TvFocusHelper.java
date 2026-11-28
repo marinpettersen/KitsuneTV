@@ -26,7 +26,7 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 
 public class TvFocusHelper {
-    private static final int COLOR_FOCUSED_STROKE = Color.parseColor("#0A84FF");
+    private static final int COLOR_FOCUSED_STROKE = Color.parseColor("#E8A25C");
     private static final int COLOR_NORMAL_STROKE = Color.parseColor("#2C2C34");
 
     public static boolean isTv(Context context) {
@@ -61,6 +61,8 @@ public class TvFocusHelper {
                     .scaleX(scale)
                     .scaleY(scale)
                     .setDuration(80)
+                    // withLayer() dipertahankan: diukur di MiTV-MOSR4, tanpa layer
+                    // jank navigasi grid naik (kartu digambar ulang tiap frame animasi).
                     .withLayer()
                     .setInterpolator(new android.view.animation.DecelerateInterpolator())
                     .start();
@@ -77,7 +79,7 @@ public class TvFocusHelper {
             } else if (v instanceof MaterialButton) {
                 MaterialButton btn = (MaterialButton) v;
                 btn.setStrokeColor(ColorStateList.valueOf(hasFocus ? COLOR_FOCUSED_STROKE : Color.parseColor("#33FFFFFF")));
-                btn.setBackgroundTintList(ColorStateList.valueOf(hasFocus ? Color.parseColor("#1E2B45") : Color.parseColor("#CC161B26")));
+                btn.setBackgroundTintList(ColorStateList.valueOf(hasFocus ? Color.parseColor("#2A2620") : Color.parseColor("#CC1A1A1D")));
             } else if (v instanceof ImageButton
                     || (v != null && (v.getId() == androidx.media3.ui.R.id.exo_rew
                     || v.getId() == androidx.media3.ui.R.id.exo_rew_with_amount
@@ -95,7 +97,7 @@ public class TvFocusHelper {
                 if (hasFocus) {
                     gd.setStroke((int) (2f * density), COLOR_FOCUSED_STROKE);
                 } else {
-                    gd.setStroke((int) (1f * density), Color.parseColor("#2B3448"));
+                    gd.setStroke((int) (1f * density), Color.parseColor("#33302B"));
                 }
             }
         });

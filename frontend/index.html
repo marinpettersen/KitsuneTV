@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#07080a">
-<title>Tatap — nonton santai di lokal</title>
+<title>KitsuneTV — nonton santai di lokal</title>
 <script>
   (function(){
     var t = localStorage.getItem("tatap_theme") || "dark";
@@ -17,10 +17,12 @@
 <body class="no-crt">
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none" id="tatap-icons">
   <defs>
-    <!-- Brand Mark: Sleek Geometric Viewfinder Eye (Tatap) -->
-    <symbol id="icon-brand-mark" viewBox="0 0 24 24">
-      <path d="M2 12C4.5 6.5 8 4 12 4s7.5 2.5 10 8c-2.5 5.5-6 8-10 8s-7.5-2.5-10-8z" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-      <circle cx="12" cy="12" r="3.5" fill="currentColor"/>
+    <!-- Brand Mark: kepala rubah KitsuneTV (geometri sama dengan ikon launcher) -->
+    <symbol id="icon-brand-mark" viewBox="30 30 48 52">
+      <path d="M34 30 46 42h16l12-12 4 26-24 26-24-26z" fill="#e8a25c"/>
+      <path d="M36 35l8 8-6 4zM72 35l-8 8 6 4z" fill="#b87a3e"/>
+      <path d="M30 56l14 4 10 10 10-10 14-4-24 26z" fill="#f2f0ec"/>
+      <path d="M40 54l8 3-6 2zM68 54l-8 3 6 2zM50 77h8l-4 5z" fill="#17171a"/>
     </symbol>
     <!-- Grid / Catalog / Layout -->
     <symbol id="icon-grid" viewBox="0 0 24 24">
@@ -91,6 +93,9 @@
       <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" fill="currentColor"/>
     </symbol>
     <!-- Catalog / Books -->
+    <symbol id="icon-home" viewBox="0 0 24 24">
+      <path d="M3 10.5 12 3l9 7.5M5.5 9v11.5h5V15h3v5.5h5V9" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
     <symbol id="icon-catalog" viewBox="0 0 24 24">
       <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M4 4.5A2.5 2.5 0 0 1 6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15z" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
     </symbol>
@@ -331,12 +336,12 @@
   <aside class="app-sidebar" id="app-sidebar" aria-label="Navigasi Utama">
     <!-- Header Brand & Collapse Toggle Button -->
     <div class="sidebar-header">
-      <div class="sidebar-brand" id="sidebar-brand" title="Kembali ke Beranda (Katalog Anime)" role="button" tabindex="0" aria-label="Tatap Beranda">
+      <div class="sidebar-brand" id="sidebar-brand" title="Kembali ke Beranda (Katalog Anime)" role="button" tabindex="0" aria-label="KitsuneTV Beranda">
         <svg class="brand-logo-mark" viewBox="0 0 24 24" aria-hidden="true">
           <use href="#icon-brand-mark"/>
         </svg>
         <div class="brand-text-wrap">
-          <span class="brand-name">TATAP</span>
+          <span class="brand-name">KitsuneTV</span>
           <span class="brand-ver">v2.12.7</span>
         </div>
       </div>
@@ -358,23 +363,23 @@
     <!-- Scrollable Navigation and Utilities Menu -->
     <div class="sidebar-scroll-area">
       <div class="sidebar-section">
-        <div class="sidebar-section-title">JELAJAH</div>
+        <div class="sidebar-section-title">Jelajah</div>
         <div class="sidebar-nav-list" role="navigation" aria-label="Jelajah Anime">
-          <button class="sidebar-nav-item nav-tab-btn active" data-view="katalog" id="sidebar-tab-katalog" title="Katalog Anime">
-            <svg class="ui-icon"><use href="#icon-grid"/></svg>
-            <span class="sidebar-nav-label">Katalog</span>
+          <button class="sidebar-nav-item nav-tab-btn active" data-view="beranda" id="sidebar-tab-beranda" title="Beranda">
+            <svg class="ui-icon"><use href="#icon-home"/></svg>
+            <span class="sidebar-nav-label">Beranda</span>
           </button>
           <button class="sidebar-nav-item nav-tab-btn" data-view="musim" id="sidebar-tab-musim" title="Anime Musim Ini">
             <svg class="ui-icon"><use href="#icon-calendar"/></svg>
             <span class="sidebar-nav-label">Musim Ini</span>
           </button>
-          <button class="sidebar-nav-item nav-tab-btn" data-view="terbaru" id="sidebar-tab-terbaru" title="Episode Terbaru">
-            <svg class="ui-icon"><use href="#icon-zap"/></svg>
-            <span class="sidebar-nav-label">Terbaru</span>
-          </button>
           <button class="sidebar-nav-item nav-tab-btn" data-view="lanjutan" id="sidebar-tab-lanjutan" title="Anime Masih Tayang">
             <svg class="ui-icon"><use href="#icon-circle-dot"/></svg>
             <span class="sidebar-nav-label">Masih Tayang</span>
+          </button>
+          <button class="sidebar-nav-item nav-tab-btn" data-view="terbaru" id="sidebar-tab-terbaru" title="Jadwal Rilis">
+            <svg class="ui-icon"><use href="#icon-zap"/></svg>
+            <span class="sidebar-nav-label">Jadwal</span>
           </button>
           <button class="sidebar-nav-item nav-tab-btn" data-view="riwayat" id="sidebar-tab-riwayat" title="Riwayat Tontonan">
             <svg class="ui-icon"><use href="#icon-clock"/></svg>
@@ -383,6 +388,14 @@
           <button class="sidebar-nav-item nav-tab-btn" data-view="favorit" id="sidebar-tab-favorit" title="Anime Favorit">
             <svg class="ui-icon"><use href="#icon-star"/></svg>
             <span class="sidebar-nav-label">Favorit</span>
+          </button>
+          <button class="sidebar-nav-item nav-tab-btn" data-view="katalog" id="sidebar-tab-katalog" title="Katalog Anime">
+            <svg class="ui-icon"><use href="#icon-grid"/></svg>
+            <span class="sidebar-nav-label">Katalog</span>
+          </button>
+          <button class="sidebar-nav-item" id="sidebar-genre-filter" title="Genre (:genre)">
+            <svg class="ui-icon"><use href="#icon-tag"/></svg>
+            <span class="sidebar-nav-label">Genre</span>
           </button>
         </div>
       </div>
@@ -395,10 +408,6 @@
           <button class="sidebar-nav-item" id="sidebar-catalog-filter" title="Filter Status, Urutan, dan Tahun (:filter)">
             <svg class="ui-icon"><use href="#icon-filter"/></svg>
             <span class="sidebar-nav-label">Filter Katalog</span>
-          </button>
-          <button class="sidebar-nav-item" id="sidebar-genre-filter" title="Filter Berdasarkan Genre (:genre)">
-            <svg class="ui-icon"><use href="#icon-tag"/></svg>
-            <span class="sidebar-nav-label">Filter Genre</span>
           </button>
           <button class="sidebar-nav-item" id="sidebar-switch-source" title="Ganti Sumber Provider Stream (:switch)">
             <svg class="ui-icon"><use href="#icon-switch"/></svg>
@@ -428,20 +437,21 @@
   <!-- MAIN APP CONTAINER -->
   <div class="app-main-layout" id="app-main-layout">
     <header class="tui-head">
-  <div class="head-brand" id="head-brand" title="Kembali ke Beranda (Katalog Anime)" role="button" tabindex="0" aria-label="Tatap Beranda">
+  <div class="head-brand" id="head-brand" title="Kembali ke Beranda (Katalog Anime)" role="button" tabindex="0" aria-label="KitsuneTV Beranda">
     <svg class="brand-logo-mark" viewBox="0 0 24 24" aria-hidden="true">
       <use href="#icon-brand-mark"/>
     </svg>
-    <span class="brand-name">TATAP</span>
+    <span class="brand-name">KitsuneTV</span>
     <span class="brand-ver" id="brand-ver">v2.12.8</span>
   </div>
   <nav class="nav-tabs-bar" id="nav-tabs-bar" role="navigation" aria-label="Navigasi Utama">
-    <button class="nav-tab-btn active" data-view="katalog" id="tab-nav-katalog" tabindex="0">Katalog</button>
+    <button class="nav-tab-btn active" data-view="beranda" id="tab-nav-beranda" tabindex="0">Beranda</button>
     <button class="nav-tab-btn" data-view="musim" id="tab-nav-musim" tabindex="0">Musim Ini</button>
-    <button class="nav-tab-btn" data-view="terbaru" id="tab-nav-terbaru" tabindex="0">Terbaru</button>
     <button class="nav-tab-btn" data-view="lanjutan" id="tab-nav-lanjutan" tabindex="0">Masih Tayang</button>
+    <button class="nav-tab-btn" data-view="terbaru" id="tab-nav-terbaru" tabindex="0">Jadwal</button>
     <button class="nav-tab-btn" data-view="riwayat" id="tab-nav-riwayat" tabindex="0">Riwayat</button>
     <button class="nav-tab-btn" data-view="favorit" id="tab-nav-favorit" tabindex="0">Favorit</button>
+    <button class="nav-tab-btn" data-view="katalog" id="tab-nav-katalog" tabindex="0">Katalog</button>
   </nav>
   <div class="head-actions">
     <button id="btn-drawer-head" class="icon-btn header-drawer-btn" title="Pengaturan &amp; Menu" aria-label="Pengaturan" tabindex="0">
@@ -451,9 +461,9 @@
 </header>
 
 <!-- APPLE OPTIONS POPOVER (Desktop Utility Menu, Anti-Menu Ganda) -->
-<div id="apple-options-popover" class="apple-popover hidden" role="menu" aria-label="Menu Opsi Tatap">
+<div id="apple-options-popover" class="apple-popover hidden" role="menu" aria-label="Menu Opsi KitsuneTV">
   <div class="popover-section">
-    <div class="popover-section-label">PENYARINGAN</div>
+    <div class="popover-section-label">Penyaringan</div>
     <button class="popover-item" id="pop-catalog-filter" role="menuitem" tabindex="0">
       <svg class="ui-icon"><use href="#icon-filter"/></svg>
       <span class="popover-item-label">Cross Filter Katalog</span>
@@ -500,7 +510,7 @@
   </div>
   <div class="popover-divider"></div>
   <div class="popover-section">
-    <div class="popover-section-label">APLIKASI</div>
+    <div class="popover-section-label">Aplikasi</div>
     <button class="popover-item highlight" id="pop-update" role="menuitem" tabindex="0">
       <svg class="ui-icon"><use href="#icon-update"/></svg>
       <span class="popover-item-label">Periksa Pembaruan</span>
@@ -566,7 +576,7 @@
           <svg class="ui-icon"><use href="#icon-arrow-left"/></svg> <span>Kembali</span>
         </button>
         <div class="detail-nav-breadcrumbs">
-          <span class="dim">KATALOG</span>
+          <span class="dim">Katalog</span>
           <span class="sep">/</span>
           <span id="detail-nav-title" class="title-crumb">–</span>
         </div>
@@ -587,9 +597,9 @@
 
             <div class="detail-summary-text">
               <div class="detail-eyebrow-row">
-                <span id="tm-eyebrow" class="eyebrow-tag">DETAIL ANIME</span>
+                <span id="tm-eyebrow" class="eyebrow-tag">Detail anime</span>
                 <span id="tm-score" class="badge-score hidden">⭐ <b id="tm-score-val">--</b></span>
-                <span id="tm-status" class="badge-status hidden">TAMAT</span>
+                <span id="tm-status" class="badge-status hidden">Tamat</span>
                 <span id="tm-info-line" class="detail-info-line dim small"></span>
               </div>
               <h1 id="tm-title" class="detail-main-title">–</h1>
@@ -620,7 +630,7 @@
             <!-- Synopsis Box -->
             <div id="tm-synopsis-box" class="tm-synopsis-box hidden">
               <div class="tm-synopsis-header">
-                <span class="tm-synopsis-label">SINOPSIS</span>
+                <span class="tm-synopsis-label">Sinopsis</span>
               </div>
               <p id="tm-synopsis" class="tm-synopsis-text clamped"></p>
               <button type="button" id="tm-synopsis-toggle" class="tm-synopsis-toggle">Selengkapnya ▼</button>
@@ -638,7 +648,7 @@
         <div class="detail-episodes-section">
           <div class="detail-episodes-head">
             <div class="detail-episodes-title-wrap">
-              <h2 class="detail-episodes-title">DAFTAR EPISODE</h2>
+              <h2 class="detail-episodes-title">Daftar episode</h2>
               <span id="tm-count" class="detail-episodes-count badge-counter">Memuat...</span>
             </div>
 
@@ -667,7 +677,7 @@
   <aside class="drawer-content">
     <div class="drawer-head">
       <div class="drawer-title">
-        <span class="brand-name">TATAP</span>
+        <span class="brand-name">KitsuneTV</span>
         <span class="dim small">v2.12.8</span>
       </div>
       <button class="icon-btn big" id="drawer-close" title="Tutup Menu (Esc)"><svg class="ui-icon"><use href="#icon-close"/></svg></button>
@@ -675,26 +685,31 @@
 
     <div class="drawer-body">
       <div class="drawer-group drawer-group-nav">
-        <div class="drawer-group-label">NAVIGASI TAMPILAN</div>
+        <div class="drawer-group-label">Navigasi tampilan</div>
         <button class="drawer-item" data-view="cari">
           <span class="drawer-item-icon"><svg class="ui-icon"><use href="#icon-search"/></svg></span>
           <span class="drawer-item-label">Cari Anime</span>
           <span class="drawer-item-badge">:cari</span>
+        </button>
+        <button class="drawer-item" data-view="beranda">
+          <span class="drawer-item-icon"><svg class="ui-icon"><use href="#icon-home"/></svg></span>
+          <span class="drawer-item-label">Beranda</span>
+          <span class="drawer-item-badge">:beranda</span>
         </button>
         <button class="drawer-item" data-view="musim">
           <span class="drawer-item-icon"><svg class="ui-icon"><use href="#icon-season"/></svg></span>
           <span class="drawer-item-label">Tayang Musim Ini</span>
           <span class="drawer-item-badge">:musim</span>
         </button>
-        <button class="drawer-item" data-view="terbaru">
-          <span class="drawer-item-icon"><svg class="ui-icon"><use href="#icon-clock"/></svg></span>
-          <span class="drawer-item-label">Sedang Rilis / Terbaru</span>
-          <span class="drawer-item-badge">:terbaru</span>
-        </button>
         <button class="drawer-item" data-view="lanjutan">
           <span class="drawer-item-icon"><svg class="ui-icon"><use href="#icon-tv"/></svg></span>
           <span class="drawer-item-label">Masih Tayang (Lanjut)</span>
           <span class="drawer-item-badge">:lanjutan</span>
+        </button>
+        <button class="drawer-item" data-view="terbaru">
+          <span class="drawer-item-icon"><svg class="ui-icon"><use href="#icon-clock"/></svg></span>
+          <span class="drawer-item-label">Jadwal Rilis</span>
+          <span class="drawer-item-badge">:terbaru</span>
         </button>
         <button class="drawer-item" data-view="riwayat">
           <span class="drawer-item-icon"><svg class="ui-icon"><use href="#icon-clock"/></svg></span>
@@ -714,7 +729,7 @@
       </div>
 
       <div class="drawer-group">
-        <div class="drawer-group-label">KONTROL & FILTER</div>
+        <div class="drawer-group-label">Kontrol & filter</div>
         <button class="drawer-item" id="drawer-catalog-filter">
           <span class="drawer-item-icon"><svg class="ui-icon"><use href="#icon-filter"/></svg></span>
           <span class="drawer-item-label">Filter Katalog (Urutan+Tahun+Bulan)</span>
@@ -772,7 +787,7 @@
       </div>
 
       <div class="drawer-group">
-        <div class="drawer-group-label">SISTEM & PEMBARUAN</div>
+        <div class="drawer-group-label">Sistem & pembaruan</div>
         <button class="drawer-item highlight" id="drawer-update">
           <span class="drawer-item-icon"><svg class="ui-icon"><use href="#icon-update"/></svg></span>
           <span class="drawer-item-label">Periksa Pembaruan</span>
@@ -796,8 +811,8 @@
   <div class="sheet update-sheet">
     <div class="sheet-head">
       <div>
-        <div class="eyebrow" id="um-eyebrow">PEMBARUAN APLIKASI</div>
-        <h2 id="um-title">Tatap Update</h2>
+        <div class="eyebrow" id="um-eyebrow">Pembaruan aplikasi</div>
+        <h2 id="um-title">Pembaruan KitsuneTV</h2>
         <div class="dim small" id="um-sub">Versi rilis resmi</div>
       </div>
       <button class="icon-btn big" id="um-close" title="Tutup (Esc)"><svg class="ui-icon"><use href="#icon-close"/></svg></button>
@@ -896,7 +911,7 @@
       <div class="ai-glass-card">
         <div class="ai-field-header-row">
           <label for="ai-input-prompt" class="ai-field-label">Custom Persona &amp; Gaya Terjemahan Fansub:</label>
-          <span class="ai-badge-priority">PROMPT KUSTOM</span>
+          <span class="ai-badge-priority">Prompt kustom</span>
         </div>
         <div class="ai-field-desc">Arahkan gaya bahasa (santai/baku), kata ganti (aku-kamu / lo-gue), honorifik (-san/-kun), atau istilah anime khusus:</div>
         <textarea id="ai-input-prompt" class="ai-textarea" rows="3" placeholder="Contoh: Terjemahkan dengan gaya santai anak muda. Gunakan kata ganti 'aku-kamu'. Jangan terjemahkan istilah jurus atau teknik bertarung."></textarea>
@@ -1047,7 +1062,7 @@
           <div class="sub-color-row">
             <button type="button" class="sub-styler-opt sub-color-dot" data-sub-color="#ffffff" title="Putih Bersih" style="--dot-color: #ffffff"></button>
             <button type="button" class="sub-styler-opt sub-color-dot" data-sub-color="#facc15" title="Kuning Emas" style="--dot-color: #facc15"></button>
-            <button type="button" class="sub-styler-opt sub-color-dot" data-sub-color="#38bdf8" title="Cyan Cyber" style="--dot-color: #38bdf8"></button>
+            <button type="button" class="sub-styler-opt sub-color-dot" data-sub-color="#e8a25c" title="Cyan Cyber" style="--dot-color: #e8a25c"></button>
             <button type="button" class="sub-styler-opt sub-color-dot" data-sub-color="#4ade80" title="Hijau Lembut" style="--dot-color: #4ade80"></button>
             <button type="button" class="sub-styler-opt sub-color-dot" data-sub-color="#f472b6" title="Sakura Pink" style="--dot-color: #f472b6"></button>
           </div>
@@ -1087,7 +1102,7 @@
   <div class="sheet resume-sheet">
     <div class="sheet-head">
       <div style="min-width:0;flex:1">
-        <div class="eyebrow" id="rm-eyebrow">LANJUTKAN TONTONAN</div>
+        <div class="eyebrow" id="rm-eyebrow">Lanjutkan tontonan</div>
         <h2 id="rm-title" class="rm-anime-title">Lanjutkan Menonton?</h2>
         <div class="dim small" id="rm-sub">Episode tersimpan pada posisi terakhir</div>
       </div>
@@ -1131,7 +1146,7 @@
   <div class="genre-sheet">
     <div class="sec-head">
       <div>
-        <div class="eyebrow">FILTER GENRE ANIME</div>
+        <div class="eyebrow">Filter genre anime</div>
         <h2>Pilih Genre</h2>
       </div>
       <button class="icon-btn" id="genre-close" title="Tutup (Esc)"><svg class="ui-icon"><use href="#icon-close"/></svg></button>
@@ -1152,7 +1167,7 @@
   <div class="sheet catalog-filter-sheet">
     <div class="sheet-head">
       <div>
-        <div class="eyebrow">FILTER KATALOG ANIME</div>
+        <div class="eyebrow">Filter katalog anime</div>
         <h2>Cross Filter: Urutan, Tahun, Musim, Bulan, Tipe &amp; Status</h2>
         <div class="dim small">Kombinasikan kriteria untuk menemukan anime spesifik</div>
       </div>
@@ -1175,7 +1190,7 @@
 
       <!-- 2. Tahun (Year) -->
       <div class="cf-group">
-        <label class="cf-label">TAHUN RILIS</label>
+        <label class="cf-label">Tahun rilis</label>
         <div class="cf-chips" id="cf-chips-year">
           <button class="cf-chip active" data-val="">Semua Tahun</button>
           <button class="cf-chip" data-val="2026">2026</button>
@@ -1206,7 +1221,7 @@
 
       <!-- 4. Bulan (Month) -->
       <div class="cf-group">
-        <label class="cf-label">BULAN RILIS</label>
+        <label class="cf-label">Bulan rilis</label>
         <div class="cf-chips" id="cf-chips-month">
           <button class="cf-chip active" data-val="">Semua Bulan</button>
           <button class="cf-chip" data-val="1">Jan (1)</button>
@@ -1239,7 +1254,7 @@
 
       <!-- 6. Status -->
       <div class="cf-group">
-        <label class="cf-label">STATUS PENAYANGAN</label>
+        <label class="cf-label">Status penayangan</label>
         <div class="cf-chips" id="cf-chips-status">
           <button class="cf-chip active" data-val="">Semua Status</button>
           <button class="cf-chip" data-val="releasing"><svg class="ui-icon"><use href="#icon-circle-dot"/></svg> Sedang Tayang</button>
@@ -1249,7 +1264,7 @@
 
       <!-- 7. Genre -->
       <div class="cf-group">
-        <label class="cf-label">GENRE ANIME</label>
+        <label class="cf-label">Genre anime</label>
         <div class="cf-genre-bar">
           <button type="button" class="btn-cf-genre" id="cf-btn-pick-genre">
             <svg class="ui-icon"><use href="#icon-tag"/></svg> <span id="cf-btn-genre-label">Semua Genre (Pilih...)</span>
@@ -1422,7 +1437,7 @@
         <svg class="ui-icon be-alert-icon"><use href="#icon-server-alert"/></svg>
       </div>
       <div>
-        <h2 id="be-title" class="be-title">Backend Tatap Belum Terhubung</h2>
+        <h2 id="be-title" class="be-title">Backend KitsuneTV belum terhubung</h2>
         <span class="dim small">Server Lokal http://127.0.0.1:8767</span>
       </div>
     </div>

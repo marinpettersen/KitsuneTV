@@ -83,6 +83,7 @@ public class MainActivity extends Activity {
 
     // Android TV Docked Sidebar (Autohide / Collapsed Rail 64dp <-> Expanded 210dp)
     private View layoutTvSidebar;
+    private View layoutSectionHeader;
     private View layoutTvBrand;
     private TextView tvAppLogo;
     private TextView tvBadgeTv;
@@ -122,6 +123,8 @@ public class MainActivity extends Activity {
     // Scrollable Category Pills & Pagination
     private View layoutTabsSegmented;
     private LinearLayout layoutTabsContainer;
+    private TextView btnTabBeranda;
+    private TvHomeRows tvHome;
     private TextView btnTabMusim, btnTabAiring, btnTabJadwal, btnTabRiwayat, btnTabFavorit, btnTabKatalog, btnTabGenre;
     private View layoutScheduleDays;
     private TextView btnDaySenin, btnDaySelasa, btnDayRabu, btnDayKamis, btnDayJumat, btnDaySabtu, btnDayMinggu;
@@ -173,6 +176,9 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        // Root layout sudah menggambar bg_root penuh layar; windowBackground yang sama
+        // hanya menambah 1 lapisan overdraw full-screen tiap frame (berat di GPU MT5867).
+        getWindow().setBackgroundDrawable(null);
 
         layoutHeaderRoot = findViewById(R.id.layout_header_root);
         layoutSearchBox = findViewById(R.id.layout_search_box);
@@ -194,13 +200,17 @@ public class MainActivity extends Activity {
         tvLoadingLabel = findViewById(R.id.tv_loading_label);
         tvPageIndicator = findViewById(R.id.tv_page_indicator);
         rvGrid = findViewById(R.id.rv_anime_grid);
+        layoutSectionHeader = findViewById(R.id.layout_section_header);
         swipeRefreshLayout = findViewById(R.id.swipe_refresh_layout);
 
         updateBackendStatusUI(0);
-        showLoadingState("Memulai backend Tatap...");
+        showLoadingState("Memulai backend KitsuneTV...");
 
         layoutTabsSegmented = findViewById(R.id.layout_tabs_segmented);
         layoutTabsContainer = findViewById(R.id.layout_tabs_container);
+        btnTabBeranda = findViewById(R.id.btn_tab_beranda);
+        // Flavor TV punya tab Beranda (baris ala Netflix) sebagai layar awal.
+        if (btnTabBeranda != null) currentView = "beranda";
         btnTabMusim = findViewById(R.id.btn_tab_musim);
         btnTabAiring = findViewById(R.id.btn_tab_airing);
         btnTabJadwal = findViewById(R.id.btn_tab_jadwal);
@@ -281,7 +291,22 @@ public class MainActivity extends Activity {
         }
 
         int spanCount = getResources().getInteger(R.integer.anime_grid_columns);
-        GridLayoutManager glm = new GridLayoutManager(this, spanCount);
+        final boolean tvGrid = TvFocusHelper.isTv(this);
+        GridLayoutManager glm = new GridLayoutManager(this, spanCount) {
+            @Override
+            protected void calculateExtraLayoutSpace(@NonNull RecyclerView.State state, @NonNull int[] extraLayoutSpace) {
+                if (!tvGrid) {
+                    super.calculateExtraLayoutSpace(state, extraLayoutSpace);
+                    return;
+                }
+                // Siapkan ±1 baris di luar layar (atas & bawah) supaya saat D-pad ditahan
+                // baris berikutnya SUDAH ter-layout dan focusSearch menemukannya,
+                // alih-alih fokus "lari" ke tombol halaman / tab.
+                int extra = getHeight() / 2;
+                extraLayoutSpace[0] = extra;
+                extraLayoutSpace[1] = extra;
+            }
+        };
         adapter = new AnimeAdapter(this);
         glm.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
             @Override
@@ -307,12 +332,22 @@ public class MainActivity extends Activity {
             rvGrid.setDrawingCacheQuality(View.DRAWING_CACHE_QUALITY_LOW);
         }
 
+        RecyclerView rvHomeRows = findViewById(R.id.rv_home_rows);
+        if (btnTabBeranda != null && rvHomeRows != null) {
+            tvHome = new TvHomeRows(this, rvHomeRows, new TvHomeRows.Host() {
+                @Override public boolean isSafeModeEnabled() { return MainActivity.this.isSafeModeEnabled(); }
+                @Override public boolean isAdultAnime(JSONObject anime) { return MainActivity.this.isAdultAnime(anime); }
+                @Override public View sidebarTarget() { return getActiveTabButton(); }
+            });
+        }
+
         setupTabsAndListeners();
 
         if (TvFocusHelper.isTv(this)) {
             applyTvTopBarCompression();
             setupTvSidebarFocusListener();
-            btnTabMusim.post(() -> btnTabMusim.requestFocus());
+            final TextView firstTab = getActiveTabButton();
+            firstTab.post(() -> firstTab.requestFocus());
         }
 
         // 1. Jalankan backend Python lokal
@@ -404,14 +439,16 @@ public class MainActivity extends Activity {
         // 1. App Brand Logo
         if (layoutTvBrand != null && tvAppLogo != null) {
             if (expand) {
-                tvAppLogo.setText("TATAP");
+                tvAppLogo.setText("Kitsune");
+                tvAppLogo.setCompoundDrawablePadding(dpToPx(8));
                 if (tvBadgeTv != null) tvBadgeTv.setVisibility(View.VISIBLE);
                 if (layoutTvBrand instanceof LinearLayout) {
                     ((LinearLayout) layoutTvBrand).setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
                 }
                 layoutTvBrand.setPadding(dpToPx(6), 0, dpToPx(6), 0);
             } else {
-                tvAppLogo.setText("T");
+                tvAppLogo.setText("");
+                tvAppLogo.setCompoundDrawablePadding(0);
                 if (tvBadgeTv != null) tvBadgeTv.setVisibility(View.GONE);
                 if (layoutTvBrand instanceof LinearLayout) {
                     ((LinearLayout) layoutTvBrand).setGravity(Gravity.CENTER);
@@ -443,7 +480,7 @@ public class MainActivity extends Activity {
         }
 
         // 3. Navigation Tabs
-        TextView[] tvTabs = new TextView[]{btnTabMusim, btnTabAiring, btnTabJadwal, btnTabRiwayat, btnTabFavorit, btnTabKatalog, btnTabGenre};
+        TextView[] tvTabs = tabsWithBeranda(btnTabMusim, btnTabAiring, btnTabJadwal, btnTabRiwayat, btnTabFavorit, btnTabKatalog, btnTabGenre);
         int tabPad = (dpToPx(48) - dpToPx(15)) / 2;
         for (TextView tab : tvTabs) {
             if (tab == null) continue;
@@ -519,7 +556,7 @@ public class MainActivity extends Activity {
         boolean isVerticalSidebar = (layoutTabsContainer != null && layoutTabsContainer.getOrientation() == LinearLayout.VERTICAL);
         if (isVerticalSidebar) {
             // Android TV Left Sidebar (Apple Flat 10-Foot UI):
-            TextView[] tvTabs = new TextView[]{btnTabMusim, btnTabAiring, btnTabJadwal, btnTabRiwayat, btnTabFavorit, btnTabKatalog, btnTabGenre};
+            TextView[] tvTabs = tabsWithBeranda(btnTabMusim, btnTabAiring, btnTabJadwal, btnTabRiwayat, btnTabFavorit, btnTabKatalog, btnTabGenre);
             for (int i = 0; i < tvTabs.length; i++) {
                 TextView tab = tvTabs[i];
                 if (tab != null) {
@@ -536,7 +573,7 @@ public class MainActivity extends Activity {
 
             if (layoutSearchBox != null) {
                 layoutSearchBox.setNextFocusUpId(R.id.layout_search_box);
-                layoutSearchBox.setNextFocusDownId(R.id.btn_tab_musim);
+                layoutSearchBox.setNextFocusDownId(btnTabBeranda != null ? R.id.btn_tab_beranda : R.id.btn_tab_musim);
                 layoutSearchBox.setNextFocusRightId(R.id.rv_anime_grid);
                 layoutSearchBox.setNextFocusLeftId(R.id.layout_search_box);
             }
@@ -598,7 +635,7 @@ public class MainActivity extends Activity {
         }
         // Pada Android TV horizontal layout (fallback), seluruh 7 tab
         // dibagikan rata (weight=1.0f) membentang penuh 100% menyesuaikan lebar layar TV (10-Foot UI)
-        TextView[] tvTabs = new TextView[]{btnTabMusim, btnTabAiring, btnTabJadwal, btnTabRiwayat, btnTabFavorit, btnTabKatalog, btnTabGenre};
+        TextView[] tvTabs = tabsWithBeranda(btnTabMusim, btnTabAiring, btnTabJadwal, btnTabRiwayat, btnTabFavorit, btnTabKatalog, btnTabGenre);
         for (int i = 0; i < tvTabs.length; i++) {
             TextView tab = tvTabs[i];
             if (tab != null) {
@@ -691,13 +728,13 @@ public class MainActivity extends Activity {
     private void updateBackendStatusUI(int state) {
         if (btnStatusPower == null) return;
         if (state == 1) { // Online
-            btnStatusPower.setColorFilter(0xFF10B981, PorterDuff.Mode.SRC_IN);
+            btnStatusPower.setColorFilter(0xFF6FBF8A, PorterDuff.Mode.SRC_IN);
             btnStatusPower.setBackgroundResource(R.drawable.bg_status_pill);
         } else if (state == 0) { // Checking / Booting
-            btnStatusPower.setColorFilter(0xFFF59E0B, PorterDuff.Mode.SRC_IN);
+            btnStatusPower.setColorFilter(0xFFD9B25C, PorterDuff.Mode.SRC_IN);
             btnStatusPower.setBackgroundResource(R.drawable.bg_status_pill_warn);
         } else { // Offline / Error
-            btnStatusPower.setColorFilter(0xFFEF4444, PorterDuff.Mode.SRC_IN);
+            btnStatusPower.setColorFilter(0xFFE0645C, PorterDuff.Mode.SRC_IN);
             btnStatusPower.setBackgroundResource(R.drawable.bg_status_pill_err);
         }
     }
@@ -807,6 +844,13 @@ public class MainActivity extends Activity {
                     }
                 }
                 return false;
+            });
+        }
+
+        if (btnTabBeranda != null) {
+            btnTabBeranda.setOnClickListener(v -> {
+                HapticHelper.performClick(v);
+                resetFiltersToTab("beranda");
             });
         }
 
@@ -955,8 +999,8 @@ public class MainActivity extends Activity {
         });
 
         if (swipeRefreshLayout != null) {
-            swipeRefreshLayout.setColorSchemeColors(0xFF00DBEB, 0xFF0E7490);
-            swipeRefreshLayout.setProgressBackgroundColorSchemeColor(0xFF0E121C);
+            swipeRefreshLayout.setColorSchemeColors(0xFFE8A25C, 0xFF8A5A2E);
+            swipeRefreshLayout.setProgressBackgroundColorSchemeColor(0xFF131315);
             swipeRefreshLayout.setOnRefreshListener(() -> {
                 HapticHelper.performTick(swipeRefreshLayout);
                 tabDataCache.clear();
@@ -980,6 +1024,7 @@ public class MainActivity extends Activity {
         TvFocusHelper.attachFocusScale(btnToggleMenu, 1.1f, 6f);
         if (btnStatusPower != null) TvFocusHelper.attachFocusScale(btnStatusPower, 1.15f, 6f);
         if (layoutSearchBox != null) TvFocusHelper.attachFocusScale(layoutSearchBox, 1.03f, 4f);
+        if (btnTabBeranda != null) TvFocusHelper.attachFocusScale(btnTabBeranda, 1.06f, 6f);
         TvFocusHelper.attachFocusScale(btnTabMusim, 1.06f, 6f);
         TvFocusHelper.attachFocusScale(btnTabAiring, 1.06f, 6f);
         if (btnTabJadwal != null) TvFocusHelper.attachFocusScale(btnTabJadwal, 1.06f, 6f);
@@ -1022,7 +1067,17 @@ public class MainActivity extends Activity {
         showCommandHelpDialog();
     }
 
+    /** Daftar tab sidebar, diawali tab Beranda bila ada (flavor TV). */
+    private TextView[] tabsWithBeranda(TextView... tabs) {
+        if (btnTabBeranda == null) return tabs;
+        TextView[] all = new TextView[tabs.length + 1];
+        all[0] = btnTabBeranda;
+        System.arraycopy(tabs, 0, all, 1, tabs.length);
+        return all;
+    }
+
     private TextView getActiveTabButton() {
+        if ("beranda".equals(currentView) && btnTabBeranda != null) return btnTabBeranda;
         if ("musim".equals(currentView)) return btnTabMusim;
         if ("airing".equals(currentView)) return btnTabAiring;
         if ("jadwal".equals(currentView)) return btnTabJadwal;
@@ -1035,6 +1090,26 @@ public class MainActivity extends Activity {
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        if (tvHome != null && "beranda".equals(currentView)) {
+            View f = getCurrentFocus();
+            boolean inSidebar = f != null && layoutTvSidebar != null && isViewDescendantOf(f, layoutTvSidebar);
+            if (tvHome.handleKey(event, f, inSidebar)) return true;
+        }
+        // D-pad ditahan (auto-repeat) di grid TV: buang event repeat selama grid masih
+        // bergulir. Tanpa ini, repeat berikutnya tiba sebelum baris baru ter-layout,
+        // focusSearch gagal, dan fokus meloncat ke tombol halaman/tab.
+        if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() > 0
+                && rvGrid != null && rvGrid.getScrollState() != RecyclerView.SCROLL_STATE_IDLE
+                && TvFocusHelper.isTv(this)) {
+            int kc = event.getKeyCode();
+            if (kc == KeyEvent.KEYCODE_DPAD_UP || kc == KeyEvent.KEYCODE_DPAD_DOWN
+                    || kc == KeyEvent.KEYCODE_DPAD_LEFT || kc == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                View f = getCurrentFocus();
+                if (f != null && isViewDescendantOf(f, rvGrid)) {
+                    return true;
+                }
+            }
+        }
         if (event.getAction() == KeyEvent.ACTION_DOWN) {
             int keyCode = event.getKeyCode();
             if (keyCode == KeyEvent.KEYCODE_MENU || keyCode == KeyEvent.KEYCODE_SETTINGS) {
@@ -1188,8 +1263,9 @@ public class MainActivity extends Activity {
             }
             return;
         }
-        if (!"musim".equals(currentView)) {
-            resetFiltersToTab("musim");
+        String homeView = tvHome != null ? "beranda" : "musim";
+        if (!homeView.equals(currentView)) {
+            resetFiltersToTab(homeView);
             return;
         }
         long now = System.currentTimeMillis();
@@ -1197,7 +1273,7 @@ public class MainActivity extends Activity {
             super.onBackPressed();
         } else {
             lastBackPressTime = now;
-            Toast.makeText(this, "Tekan sekali lagi untuk keluar dari Tatap", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Tekan sekali lagi untuk keluar dari KitsuneTV", Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -1226,7 +1302,7 @@ public class MainActivity extends Activity {
         layoutCommandBanner.animate().cancel();
         layoutCommandBanner.setAlpha(1.0f);
         tvCommandOutput.setText(message);
-        tvCommandOutput.setTextColor(isError ? 0xFFEF4444 : 0xFF38BDF8);
+        tvCommandOutput.setTextColor(isError ? 0xFFE0645C : 0xFFE8A25C);
         layoutCommandBanner.setVisibility(View.VISIBLE);
 
         bannerHandler.removeCallbacks(hideBannerRunnable);
@@ -1835,9 +1911,9 @@ public class MainActivity extends Activity {
                     if (chip == null) continue;
                     boolean selected = values[i].equals(current);
                     chip.setBackgroundResource(selected ? R.drawable.bg_chip_selected : R.drawable.bg_tab_inactive);
-                    chip.setTextColor(selected ? 0xFFFFFFFF : 0xFF8892B0);
+                    chip.setTextColor(selected ? 0xFFFFFFFF : 0xFF8E8B86);
                     if (chip.getCompoundDrawables()[0] != null) {
-                        chip.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(selected ? 0xFFFFFFFF : 0xFF8892B0));
+                        chip.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(selected ? 0xFFFFFFFF : 0xFF8E8B86));
                     }
                     chip.setOnClickListener(v -> {
                         for (int j = 0; j < ids.length; j++) {
@@ -1845,9 +1921,9 @@ public class MainActivity extends Activity {
                             if (c != null) {
                                 boolean nowSel = (j == idx);
                                 c.setBackgroundResource(nowSel ? R.drawable.bg_chip_selected : R.drawable.bg_tab_inactive);
-                                c.setTextColor(nowSel ? 0xFFFFFFFF : 0xFF8892B0);
+                                c.setTextColor(nowSel ? 0xFFFFFFFF : 0xFF8E8B86);
                                 if (c.getCompoundDrawables()[0] != null) {
-                                    c.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(nowSel ? 0xFFFFFFFF : 0xFF8892B0));
+                                    c.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(nowSel ? 0xFFFFFFFF : 0xFF8E8B86));
                                 }
                             }
                         }
@@ -2036,7 +2112,7 @@ public class MainActivity extends Activity {
                 boolean isEnabled = sp.getBoolean("pref_safemode", true);
                 if (tvBadge != null) {
                     tvBadge.setText(isEnabled ? "AKTIF" : "MATI");
-                    tvBadge.setTextColor(isEnabled ? 0xFF38BDF8 : 0xFFEF4444);
+                    tvBadge.setTextColor(isEnabled ? 0xFFE8A25C : 0xFFE0645C);
                 }
                 if (tvDesc != null) {
                     tvDesc.setText(isEnabled
@@ -2071,7 +2147,7 @@ public class MainActivity extends Activity {
                 boolean isEnabled = sp.getBoolean("pref_general_haptic", sp.getBoolean("pref_haptic", true));
                 if (tvBadge != null) {
                     tvBadge.setText(isEnabled ? "AKTIF" : "MATI");
-                    tvBadge.setTextColor(isEnabled ? 0xFF38BDF8 : 0xFFEF4444);
+                    tvBadge.setTextColor(isEnabled ? 0xFFE8A25C : 0xFFE0645C);
                 }
                 if (tvDesc != null) {
                     tvDesc.setText("Umpan balik getaran sentuh UI (" + (isEnabled ? "AKTIF" : "MATI") + " - ketuk untuk beralih). Adegan audio: :haptic scene");
@@ -2657,6 +2733,7 @@ public class MainActivity extends Activity {
     private int getTabIconRes(TextView tab) {
         if (tab == null) return 0;
         int id = tab.getId();
+        if (id == R.id.btn_tab_beranda) return R.drawable.ic_tab_home;
         if (id == R.id.btn_tab_musim) return R.drawable.ic_tab_season;
         if (id == R.id.btn_tab_airing) return R.drawable.ic_tab_airing;
         if (id == R.id.btn_tab_jadwal) return R.drawable.ic_tab_schedule;
@@ -2670,6 +2747,7 @@ public class MainActivity extends Activity {
     private String getTabTitleString(TextView tab) {
         if (tab == null) return "";
         int id = tab.getId();
+        if (id == R.id.btn_tab_beranda) return "Beranda";
         if (id == R.id.btn_tab_musim) return "Musim Ini";
         if (id == R.id.btn_tab_airing) return "Masih Tayang";
         if (id == R.id.btn_tab_jadwal) return "Jadwal";
@@ -2691,7 +2769,7 @@ public class MainActivity extends Activity {
         if (icon == null) return;
 
         icon = DrawableCompat.wrap(icon.mutate());
-        int tint = active ? 0xFFFFFFFF : 0xFF8892B0;
+        int tint = active ? 0xFFFFFFFF : 0xFF8E8B86;
         DrawableCompat.setTint(icon, tint);
 
         int iconSize = dpToPx(16);
@@ -2713,6 +2791,7 @@ public class MainActivity extends Activity {
         boolean isKatalog = "katalog".equals(currentView);
         boolean isGenre = "genre".equals(currentView);
 
+        setTabAppearance(btnTabBeranda, "beranda".equals(currentView));
         setTabAppearance(btnTabMusim, isMusim);
         setTabAppearance(btnTabAiring, isAiring);
         setTabAppearance(btnTabJadwal, isJadwal);
@@ -2739,7 +2818,7 @@ public class MainActivity extends Activity {
         }
 
         if (btnHeaderHistory != null) {
-            btnHeaderHistory.setTextColor(isRiwayat ? 0xFF38BDF8 : 0xFF94A3B8);
+            btnHeaderHistory.setTextColor(isRiwayat ? 0xFFE8A25C : 0xFFA3A09A);
         }
     }
 
@@ -2763,7 +2842,7 @@ public class MainActivity extends Activity {
             if (chip == null) continue;
             boolean isActive = keys[i].equalsIgnoreCase(activeKey);
             chip.setBackgroundResource(isActive ? R.drawable.bg_tab_active : R.drawable.bg_header_button);
-            chip.setTextColor(isActive ? 0xFFFFFFFF : 0xFF8892B0);
+            chip.setTextColor(isActive ? 0xFFFFFFFF : 0xFF8E8B86);
             if (isActive) activeChip = chip;
         }
 
@@ -2904,12 +2983,23 @@ public class MainActivity extends Activity {
     }
 
     private void fetchData() {
+        if (tvHome != null) {
+            boolean home = "beranda".equals(currentView);
+            tvHome.setVisible(home);
+            if (swipeRefreshLayout != null) swipeRefreshLayout.setVisibility(home ? View.GONE : View.VISIBLE);
+            if (layoutSectionHeader != null) layoutSectionHeader.setVisibility(home ? View.GONE : View.VISIBLE);
+            if (home) {
+                if (layoutPagination != null) layoutPagination.setVisibility(View.GONE);
+                tvHome.load(false);
+                return;
+            }
+        }
         if (pbLoading != null) pbLoading.setVisibility(View.VISIBLE);
         if (tvPageIndicator != null) {
             if (totalPages > 1) {
-                tvPageIndicator.setText("第 " + currentPage + " 頁 / Hal " + currentPage + " / " + totalPages);
+                tvPageIndicator.setText("Hal " + currentPage + " / " + totalPages);
             } else {
-                tvPageIndicator.setText("第 " + currentPage + " 頁 / Hal " + currentPage);
+                tvPageIndicator.setText("Hal " + currentPage);
             }
         }
         btnPrevPage.setEnabled(currentPage > 1);
@@ -2918,65 +3008,17 @@ public class MainActivity extends Activity {
             btnPrevPage.setFocusable(currentPage > 1);
         }
 
-        String title;
-        String endpoint;
-
-        if ("musim".equals(currentView)) {
-            title = "Tayang Musim Ini (Hal " + currentPage + ")";
-            endpoint = "/api/seasonal?which=now&page=" + currentPage;
-        } else if ("airing".equals(currentView)) {
-            title = "Masih Tayang (Hal " + currentPage + ")";
-            endpoint = "/api/seasonal?which=airing&page=" + currentPage;
-        } else if ("katalog".equals(currentView)) {
-            if (isCatalogFilterActive()) {
-                StringBuilder ep = new StringBuilder("/api/browse?sort=").append(URLEncoder.encode(filterCatalogSort));
-                if (!filterCatalogYear.isEmpty()) ep.append("&year=").append(URLEncoder.encode(filterCatalogYear));
-                if (!filterCatalogSeason.isEmpty()) ep.append("&season=").append(URLEncoder.encode(filterCatalogSeason));
-                if (!filterCatalogMonth.isEmpty()) ep.append("&month=").append(URLEncoder.encode(filterCatalogMonth));
-                if (!filterCatalogType.isEmpty()) ep.append("&type=").append(URLEncoder.encode(filterCatalogType));
-                if (!filterCatalogStatus.isEmpty()) ep.append("&status=").append(URLEncoder.encode(filterCatalogStatus));
-                ep.append("&page=").append(currentPage);
-                endpoint = ep.toString();
-                title = "Katalog Filter (Hal " + currentPage + ")";
-            } else {
-                title = "Katalog Populer (Hal " + currentPage + ")";
-                endpoint = "/api/catalog?page=" + currentPage;
-            }
-        } else if ("jadwal".equals(currentView)) {
-            String dayLabel = getScheduleDayLabel(currentScheduleDay);
-            title = "Jadwal Rilis (" + dayLabel + ")";
-            endpoint = "/api/schedule?day=" + currentScheduleDay;
-        } else if ("genre".equals(currentView)) {
-            title = "Genre: " + currentGenre.toUpperCase().replace("-", " ") + " (Hal " + currentPage + ")";
-            endpoint = "/api/browse?genre=" + URLEncoder.encode(currentGenre) + "&page=" + currentPage;
-        } else if ("season_filter".equals(currentView)) {
-            title = "Musim: " + currentSeasonName.toUpperCase() + " " + currentSeasonYear + " (Hal " + currentPage + ")";
-            endpoint = "/api/seasonal?season=" + URLEncoder.encode(currentSeasonName) + "&year=" + currentSeasonYear + "&page=" + currentPage;
-        } else if ("riwayat".equals(currentView)) {
-            title = "Riwayat Tontonan";
-            endpoint = "/api/history";
-        } else if ("favorit".equals(currentView)) {
-            title = "Anime Favorit";
-            endpoint = "/api/bookmarks";
-        } else {
-            title = "Hasil Pencarian: " + currentSearchQuery + (currentPage > 1 ? " (Hal " + currentPage + ")" : "");
-            endpoint = "/api/search?q=" + URLEncoder.encode(currentSearchQuery) + "&page=" + currentPage + "&limit=24";
-        }
-
+        String[] titleEndpoint = titleAndEndpointFor(currentPage);
+        String title = titleEndpoint[0];
         final boolean safeModeActive = isSafeModeEnabled();
-        final String finalEndpoint;
-        if (!endpoint.contains("?")) {
-            finalEndpoint = endpoint + "?safe_mode=" + (safeModeActive ? "1" : "0");
-        } else {
-            finalEndpoint = endpoint + "&safe_mode=" + (safeModeActive ? "1" : "0");
-        }
+        final String finalEndpoint = withSafeMode(titleEndpoint[1], safeModeActive);
 
         tvSectionTitle.setText(title);
         if (layoutPagination != null) {
             layoutPagination.setVisibility("riwayat".equals(currentView) || "jadwal".equals(currentView) || "favorit".equals(currentView) ? View.GONE : View.VISIBLE);
         }
 
-        final String cacheKey = currentView + ":" + currentPage + ":" + currentGenre + ":" + currentSeasonName + ":" + currentSeasonYear + ":" + currentScheduleDay + ":" + filterCatalogSort + ":" + filterCatalogYear + ":" + filterCatalogSeason + ":" + filterCatalogMonth + ":" + filterCatalogType + ":" + filterCatalogStatus + ":safe=" + (safeModeActive ? "1" : "0");
+        final String cacheKey = cacheKeyFor(currentPage, safeModeActive);
         final boolean canCache = !"cari".equals(currentView) && !"riwayat".equals(currentView) && !"favorit".equals(currentView);
 
         // 1. Cek In-Memory Cache untuk peralihan instan (<1ms)
@@ -2987,6 +3029,7 @@ public class MainActivity extends Activity {
                 hasNextPage = cached.hasNextPage;
                 hasPagingInfo = cached.hasPagingInfo;
                 renderAnimeData(cached.items, cached.count);
+                maybePrefetchNextPage();
                 return;
             }
         }
@@ -3074,6 +3117,7 @@ public class MainActivity extends Activity {
                     runOnUiThread(() -> {
                         if (fetchToken != currentFetchToken.get()) return;
                         renderAnimeData(list, count);
+                        maybePrefetchNextPage();
                     });
                 } else {
                     final String err = res.optString("error", "gagal memuat data");
@@ -3117,6 +3161,123 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    /** Judul & endpoint untuk tab aktif di halaman tertentu. [0]=judul, [1]=endpoint tanpa safe_mode. */
+    private String[] titleAndEndpointFor(int page) {
+        String title;
+        String endpoint;
+        if ("musim".equals(currentView)) {
+            title = "Tayang Musim Ini (Hal " + page + ")";
+            endpoint = "/api/seasonal?which=now&page=" + page;
+        } else if ("airing".equals(currentView)) {
+            title = "Masih Tayang (Hal " + page + ")";
+            endpoint = "/api/seasonal?which=airing&page=" + page;
+        } else if ("katalog".equals(currentView)) {
+            if (isCatalogFilterActive()) {
+                StringBuilder ep = new StringBuilder("/api/browse?sort=").append(URLEncoder.encode(filterCatalogSort));
+                if (!filterCatalogYear.isEmpty()) ep.append("&year=").append(URLEncoder.encode(filterCatalogYear));
+                if (!filterCatalogSeason.isEmpty()) ep.append("&season=").append(URLEncoder.encode(filterCatalogSeason));
+                if (!filterCatalogMonth.isEmpty()) ep.append("&month=").append(URLEncoder.encode(filterCatalogMonth));
+                if (!filterCatalogType.isEmpty()) ep.append("&type=").append(URLEncoder.encode(filterCatalogType));
+                if (!filterCatalogStatus.isEmpty()) ep.append("&status=").append(URLEncoder.encode(filterCatalogStatus));
+                ep.append("&page=").append(page);
+                endpoint = ep.toString();
+                title = "Katalog Filter (Hal " + page + ")";
+            } else {
+                title = "Katalog Populer (Hal " + page + ")";
+                endpoint = "/api/catalog?page=" + page;
+            }
+        } else if ("jadwal".equals(currentView)) {
+            String dayLabel = getScheduleDayLabel(currentScheduleDay);
+            title = "Jadwal Rilis (" + dayLabel + ")";
+            endpoint = "/api/schedule?day=" + currentScheduleDay;
+        } else if ("genre".equals(currentView)) {
+            title = "Genre: " + currentGenre.toUpperCase().replace("-", " ") + " (Hal " + page + ")";
+            endpoint = "/api/browse?genre=" + URLEncoder.encode(currentGenre) + "&page=" + page;
+        } else if ("season_filter".equals(currentView)) {
+            title = "Musim: " + currentSeasonName.toUpperCase() + " " + currentSeasonYear + " (Hal " + page + ")";
+            endpoint = "/api/seasonal?season=" + URLEncoder.encode(currentSeasonName) + "&year=" + currentSeasonYear + "&page=" + page;
+        } else if ("riwayat".equals(currentView)) {
+            title = "Riwayat Tontonan";
+            endpoint = "/api/history";
+        } else if ("favorit".equals(currentView)) {
+            title = "Anime Favorit";
+            endpoint = "/api/bookmarks";
+        } else {
+            title = "Hasil Pencarian: " + currentSearchQuery + (page > 1 ? " (Hal " + page + ")" : "");
+            endpoint = "/api/search?q=" + URLEncoder.encode(currentSearchQuery) + "&page=" + page + "&limit=24";
+        }
+        return new String[]{title, endpoint};
+    }
+
+    private static String withSafeMode(String endpoint, boolean safeModeActive) {
+        return endpoint + (endpoint.contains("?") ? "&" : "?") + "safe_mode=" + (safeModeActive ? "1" : "0");
+    }
+
+    private String cacheKeyFor(int page, boolean safeModeActive) {
+        return currentView + ":" + page + ":" + currentGenre + ":" + currentSeasonName + ":" + currentSeasonYear + ":" + currentScheduleDay + ":" + filterCatalogSort + ":" + filterCatalogYear + ":" + filterCatalogSeason + ":" + filterCatalogMonth + ":" + filterCatalogType + ":" + filterCatalogStatus + ":safe=" + (safeModeActive ? "1" : "0");
+    }
+
+    // Prefetch halaman berikutnya (data + poster) di latar setelah halaman aktif tampil,
+    // supaya tombol "Berikutnya" langsung menampilkan isi dari tabDataCache tanpa menunggu.
+    private final java.util.Set<String> prefetchInFlight = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
+
+    private void maybePrefetchNextPage() {
+        if ("cari".equals(currentView) || "riwayat".equals(currentView) || "favorit".equals(currentView) || "jadwal".equals(currentView)) return;
+        boolean canNext = hasPagingInfo ? (hasNextPage || totalPages > currentPage) : (adapter != null && adapter.getItemCount() > 0);
+        if (!canNext) return;
+        final int nextPage = currentPage + 1;
+        final boolean safe = isSafeModeEnabled();
+        final String key = cacheKeyFor(nextPage, safe);
+        TabCacheEntry existing = tabDataCache.get(key);
+        if ((existing != null && !existing.isExpired()) || !prefetchInFlight.add(key)) return;
+        final String url = "http://127.0.0.1:8767" + withSafeMode(titleAndEndpointFor(nextPage)[1], safe);
+        final android.content.Context appCtx = getApplicationContext();
+        Thread t = new Thread(() -> {
+            HttpURLConnection conn = null;
+            try {
+                conn = (HttpURLConnection) new URL(url).openConnection();
+                conn.setConnectTimeout(12000);
+                conn.setReadTimeout(20000);
+                StringBuilder sb = new StringBuilder();
+                try (BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) sb.append(line);
+                }
+                JSONObject res = new JSONObject(sb.toString());
+                if (!res.optBoolean("success")) return;
+                JSONArray arr = res.optJSONArray("data");
+                JSONObject dataObj = res.optJSONObject("data");
+                if (arr == null && dataObj != null) {
+                    arr = dataObj.optJSONArray("results");
+                    if (arr == null) arr = dataObj.optJSONArray("items");
+                }
+                if (arr == null) return;
+                List<JSONObject> list = new ArrayList<>();
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject it = arr.getJSONObject(i);
+                    if (safe && isAdultAnime(it)) continue;
+                    list.add(it);
+                }
+                int tp = 1;
+                boolean hn = false, hp = false;
+                if (dataObj != null) {
+                    if (dataObj.has("total_pages")) { tp = dataObj.optInt("total_pages", 1); hp = true; }
+                    if (dataObj.has("has_next")) { hn = dataObj.optBoolean("has_next", false); hp = true; }
+                }
+                tabDataCache.put(key, new TabCacheEntry(list, list.size(), tp, hn, hp));
+                for (JSONObject it : list) {
+                    ImageLoader.prefetch(appCtx, it.optString("poster", ""));
+                }
+            } catch (Exception ignored) {
+            } finally {
+                if (conn != null) conn.disconnect();
+                prefetchInFlight.remove(key);
+            }
+        }, "TatapPrefetchPage");
+        t.setPriority(Thread.MIN_PRIORITY);
+        t.start();
+    }
+
     private void renderAnimeData(List<JSONObject> list, int count) {
         if (layoutLoadingState != null) layoutLoadingState.setVisibility(View.GONE);
         if (pbLoading != null) pbLoading.setVisibility(View.GONE);
@@ -3157,9 +3318,9 @@ public class MainActivity extends Activity {
         }
         if (tvPageIndicator != null) {
             if (totalPages > 1) {
-                tvPageIndicator.setText("第 " + currentPage + " 頁 / Hal " + currentPage + " / " + totalPages);
+                tvPageIndicator.setText("Hal " + currentPage + " / " + totalPages);
             } else {
-                tvPageIndicator.setText("第 " + currentPage + " 頁 / Hal " + currentPage);
+                tvPageIndicator.setText("Hal " + currentPage);
             }
         }
 
@@ -3351,7 +3512,9 @@ public class MainActivity extends Activity {
         }
         tabDataCache.remove("favorit_1");
         tabDataCache.remove("riwayat_1");
-        if ("favorit".equals(currentView) || "riwayat".equals(currentView)) {
+        if (tvHome != null && "beranda".equals(currentView)) {
+            tvHome.load(true);
+        } else if ("favorit".equals(currentView) || "riwayat".equals(currentView)) {
             fetchData();
         } else if (adapter != null) {
             adapter.notifyDataSetChanged();
@@ -3360,6 +3523,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (tvHome != null) tvHome.release();
         if (tvSidebarAnimator != null) {
             tvSidebarAnimator.cancel();
             tvSidebarAnimator = null;

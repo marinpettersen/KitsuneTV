@@ -12,10 +12,10 @@ def test_style_css_soft_color_palette():
     content = STYLE_CSS.read_text(encoding="utf-8")
 
     # Assert modern soft colors in :root
-    assert "--accent:#38bdf8;" in content or "--accent: #38bdf8;" in content
-    assert "--bg:#0c0d12;" in content or "--bg: #0c0d12;" in content
-    assert "--accent-deep:#0284c7;" in content or "--accent-deep: #0284c7;" in content
-    assert "--accent-hover:#7dd3fc;" in content or "--accent-hover: #7dd3fc;" in content
+    assert "--accent:#e8a25c;" in content or "--accent: #e8a25c;" in content
+    assert "--bg:#101012;" in content or "--bg: #101012;" in content
+    assert "--accent-deep:#b87a3e;" in content or "--accent-deep: #b87a3e;" in content
+    assert "--accent-hover:#f0b880;" in content or "--accent-hover: #f0b880;" in content
 
     # Assert complete absence of electric cyan and swamp dark AI-slop colors
     ai_slop_colors = [
@@ -88,18 +88,18 @@ def test_badges_and_active_chips_soft_styling():
     content = STYLE_CSS.read_text(encoding="utf-8")
 
     # Amber score badge
-    assert "rgba(245, 158, 11, 0.12)" in content or "rgba(245,158,11,0.12)" in content
-    assert "#fbbf24" in content
+    assert "rgba(217, 178, 92, 0.12)" in content or "rgba(217,178,92,0.12)" in content
+    assert "#d9b25c" in content
 
     # Emerald finished status
-    assert "rgba(16, 185, 129, 0.12)" in content or "rgba(16,185,129,0.12)" in content
-    assert "#34d399" in content
+    assert "rgba(111, 191, 138, 0.12)" in content or "rgba(111,191,138,0.12)" in content
+    assert "#6fbf8a" in content
 
     # Soft sky ongoing status
-    assert "rgba(56, 189, 248, 0.12)" in content or "rgba(56,189,248,0.12)" in content
+    assert "rgba(232, 162, 92, 0.12)" in content or "rgba(232,162,92,0.12)" in content
 
     # Active chips & filters soft tint
-    assert "rgba(56, 189, 248, 0.15)" in content or "rgba(56,189,248,0.15)" in content
+    assert "rgba(232, 162, 92, 0.15)" in content or "rgba(232,162,92,0.15)" in content
 
 
 def test_js_app_no_ai_slop_inline_styles():

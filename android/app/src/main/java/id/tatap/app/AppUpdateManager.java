@@ -105,7 +105,7 @@ public class AppUpdateManager {
 
         isChecking = true;
         if (listener != null) {
-            listener.onStatus("> tatap$ Memeriksa pembaruan rilis Tatap...", false);
+            listener.onStatus("> kitsune$ Memeriksa pembaruan rilis KitsuneTV...", false);
         }
         Toast.makeText(activity, "Memeriksa pembaruan rilis...", Toast.LENGTH_SHORT).show();
 
@@ -155,9 +155,9 @@ public class AppUpdateManager {
                         showUpdateDialog(activity, data);
                     } else {
                         if (listener != null) {
-                            listener.onStatus("> tatap$ Tatap v" + currentVer + " adalah versi terbaru.", false);
+                            listener.onStatus("> kitsune$ KitsuneTV v" + currentVer + " adalah versi terbaru.", false);
                         }
-                        Toast.makeText(activity, "✓ Tatap v" + currentVer + " sudah versi terbaru!", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(activity, "✓ KitsuneTV v" + currentVer + " sudah versi terbaru!", Toast.LENGTH_SHORT).show();
                     }
                 });
 
@@ -254,8 +254,8 @@ public class AppUpdateManager {
                             if (listener != null) listener.onStatus("> tatap$ Pembaruan rilis v" + latestVer + " tersedia!", false);
                             showUpdateDialog(activity, finalData);
                         } else {
-                            if (listener != null) listener.onStatus("> tatap$ Tatap v" + currentVer + " adalah versi terbaru.", false);
-                            Toast.makeText(activity, "✓ Tatap v" + currentVer + " sudah versi terbaru!", Toast.LENGTH_SHORT).show();
+                            if (listener != null) listener.onStatus("> kitsune$ KitsuneTV v" + currentVer + " adalah versi terbaru.", false);
+                            Toast.makeText(activity, "✓ KitsuneTV v" + currentVer + " sudah versi terbaru!", Toast.LENGTH_SHORT).show();
                         }
                     });
                     return;
@@ -686,7 +686,7 @@ public class AppUpdateManager {
                 this.pendingApkFile = apkFile;
                 new AlertDialog.Builder(activity)
                         .setTitle("Izin Pemasangan Aplikasi")
-                        .setMessage("Tatap memerlukan izin untuk memasang pembaruan langsung dari berkas APK resmi bertanda tangan. Silakan aktifkan 'Izinkan dari sumber ini' pada layar pengaturan.")
+                        .setMessage("KitsuneTV memerlukan izin untuk memasang pembaruan langsung dari berkas APK resmi bertanda tangan. Silakan aktifkan 'Izinkan dari sumber ini' pada layar pengaturan.")
                         .setPositiveButton("Buka Pengaturan", (d, w) -> {
                             try {
                                 Intent intent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES);

@@ -25,7 +25,7 @@ def test_apple_ui_tokens_and_spring_curves():
     assert "--ease-spring" in css
     assert "cubic-bezier(0.22,1,0.36,1)" in css or "cubic-bezier(0.22, 1, 0.36, 1)" in css
     assert "--ease-out-smooth" in css
-    assert "--accent:#38bdf8;" in css or "--accent: #38bdf8;" in css
+    assert "--accent:#e8a25c;" in css or "--accent: #e8a25c;" in css
 
 
 def test_four_corner_independent_badges():
@@ -49,7 +49,7 @@ def test_desktop_poster_card_hover_spring():
     css = STYLE_CSS.read_text(encoding="utf-8")
 
     assert "var(--ease-spring)" in css
-    assert "scale(1.015)" in css
+    assert "scale(1.04)" in css  # fokus kartu: zoom kecil, tanpa lompatan besar
     assert "border-radius:var(--r-card)" in css
 
 
@@ -84,5 +84,5 @@ def test_mobile_breakpoints_and_tv_focus_preserved():
 
     # TV D-Pad focus preserved
     assert ".tv-focus" in css
-    assert "outline: 3px solid var(--accent, #38bdf8) !important;" in css
+    assert "outline: 3px solid var(--accent, #e8a25c) !important;" in css
     assert "scroll-margin: 72px !important;" in css

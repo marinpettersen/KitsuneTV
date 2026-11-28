@@ -76,8 +76,8 @@ def test_term_grid_shortcuts_and_number_keys():
 
     # Number keys 1-6 view switching
     assert 'e.key >= "1" && e.key <= "6"' in content
-    assert '"1":"katalog"' in content
-    assert '"6":"favorit"' in content
+    assert '"1":"musim"' in content  # urutan menu = sidebar TV
+    assert '"6":"katalog"' in content
 
     # Home, End, PageUp, PageDown
     assert 'e.key==="Home"' in content

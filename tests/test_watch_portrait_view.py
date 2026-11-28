@@ -87,8 +87,8 @@ def test_player_activity_portrait_episode_adapter():
     assert "private void updatePortraitEpisodeDisplay()" in code
     assert "switchEpisode(itemEp);" in code
 
-    # Highlight episode aktif (#38BDF8 cyan)
-    assert "0xFF38BDF8" in code
+    # Highlight episode aktif (#E8A25C cyan)
+    assert "0xFFE8A25C" in code
     assert "MEMUTAR" in code
 
 

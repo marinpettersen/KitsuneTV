@@ -1155,20 +1155,34 @@ public class PlayerActivity extends Activity {
     }
 
     private void initExoPlayer() {
-        DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
-                .setBufferDurationsMs(
-                        25_000, // minBufferMs (25s - mencegah starvation di 1080p)
-                        50_000, // maxBufferMs (50s)
-                        2_000,  // bufferForPlaybackMs (2s cepat mulai)
-                        4_000   // bufferForPlaybackAfterRebufferMs (4s)
-                )
-                // Prioritaskan batas UKURAN buffer di atas batas waktu. Nilai false
-                // membuat ExoPlayer buffer hingga 50 detik tanpa memandang ukuran
-                // byte — pada 1080p ini menahan belasan MB di RAM TV (1-1.5GB) dan
-                // memicu OOM/low-memory kill. Dengan true, byte cap berlaku dan
-                // ExoPlayer berhenti tepat di target waktu tanpa over-buffer.
-                .setPrioritizeTimeOverSizeThresholds(true)
-                .build();
+        // TV low-RAM (mis. Xiaomi MiTV-MOSR4: MT5867, 1.5GB, backend Python ikut
+        // satu proses) memakai buffer lebih pendek + batas byte eksplisit.
+        // Catatan semantik Media3: prioritizeTimeOverSizeThresholds=true berarti
+        // batas WAKTU menang dan batas byte diabaikan sampai minBuffer tercapai;
+        // false berarti batas byte (targetBufferBytes) menghentikan loading lebih dulu.
+        final boolean isTvDevice = TvFocusHelper.isTv(this);
+        DefaultLoadControl.Builder loadControlBuilder = new DefaultLoadControl.Builder();
+        if (isTvDevice) {
+            loadControlBuilder
+                    .setBufferDurationsMs(
+                            15_000, // minBufferMs
+                            30_000, // maxBufferMs
+                            2_000,  // bufferForPlaybackMs
+                            4_000   // bufferForPlaybackAfterRebufferMs
+                    )
+                    .setTargetBufferBytes(24 * 1024 * 1024) // ~24MB ≈ 25-40s pada 1080p HLS 5-8 Mbps
+                    .setPrioritizeTimeOverSizeThresholds(false);
+        } else {
+            loadControlBuilder
+                    .setBufferDurationsMs(
+                            25_000, // minBufferMs (25s - mencegah starvation di 1080p)
+                            50_000, // maxBufferMs (50s)
+                            2_000,  // bufferForPlaybackMs (2s cepat mulai)
+                            4_000   // bufferForPlaybackAfterRebufferMs (4s)
+                    )
+                    .setPrioritizeTimeOverSizeThresholds(true);
+        }
+        DefaultLoadControl loadControl = loadControlBuilder.build();
 
         // Bandwidth meter dengan estimasi awal tinggi (25 Mbps) agar ExoPlayer langsung
         // memilih track video beresolusi optimal (1080p/720p) saat pertama kali memutar,
@@ -1459,6 +1473,12 @@ public class PlayerActivity extends Activity {
         playerView.setControllerVisibilityListener((PlayerView.ControllerVisibilityListener) visibility -> {
             boolean isVisible = (visibility == View.VISIBLE);
             boolean isLandscape = TvFocusHelper.isTv(this) || getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+            // Naikkan subtitle saat kontrol tampil supaya tidak menimpa seek bar & tombol bawah.
+            if (tvSubtitles != null) {
+                float lift = isVisible ? -96f * getResources().getDisplayMetrics().density : 0f;
+                tvSubtitles.animate().cancel();
+                tvSubtitles.animate().translationY(lift).setDuration(150).start();
+            }
             if (layoutTopBar != null) {
                 // Di mode portrait mobile, layoutTopBar MUTLAK GONE agar tidak menutupi panggung video
                 layoutTopBar.setVisibility(isLandscape ? visibility : View.GONE);
@@ -2058,10 +2078,12 @@ public class PlayerActivity extends Activity {
                             }
                             updateExoButtonStates();
                             if (TvFocusHelper.isTv(this)) {
-                                if (btnExoNext != null && btnExoNext.isEnabled()) {
-                                    btnExoNext.requestFocus();
-                                } else if (btnSkipOpEd != null && btnSkipOpEd.getVisibility() == View.VISIBLE) {
+                                // Fokus ke Play/Pause (bukan Next) agar OK kedua = lanjut putar,
+                                // bukan tanpa sengaja pindah episode.
+                                if (btnSkipOpEd != null && btnSkipOpEd.getVisibility() == View.VISIBLE) {
                                     btnSkipOpEd.requestFocus();
+                                } else if (btnExoPlayPause != null && btnExoPlayPause.getVisibility() == View.VISIBLE) {
+                                    btnExoPlayPause.requestFocus();
                                 }
                             }
                         } else {
@@ -2083,10 +2105,12 @@ public class PlayerActivity extends Activity {
                             }
                             updateExoButtonStates();
                             if (TvFocusHelper.isTv(this)) {
-                                if (btnExoNext != null && btnExoNext.isEnabled()) {
-                                    btnExoNext.requestFocus();
-                                } else if (btnSkipOpEd != null && btnSkipOpEd.getVisibility() == View.VISIBLE) {
+                                // Fokus ke Play/Pause (bukan Next) agar OK kedua = lanjut putar,
+                                // bukan tanpa sengaja pindah episode.
+                                if (btnSkipOpEd != null && btnSkipOpEd.getVisibility() == View.VISIBLE) {
                                     btnSkipOpEd.requestFocus();
+                                } else if (btnExoPlayPause != null && btnExoPlayPause.getVisibility() == View.VISIBLE) {
+                                    btnExoPlayPause.requestFocus();
                                 }
                             }
                         } else {
@@ -2172,6 +2196,10 @@ public class PlayerActivity extends Activity {
                         showTopBarBriefly();
                         break; // Jangan seek, biarkan navigasi fokus antar tombol
                     }
+                    if (isTvLeft) {
+                        accumulateSeek(false, event.getRepeatCount());
+                        return true;
+                    }
                     seekRelative(-5000);
                     showRipple(tvRippleLeft);
                     vibrate(15);
@@ -2215,6 +2243,10 @@ public class PlayerActivity extends Activity {
                     if (hasFocusOnTopBar) {
                         showTopBarBriefly();
                         break; // Jangan seek, biarkan navigasi fokus antar tombol
+                    }
+                    if (isTvRight) {
+                        accumulateSeek(true, event.getRepeatCount());
+                        return true;
                     }
                     seekRelative(5000);
                     showRipple(tvRippleRight);
@@ -2326,6 +2358,12 @@ public class PlayerActivity extends Activity {
                             }
                         }
 
+                        // Sudah di baris tombol paling bawah: tidak ada apa-apa di bawahnya,
+                        // jadi fokus tetap di tempat (jangan ditarik balik ke Play/Pause).
+                        if (isBottomBarFocused()) {
+                            return true;
+                        }
+
                         if (isSkipVisible && !isSkipFocused && !isBottomBarFocused()) {
                             btnSkipOpEd.requestFocus();
                             boolean inIntro = (introEndMs > introStartMs && player != null
@@ -2388,6 +2426,57 @@ public class PlayerActivity extends Activity {
             player.seekTo(newPos);
             handler.post(subtitleSyncRunnable);
         }
+    }
+
+    // --- Seek bertumpuk untuk remote TV (gaya YouTube/Netflix) ---
+    // Tiap tekanan hanya menggeser target; seekTo dipanggil SEKALI setelah tombol
+    // dilepas ~450ms. Sebelumnya tiap tekanan/auto-repeat = seekTo baru = buffer
+    // dibuang & HLS segmen diunduh ulang berkali-kali (terasa "nyangkut").
+    private long pendingSeekTargetMs = -1;
+    private final Runnable commitPendingSeekRunnable = () -> {
+        if (player != null && pendingSeekTargetMs >= 0) {
+            player.seekTo(pendingSeekTargetMs);
+            handler.post(subtitleSyncRunnable);
+        }
+        pendingSeekTargetMs = -1;
+    };
+
+    private void accumulateSeek(boolean forward, int repeatCount) {
+        if (player == null) return;
+        long duration = player.getDuration();
+        if (duration <= 0 || duration == androidx.media3.common.C.TIME_UNSET) {
+            seekRelative(forward ? 10_000 : -10_000);
+            return;
+        }
+        long step = repeatCount >= 6 ? 30_000 : 10_000; // tahan tombol = lebih cepat
+        long base = pendingSeekTargetMs >= 0 ? pendingSeekTargetMs : player.getCurrentPosition();
+        pendingSeekTargetMs = Math.max(0, Math.min(duration - 1_000, base + (forward ? step : -step)));
+        showSeekOsd(pendingSeekTargetMs, duration, forward);
+        handler.removeCallbacks(commitPendingSeekRunnable);
+        handler.postDelayed(commitPendingSeekRunnable, 450);
+    }
+
+    private void showSeekOsd(long targetMs, long durationMs, boolean forward) {
+        if (hudOsd == null || tvOsdIcon == null || tvOsdVal == null || pbOsdBar == null) return;
+        tvOsdIcon.setText(forward ? ">>" : "<<");
+        pbOsdBar.setProgress((int) (targetMs * 100 / Math.max(1, durationMs)));
+        tvOsdVal.setText(formatSeekTime(targetMs) + " / " + formatSeekTime(durationMs));
+        if (hudOsd.getVisibility() != View.VISIBLE) {
+            hudOsd.setAlpha(1f);
+            hudOsd.setVisibility(View.VISIBLE);
+        } else {
+            hudOsd.animate().cancel();
+            hudOsd.setAlpha(1f);
+        }
+        handler.removeCallbacks(hideOsdRunnable);
+        handler.postDelayed(hideOsdRunnable, 1200);
+    }
+
+    private static String formatSeekTime(long ms) {
+        long s = Math.max(0, ms / 1000);
+        long h = s / 3600, m = (s % 3600) / 60, sec = s % 60;
+        return h > 0 ? String.format(java.util.Locale.US, "%d:%02d:%02d", h, m, sec)
+                     : String.format(java.util.Locale.US, "%02d:%02d", m, sec);
     }
 
     private void adjustVolume(float percent) {
@@ -3748,6 +3837,12 @@ public class PlayerActivity extends Activity {
     private void applyHlsTrackSelection(String quality) {
         if (player == null) return;
         if (quality == null || quality.isEmpty()) quality = "best";
+        // Panel MiTV-MOSR4 hanya 1280x720: decode 1080p cuma membuang bandwidth,
+        // memperlambat start/seek, dan di-downscale lagi. "best"/"hd" di TV = 720p.
+        // Pilihan eksplisit "1080" dari menu tetap dihormati.
+        if (TvFocusHelper.isTv(this) && ("best".equalsIgnoreCase(quality) || "hd".equalsIgnoreCase(quality))) {
+            quality = "720";
+        }
 
         androidx.media3.common.TrackSelectionParameters.Builder builder =
                 player.getTrackSelectionParameters().buildUpon()
@@ -5449,9 +5544,9 @@ public class PlayerActivity extends Activity {
         androidx.media3.ui.TimeBar timeBar = playerView.findViewById(androidx.media3.ui.R.id.exo_progress);
         if (timeBar instanceof androidx.media3.ui.DefaultTimeBar) {
             androidx.media3.ui.DefaultTimeBar dtb = (androidx.media3.ui.DefaultTimeBar) timeBar;
-            dtb.setPlayedColor(0xFF38BDF8);
-            dtb.setScrubberColor(0xFF38BDF8);
-            dtb.setBufferedColor(0x6638BDF8);
+            dtb.setPlayedColor(0xFFE8A25C);
+            dtb.setScrubberColor(0xFFE8A25C);
+            dtb.setBufferedColor(0x66E8A25C);
             dtb.setUnplayedColor(0x33FFFFFF);
             dtb.setKeyTimeIncrement(10000);
             dtb.setFocusable(true);
@@ -5461,10 +5556,10 @@ public class PlayerActivity extends Activity {
                 v.animate().cancel();
                 v.animate().scaleY(scaleY).setDuration(120).start();
                 if (hasFocus) {
-                    dtb.setScrubberColor(0xFF00E5FF);
+                    dtb.setScrubberColor(0xFFE8A25C);
                     if (playerView != null) playerView.showController();
                 } else {
-                    dtb.setScrubberColor(0xFF38BDF8);
+                    dtb.setScrubberColor(0xFFE8A25C);
                 }
             });
         }
@@ -5645,7 +5740,7 @@ public class PlayerActivity extends Activity {
             btnExoSub.setFocusable(true);
             btnExoSub.setAlpha(subEnabled ? 1.0f : 0.55f);
             if (btnExoSub instanceof ImageView) {
-                ((ImageView) btnExoSub).setColorFilter(subEnabled ? 0xFF38BDF8 : 0xFFFFFFFF);
+                ((ImageView) btnExoSub).setColorFilter(subEnabled ? 0xFFE8A25C : 0xFFFFFFFF);
             }
             btnExoSub.setOnClickListener(v -> {
                 HapticHelper.performClick(v);
@@ -6248,13 +6343,13 @@ public class PlayerActivity extends Activity {
 
             if (itemEp == ep) {
                 // Active playing episode: Apple Blue highlight
-                holder.card.setCardBackgroundColor(0xFF1E2B45);
-                holder.card.setStrokeColor(0xFF0A84FF);
+                holder.card.setCardBackgroundColor(0xFF2A2620);
+                holder.card.setStrokeColor(0xFFE8A25C);
                 holder.card.setStrokeWidth(dpToPx(1));
-                holder.tvTitle.setTextColor(0xFF0A84FF);
+                holder.tvTitle.setTextColor(0xFFE8A25C);
                 holder.tvBadge.setVisibility(View.VISIBLE);
                 holder.tvBadge.setText("MEMUTAR");
-                holder.tvBadge.setTextColor(0xFF0A84FF);
+                holder.tvBadge.setTextColor(0xFFE8A25C);
             } else if (watchedSet.contains(itemEp)) {
                 // Watched episode
                 holder.card.setCardBackgroundColor(0xFF18181C);
@@ -6263,7 +6358,7 @@ public class PlayerActivity extends Activity {
                 holder.tvTitle.setTextColor(0xFF8E8E93);
                 holder.tvBadge.setVisibility(View.VISIBLE);
                 holder.tvBadge.setText("DITONTON");
-                holder.tvBadge.setTextColor(0xFF30D158);
+                holder.tvBadge.setTextColor(0xFF6FBF8A);
             } else {
                 // Unwatched episode
                 holder.card.setCardBackgroundColor(0xFF1E1E22);
@@ -6324,9 +6419,9 @@ public class PlayerActivity extends Activity {
             holder.tvLabel.setText(r.label);
             boolean isSel = (selectedRange != null && selectedRange.label.equals(r.label));
             if (isSel) {
-                holder.card.setCardBackgroundColor(0xFF1E2B45);
-                holder.card.setStrokeColor(0xFF38BDF8);
-                holder.tvLabel.setTextColor(0xFF38BDF8);
+                holder.card.setCardBackgroundColor(0xFF2A2620);
+                holder.card.setStrokeColor(0xFFE8A25C);
+                holder.tvLabel.setTextColor(0xFFE8A25C);
             } else {
                 holder.card.setCardBackgroundColor(0xFF1E1E22);
                 holder.card.setStrokeColor(0xFF2C2C34);

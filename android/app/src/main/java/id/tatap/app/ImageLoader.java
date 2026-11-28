@@ -8,6 +8,7 @@ import android.util.LruCache;
 import android.widget.ImageView;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -65,23 +66,14 @@ public class ImageLoader {
 
         imageView.setTag(urlString);
         imageView.setAlpha(1.0f);
-        imageView.setImageDrawable(new android.graphics.drawable.ColorDrawable(0xFF151822));
+        imageView.setImageDrawable(new android.graphics.drawable.ColorDrawable(0xFF18181B));
         final boolean isTv = TvFocusHelper.isTv(imageView.getContext());
         executor.execute(() -> {
             try {
                 if (!urlString.equals(imageView.getTag())) {
                     return;
                 }
-                URL url = new URL(urlString);
-                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                conn.setConnectTimeout(7000);
-                conn.setReadTimeout(7000);
-                conn.setRequestProperty("User-Agent", "Mozilla/5.0");
-                conn.connect();
-
-                InputStream input = conn.getInputStream();
-                byte[] data = readFully(input);
-                conn.disconnect();
+                byte[] data = fetchBytes(imageView.getContext(), urlString);
 
                 if (!urlString.equals(imageView.getTag())) {
                     return;
@@ -119,6 +111,107 @@ public class ImageLoader {
                         });
                     }
                 }
+            } catch (Exception ignored) {}
+        });
+    }
+
+    // ---------------------------------------------------------------------
+    // Cache poster di penyimpanan (cacheDir/posters). Sebelumnya hanya LRU RAM,
+    // jadi poster yang tergusur diunduh ulang dari internet setiap kali kartu
+    // muncul lagi (scroll balik / ganti tab / buka ulang app) -> kartu kosong.
+    // ---------------------------------------------------------------------
+    private static final long DISK_CACHE_MAX_BYTES = 40L * 1024 * 1024;
+    private static final long DISK_CACHE_TRIM_TO_BYTES = 30L * 1024 * 1024;
+    private static final AtomicInteger diskWrites = new AtomicInteger(0);
+    private static volatile File diskDir;
+
+    private static File diskDir(android.content.Context ctx) {
+        File d = diskDir;
+        if (d == null && ctx != null) {
+            d = new File(ctx.getApplicationContext().getCacheDir(), "posters");
+            if (!d.exists()) d.mkdirs();
+            diskDir = d;
+        }
+        return d;
+    }
+
+    private static File diskFile(android.content.Context ctx, String url) {
+        File dir = diskDir(ctx);
+        if (dir == null) return null;
+        try {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-1");
+            byte[] h = md.digest(url.getBytes("UTF-8"));
+            StringBuilder sb = new StringBuilder(h.length * 2);
+            for (byte b : h) sb.append(String.format(java.util.Locale.US, "%02x", b));
+            return new File(dir, sb.toString());
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Ambil byte poster: disk dulu, lalu jaringan (dan simpan ke disk). Dipanggil di thread latar. */
+    private static byte[] fetchBytes(android.content.Context ctx, String urlString) throws java.io.IOException {
+        File f = diskFile(ctx, urlString);
+        if (f != null && f.isFile() && f.length() > 0) {
+            try (InputStream in = new java.io.FileInputStream(f)) {
+                byte[] cached = readFully(in);
+                if (cached != null && cached.length > 0) {
+                    f.setLastModified(System.currentTimeMillis()); // LRU sederhana
+                    return cached;
+                }
+            }
+        }
+        HttpURLConnection conn = (HttpURLConnection) new URL(urlString).openConnection();
+        conn.setConnectTimeout(7000);
+        conn.setReadTimeout(7000);
+        conn.setRequestProperty("User-Agent", "Mozilla/5.0");
+        byte[] data;
+        try {
+            conn.connect();
+            if (conn.getResponseCode() != 200) return null;
+            try (InputStream input = conn.getInputStream()) {
+                data = readFully(input);
+            }
+        } finally {
+            conn.disconnect();
+        }
+        if (data != null && data.length > 0 && f != null) {
+            File tmp = new File(f.getPath() + ".tmp");
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
+                out.write(data);
+            }
+            if (!tmp.renameTo(f)) tmp.delete();
+            if (diskWrites.incrementAndGet() % 40 == 0) trimDiskCache();
+        }
+        return data;
+    }
+
+    private static void trimDiskCache() {
+        File dir = diskDir;
+        if (dir == null) return;
+        File[] files = dir.listFiles();
+        if (files == null) return;
+        long total = 0;
+        for (File f : files) total += f.length();
+        if (total <= DISK_CACHE_MAX_BYTES) return;
+        java.util.Arrays.sort(files, (a, b) -> Long.compare(a.lastModified(), b.lastModified()));
+        for (File f : files) {
+            if (total <= DISK_CACHE_TRIM_TO_BYTES) break;
+            long len = f.length();
+            if (f.delete()) total -= len;
+        }
+    }
+
+    /** Hangatkan cache disk untuk poster yang AKAN tampil (mis. halaman berikutnya). Tanpa decode. */
+    public static void prefetch(final android.content.Context ctx, final String urlString) {
+        if (ctx == null || urlString == null || urlString.isEmpty()) return;
+        if (memoryCache.get(urlString) != null) return;
+        final android.content.Context app = ctx.getApplicationContext();
+        executor.execute(() -> {
+            try {
+                File f = diskFile(app, urlString);
+                if (f != null && f.isFile() && f.length() > 0) return;
+                fetchBytes(app, urlString);
             } catch (Exception ignored) {}
         });
     }

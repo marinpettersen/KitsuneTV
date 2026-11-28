@@ -78,7 +78,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
                     android:text="API URL : https://generativelanguage.googleapis.com..."
-                    android:textColor="#8892B0"
+                    android:textColor="#8E8B86"
                     android:textSize="10.5sp"
                     android:singleLine="true"
                     android:ellipsize="middle" />
@@ -88,7 +88,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Preset Provider AI Cepat:"
-                android:textColor="#8892B0"
+                android:textColor="#8E8B86"
                 android:textSize="11.5sp"
                 android:layout_marginBottom="6dp" />
 
@@ -158,7 +158,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="API Key:"
-                android:textColor="#8892B0"
+                android:textColor="#8E8B86"
                 android:textSize="11.5sp"
                 android:layout_marginBottom="3dp" />
 
@@ -180,7 +180,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Model LLM (Opsional):"
-                android:textColor="#8892B0"
+                android:textColor="#8E8B86"
                 android:textSize="11.5sp"
                 android:layout_marginBottom="3dp" />
 
@@ -202,7 +202,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Endpoint API URL (Opsional):"
-                android:textColor="#8892B0"
+                android:textColor="#8E8B86"
                 android:textSize="11.5sp"
                 android:layout_marginBottom="3dp" />
 
@@ -224,7 +224,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Custom Prompt AI Fansub (Gaya &amp; Persona):"
-                android:textColor="#8892B0"
+                android:textColor="#8E8B86"
                 android:textSize="11.5sp"
                 android:layout_marginBottom="2dp" />
 
@@ -302,7 +302,7 @@
                     android:layout_height="30dp"
                     android:layout_weight="1"
                     android:text="Reset"
-                    android:textColor="#EF4444"
+                    android:textColor="#E0645C"
                     android:backgroundTint="#161922"
                     android:textSize="10sp" />
             </LinearLayout>
@@ -318,8 +318,8 @@
                     android:id="@+id/btn_ai_view_logs"
                     android:layout_width="wrap_content"
                     android:layout_height="34dp"
-                    android:text="[ 記録 · LOG ]"
-                    android:textColor="#8892B0"
+                    android:text="Log"
+                    android:textColor="#8E8B86"
                     android:background="@drawable/bg_menu_toggle"
                     android:textSize="11sp"
                     android:layout_marginEnd="6dp" />
@@ -328,7 +328,7 @@
                     android:id="@+id/btn_ai_reset_key"
                     android:layout_width="wrap_content"
                     android:layout_height="34dp"
-                    android:text="[ 破棄 · HAPUS ]"
+                    android:text="Hapus"
                     android:textColor="@color/text_danger"
                     android:background="@drawable/bg_menu_toggle"
                     android:textSize="11sp"
@@ -338,8 +338,8 @@
                     android:id="@+id/btn_ai_save"
                     android:layout_width="wrap_content"
                     android:layout_height="34dp"
-                    android:text="[ 保存 · SIMPAN ]"
-                    android:textColor="#0A0C14"
+                    android:text="Simpan"
+                    android:textColor="#101012"
                     android:backgroundTint="@color/accent_cyan"
                     android:textSize="@dimen/text_badge"
                     android:fontFamily="sans-serif-medium" />

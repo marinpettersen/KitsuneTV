@@ -4,7 +4,7 @@ var cur = {slug:"", title:"", ep:1, mode:"sub", quality:"best", res:null, eps:[]
             cues:[],              // cue subtitle hasil parse VTT (render overlay milik app)
             subSize:"m",          // ukuran subtitle overlay: s|m|l|xl
             subFont:"sans",       // jenis huruf font: sans|rounded|tahoma|serif|mono|impact
-            subColor:"#ffffff",   // warna font subtitle: #ffffff|#facc15|#38bdf8|#4ade80|#f472b6
+            subColor:"#ffffff",   // warna font subtitle: #ffffff|#facc15|#e8a25c|#4ade80|#f472b6
             subBg:"medium",       // background kapsul: medium|dark|light|frosted|none
             subPos:"normal",      // posisi vertikal: low|normal|medium|high
             subDelay:0.0,         // sinkronisasi waktu subtitle (detik, mis. -0.5, +0.5)
@@ -48,7 +48,7 @@ function getSubColorName(c){
   var m = {
     "#ffffff": "Putih Bersih",
     "#facc15": "Kuning Emas",
-    "#38bdf8": "Cyan Cyber",
+    "#e8a25c": "Cyan Cyber",
     "#4ade80": "Hijau Lembut",
     "#f472b6": "Sakura Pink"
   };
@@ -705,9 +705,9 @@ var TvNavigationManager = (function(){
     // Level 6: Main Screen Double-Back Confirmation
     if(typeof Tui !== "undefined" && Tui.view){
       var curV = Tui.view();
-      if(curV !== "musim" && curV !== "katalog"){
+      if(curV !== "beranda"){
         if(e) e.preventDefault();
-        Tui.setView("musim");
+        Tui.setView("beranda");
         return true;
       }
     }
@@ -718,7 +718,7 @@ var TvNavigationManager = (function(){
       lastBackPressTime = now;
       if(e) e.preventDefault();
       if(typeof toast === "function"){
-        toast("Tekan sekali lagi untuk keluar dari Tatap", 2000);
+        toast("Tekan sekali lagi untuk keluar dari KitsuneTV", 2000);
       }
       return true;
     }
@@ -863,11 +863,11 @@ function renderDetailMeta(meta){
       }
     }
     if(isFin){
-      statEl.textContent = "TAMAT";
+      statEl.textContent = "Tamat";
       statEl.className = "badge-status finished";
       hasAny = true;
     } else if(st.indexOf("releas") !== -1 || st.indexOf("airing") !== -1 || st.indexOf("ongoing") !== -1){
-      statEl.textContent = "ONGOING";
+      statEl.textContent = "Sedang tayang";
       statEl.className = "badge-status ongoing";
       hasAny = true;
     } else {
@@ -1061,7 +1061,7 @@ function openTitle(slug,title,poster,type,epsCounter,meta){
     }
   }
   $("tm-sub").textContent = subText;
-  $("tm-eyebrow").textContent="DETAIL ANIME";
+  $("tm-eyebrow").textContent="Detail anime";
   $("tm-count").textContent="memuat...";
   $("tm-eps").innerHTML="";
   $("ep-filter").value="";
@@ -2653,7 +2653,7 @@ function syncPipSubtitles(isPip){
     if(v && v.textTracks){
       for(var i = 0; i < v.textTracks.length; i++){
         var t = v.textTracks[i];
-        if(t.label && t.label.indexOf("Tatap") >= 0){
+        if(t.label && t.label.indexOf("KitsuneTV") >= 0){
           t.mode = isPip ? "showing" : ((isVidFs && !isDesktopEnv()) ? "showing" : "hidden");
         }
       }
@@ -2834,7 +2834,7 @@ function syncFullscreenSubtitles(){
     if(!v || !v.textTracks) continue;
     for(var i = 0; i < v.textTracks.length; i++){
       var t = v.textTracks[i];
-      if(t.label && t.label.indexOf("Tatap") >= 0){
+      if(t.label && t.label.indexOf("KitsuneTV") >= 0){
         t.mode=(isVidFs && !isDesktopEnv())?"showing":"hidden";
         if(pipState) t.mode = "showing";
       }
@@ -2869,7 +2869,7 @@ function syncNativeTextTrack(vttText, cues, langCode, forceShow){
     if(v.textTracks){
       for(var j = 0; j < v.textTracks.length; j++){
         var tt = v.textTracks[j];
-        if(tt.label && tt.label.indexOf("Tatap") >= 0){
+        if(tt.label && tt.label.indexOf("KitsuneTV") >= 0){
           tt.mode = "disabled";
           if(tt.cues){
             for(var ci = tt.cues.length - 1; ci >= 0; ci--){
@@ -2886,7 +2886,7 @@ function syncNativeTextTrack(vttText, cues, langCode, forceShow){
       var trackEl = document.createElement("track");
       trackEl.className = "tatap-sub-track";
       trackEl.kind = "captions";
-      trackEl.label = "Tatap Subtitle (Indonesian)";
+      trackEl.label = "KitsuneTV Subtitle (Indonesian)";
       trackEl.srclang = cur.subLang || "id";
       trackEl.default = true;
 
@@ -3909,7 +3909,7 @@ function playUrl(url,referrer,sub,subRef,resumeTime,token){
       backdrop: true,
       playsInline: true,
       autoPlayback: true,
-      theme: "#38bdf8",
+      theme: "#e8a25c",
       lang: "id",
       settings: [
         {
@@ -4000,7 +4000,7 @@ function playUrl(url,referrer,sub,subRef,resumeTime,token){
           selector: [
             { html: "⚪ Putih Bersih (Default)", value: "#ffffff", default: !cur.subColor || cur.subColor === "#ffffff" },
             { html: "🟡 Kuning Emas (Anime Classic)", value: "#facc15", default: cur.subColor === "#facc15" },
-            { html: "🔵 Cyan Cyber (Tatap Neon)", value: "#38bdf8", default: cur.subColor === "#38bdf8" },
+            { html: "Amber (KitsuneTV)", value: "#e8a25c", default: cur.subColor === "#e8a25c" },
             { html: "🟢 Hijau Lembut", value: "#4ade80", default: cur.subColor === "#4ade80" },
             { html: "🌸 Sakura Pink", value: "#f472b6", default: cur.subColor === "#f472b6" }
           ],
@@ -6024,7 +6024,7 @@ function syncAutoSkipUI(state){
   var badge = $("drawer-aniskip-badge");
   if(badge){
     badge.textContent = isEnabled ? "Aktif" : "Mati";
-    badge.style.color = isEnabled ? "#38bdf8" : "";
+    badge.style.color = isEnabled ? "#e8a25c" : "";
   }
 }
 function setTranslate(on){
@@ -6194,7 +6194,7 @@ function initSidebar(){
   var sBrand = $("sidebar-brand");
   if(sBrand){
     sBrand.addEventListener("click", function(){
-      if(window.Tui && window.Tui.setView) window.Tui.setView("musim");
+      if(window.Tui && window.Tui.setView) window.Tui.setView("beranda");
     });
   }
 
@@ -6530,7 +6530,7 @@ function initSidebar(){
 function openUpdateModal(data){
   var m = $("update-modal");
   if(!m) return;
-  $("um-title").textContent = data.release_name || ("Tatap v" + data.latest_version);
+  $("um-title").textContent = data.release_name || ("KitsuneTV v" + data.latest_version);
   $("um-sub").textContent = "Rilis: " + (data.tag_name || "v" + data.latest_version) + " · Terpasang: v" + data.current_version;
   $("um-content").textContent = data.body || "Tidak ada catatan rilis.";
   
@@ -6795,10 +6795,10 @@ function checkForUpdate(manualTrigger){
       var d = res.data;
       if(d.has_update){
         openUpdateModal(d);
-        toast("🚀 Pembaruan Tatap v" + d.latest_version + " tersedia!", 4000);
+        toast("Pembaruan KitsuneTV v" + d.latest_version + " tersedia!", 4000);
       } else {
         if(manualTrigger){
-          toast("✓ Tatap v" + d.current_version + " adalah versi terbaru!", 3000);
+          toast("✓ KitsuneTV v" + d.current_version + " adalah versi terbaru!", 3000);
         }
       }
     } else {
@@ -7422,7 +7422,7 @@ function init(){
   if(headBrand){
     headBrand.addEventListener("click", function(){
       if(window.Tui && window.Tui.setView){
-        window.Tui.setView("musim");
+        window.Tui.setView("beranda");
       }
       window.scrollTo({top:0, behavior:"smooth"});
     });
@@ -7779,9 +7779,9 @@ function startAutoReconnect(){
         var beOverlay = $("backend-error-overlay");
         if(beOverlay) beOverlay.classList.add("hidden");
         updateBackendHealth(true);
-        toast("Backend Tatap terhubung!");
+        toast("Backend KitsuneTV terhubung");
         if(window.Tui && window.Tui.setView){
-          window.Tui.setView("katalog");
+          window.Tui.setView("beranda");
         }
       }
     }).catch(function(){});
@@ -7848,7 +7848,7 @@ function manualRetryBackend(){
       updateBackendHealth(true);
       toast("Backend berhasil terhubung!");
       if(window.Tui && window.Tui.setView){
-        window.Tui.setView("katalog");
+        window.Tui.setView("beranda");
       }
     } else {
       if(statusText) statusText.textContent = "Backend merespons error. Mencoba lagi...";
@@ -7865,7 +7865,7 @@ function copyBackendDebugInfo(){
   var ver = brandEl ? brandEl.textContent : "v2.10.0";
   var apiHost = typeof apiBase === "function" ? (apiBase() || "http://127.0.0.1:8767 (origin)") : "http://127.0.0.1:8767";
   var info = [
-    "=== Tatap Backend Debug Info ===",
+    "=== KitsuneTV Backend Debug Info ===",
     "Version: " + ver,
     "Location: " + window.location.href,
     "API Base: " + apiHost,

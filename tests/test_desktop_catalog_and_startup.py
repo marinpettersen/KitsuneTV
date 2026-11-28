@@ -29,24 +29,22 @@ def test_desktop_container_and_grid_styling():
     assert "minmax(182px, 1fr)" in css or "minmax(182px,1fr)" in css
 
     # Card elevation dan typography di layar desktop
-    assert "translate3d(0, -4px, 0)" in css or "translate3d(0,-4px,0)" in css
+    assert "translate3d(0,-2px,0) scale(1.04)" in css
     assert "font-size: 13.5px" in css or "font-size:13.5px" in css
 
 
-def test_homescreen_default_is_anime_catalog():
-    """Memastikan homescreen default saat buka adalah katalog anime."""
+def test_homescreen_default_is_beranda():
+    """Halaman awal web adalah Beranda berbentuk baris (sama dengan TV); Katalog tetap ada di menu."""
     html = INDEX_HTML.read_text(encoding="utf-8")
     term = TERM_JS.read_text(encoding="utf-8")
 
-    # tab-nav-katalog memiliki class active
-    assert 'class="nav-tab-btn active" data-view="katalog"' in html or 'data-view="katalog" id="tab-nav-katalog"' in html
-    assert 'data-view="katalog"' in html
+    assert 'class="nav-tab-btn active" data-view="beranda"' in html
+    assert 'data-view="katalog" id="tab-nav-katalog"' in html
 
-    # S.view di term.js berstatus "katalog"
-    assert 'view:"katalog"' in term or 'view: "katalog"' in term
-
-    # boot() memicu setView("katalog")
-    assert 'setView("katalog")' in term
+    # S.view awal & boot() di term.js
+    assert 'view:"beranda"' in term
+    assert 'setView("beranda")' in term
+    assert "function renderHome()" in term
 
 
 def test_backend_startup_error_overlay_structure():

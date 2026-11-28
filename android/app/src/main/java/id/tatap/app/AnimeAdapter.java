@@ -28,6 +28,15 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         this.context = context;
     }
 
+    // Mode kartu ringkas untuk baris horizontal beranda TV: lebar & tinggi poster tetap, meta disembunyikan.
+    private int compactWidthPx = 0;
+    private int compactPosterHeightPx = 0;
+
+    public void setCompactCard(int widthPx, int posterHeightPx) {
+        compactWidthPx = widthPx;
+        compactPosterHeightPx = posterHeightPx;
+    }
+
     public void setData(List<JSONObject> newItems) {
         items.clear();
         if (newItems != null) {
@@ -57,7 +66,18 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             return new HeaderViewHolder(view);
         } else {
             View view = LayoutInflater.from(context).inflate(R.layout.item_anime_card, parent, false);
-            return new AnimeViewHolder(view);
+            AnimeViewHolder vh = new AnimeViewHolder(view);
+            if (compactWidthPx > 0) {
+                ViewGroup.LayoutParams lp = view.getLayoutParams();
+                lp.width = compactWidthPx;
+                view.setLayoutParams(lp);
+                View posterBox = (View) vh.ivPoster.getParent();
+                ViewGroup.LayoutParams plp = posterBox.getLayoutParams();
+                plp.height = compactPosterHeightPx;
+                posterBox.setLayoutParams(plp);
+                vh.tvMeta.setVisibility(View.GONE);
+            }
+            return vh;
         }
     }
 
@@ -71,17 +91,17 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             holder.tvTitle.setText(headerTitle);
 
             if ("seasonal".equalsIgnoreCase(lane)) {
-                holder.tvSubtitle.setText("[SEASONAL]");
-                holder.tvTitle.setTextColor(0xFF38BDF8); // Cyan
-                holder.viewIndicator.setBackgroundColor(0xFF38BDF8);
+                holder.tvSubtitle.setText("Musim ini");
+                holder.tvTitle.setTextColor(0xFFF2F0EC);
+                holder.viewIndicator.setBackgroundColor(0xFFE8A25C);
             } else if ("long_running".equalsIgnoreCase(lane)) {
-                holder.tvSubtitle.setText("[CONTINUOUS]");
-                holder.tvTitle.setTextColor(0xFFF59E0B); // Amber
-                holder.viewIndicator.setBackgroundColor(0xFFF59E0B);
+                holder.tvSubtitle.setText("Tayang panjang");
+                holder.tvTitle.setTextColor(0xFFF2F0EC);
+                holder.viewIndicator.setBackgroundColor(0xFF6B6964);
             } else {
-                holder.tvSubtitle.setText("[LANE]");
-                holder.tvTitle.setTextColor(0xFF38BDF8);
-                holder.viewIndicator.setBackgroundColor(0xFF38BDF8);
+                holder.tvSubtitle.setText("");
+                holder.tvTitle.setTextColor(0xFFF2F0EC);
+                holder.viewIndicator.setBackgroundColor(0xFFE8A25C);
             }
             return;
         }
@@ -136,41 +156,59 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
 
         // Format Subtitle / Status / History Badge (Flat Full Anime Style)
         if (episode > 0) {
-            holder.tvBadgeEp.setText("第 " + episode + " 話");
+            holder.tvBadgeEp.setText("Ep " + episode);
             holder.tvBadgeEp.setBackgroundResource(R.drawable.bg_badge_sub);
-            holder.tvBadgeEp.setTextColor(0xFF00F0FF);
+            holder.tvBadgeEp.setTextColor(0xFFE8A25C);
         } else if ("TAMAT".equalsIgnoreCase(badge) || isFinished) {
-            holder.tvBadgeEp.setText("完結 · TAMAT");
+            holder.tvBadgeEp.setText("Tamat");
             holder.tvBadgeEp.setBackgroundResource(R.drawable.bg_badge_tamat);
             holder.tvBadgeEp.setTextColor(0xFFFFFFFF);
         } else if ("SERIAL PANJANG".equalsIgnoreCase(badge) || isLongRunning) {
             if (!epsCounter.isEmpty()) {
-                holder.tvBadgeEp.setText(epsCounter + " 話");
+                holder.tvBadgeEp.setText("Ep " + epsCounter);
             } else if (!eps.isEmpty() && !eps.equals("0")) {
-                holder.tvBadgeEp.setText(eps + " 話");
+                holder.tvBadgeEp.setText(eps + " ep");
             } else if (!sub.isEmpty()) {
                 holder.tvBadgeEp.setText(sub);
             } else {
-                holder.tvBadgeEp.setText("連載 · SERIAL");
+                holder.tvBadgeEp.setText("Serial");
             }
             holder.tvBadgeEp.setBackgroundResource(R.drawable.bg_badge_long);
             holder.tvBadgeEp.setTextColor(0xFFFFFFFF);
         } else if (!epsCounter.isEmpty()) {
-            holder.tvBadgeEp.setText(epsCounter + " 話");
+            holder.tvBadgeEp.setText("Ep " + epsCounter);
             holder.tvBadgeEp.setBackgroundResource(R.drawable.bg_badge_sub);
-            holder.tvBadgeEp.setTextColor(0xFFDCE2F0);
+            holder.tvBadgeEp.setTextColor(0xFFD6D3CD);
         } else if (!sub.isEmpty()) {
             holder.tvBadgeEp.setText(sub);
             holder.tvBadgeEp.setBackgroundResource(R.drawable.bg_badge_sub);
-            holder.tvBadgeEp.setTextColor(0xFFDCE2F0);
+            holder.tvBadgeEp.setTextColor(0xFFD6D3CD);
         } else if (!eps.isEmpty() && !eps.equals("0")) {
-            holder.tvBadgeEp.setText(eps + " 話");
+            holder.tvBadgeEp.setText(eps + " ep");
             holder.tvBadgeEp.setBackgroundResource(R.drawable.bg_badge_sub);
-            holder.tvBadgeEp.setTextColor(0xFFDCE2F0);
+            holder.tvBadgeEp.setTextColor(0xFFD6D3CD);
         } else {
-            holder.tvBadgeEp.setText("アニメ");
+            holder.tvBadgeEp.setText("Anime");
             holder.tvBadgeEp.setBackgroundResource(R.drawable.bg_badge_sub);
-            holder.tvBadgeEp.setTextColor(0xFFDCE2F0);
+            holder.tvBadgeEp.setTextColor(0xFFD6D3CD);
+        }
+
+        // Garis progres episode: riwayat pakai episode/eps, katalog pakai eps_counter "7/12".
+        if (holder.pbEpProgress != null) {
+            int cur = episode, tot = 0;
+            try { tot = Integer.parseInt(eps.trim()); } catch (Exception ignored) {}
+            if (cur <= 0 && !epsCounter.isEmpty()) {
+                String[] p = epsCounter.split("/");
+                if (p.length == 2) {
+                    try { cur = Integer.parseInt(p[0].trim()); tot = Integer.parseInt(p[1].trim()); } catch (Exception ignored) { cur = 0; }
+                }
+            }
+            if (cur > 0 && cur < tot) { // tamat sudah ditandai badge, garis hanya untuk yang masih berjalan
+                holder.pbEpProgress.setProgress((int) (1000L * Math.min(cur, tot) / tot));
+                holder.pbEpProgress.setVisibility(View.VISIBLE);
+            } else {
+                holder.pbEpProgress.setVisibility(View.GONE);
+            }
         }
 
         // Format Meta Info
@@ -197,10 +235,10 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             }
             if (!epsCounter.isEmpty()) {
                 if (metaStr.length() > 0) metaStr.append(" · ");
-                metaStr.append(epsCounter).append(" 話");
+                metaStr.append("Ep ").append(epsCounter);
             } else if (!eps.isEmpty() && !eps.equals("0")) {
                 if (metaStr.length() > 0) metaStr.append(" · ");
-                metaStr.append(eps).append(" 話");
+                metaStr.append(eps).append(" ep");
             }
             if (!duration.isEmpty()) {
                 if (metaStr.length() > 0) metaStr.append(" · ");
@@ -210,7 +248,7 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
                 metaStr.append(type);
             }
         }
-        holder.tvMeta.setText(metaStr.length() > 0 ? metaStr.toString() : "アニメ · Tatap Anime");
+        holder.tvMeta.setText(metaStr.length() > 0 ? metaStr.toString() : "KitsuneTV");
 
         ImageLoader.load(poster, holder.ivPoster);
 
@@ -276,6 +314,7 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
     public static class AnimeViewHolder extends RecyclerView.ViewHolder {
         ImageView ivPoster;
         TextView tvTitle, tvMeta, tvBadgeEp, tvBadgeScore, tvBadgeType;
+        android.widget.ProgressBar pbEpProgress;
 
         public AnimeViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -285,6 +324,7 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             tvBadgeEp = itemView.findViewById(R.id.tv_badge_ep);
             tvBadgeScore = itemView.findViewById(R.id.tv_badge_score);
             tvBadgeType = itemView.findViewById(R.id.tv_badge_type);
+            pbEpProgress = itemView.findViewById(R.id.pb_ep_progress);
 
             if (itemView instanceof com.google.android.material.card.MaterialCardView) {
                 TvFocusHelper.attachCardFocus((com.google.android.material.card.MaterialCardView) itemView);

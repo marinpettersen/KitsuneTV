@@ -1,5 +1,5 @@
 var Tui = (function () {
-  var S = {view:"katalog",items:[],sel:-1,page:1,total:1,filter:{},promptFoc:false,seasonFilter:null,prevSel:-1,selApplied:-1,geom:null,cols:1};
+  var S = {view:"beranda",items:[],sel:-1,page:1,total:1,filter:{},promptFoc:false,seasonFilter:null,prevSel:-1,selApplied:-1,geom:null,cols:1};
   var MAXLOG = 200;
 
   function $(id){return document.getElementById(id);}
@@ -95,6 +95,7 @@ var Tui = (function () {
     if(cfBtn) cfBtn.classList.toggle("hidden", v !== "katalog");
     switch(v){
       case "cari":$("results-title").textContent="cari judul";$("empty-state").style.display="";break;
+      case "beranda":$("results-title").textContent="Beranda";break;
       case "musim":$("results-title").textContent="Tayang musim ini";break;
       case "lanjutan":$("results-title").textContent="Masih tayang (lanjut)";break;
       case "riwayat":$("results-title").textContent="Riwayat Menonton";break;
@@ -239,6 +240,7 @@ var Tui = (function () {
   }
 
   async function loadView(){
+    if(S.view==="beranda"){ renderHome(); return; }
     if(S.view==="cari"){
       if(S.searchQuery){
         doSearch(S.searchQuery, S.page);
@@ -321,6 +323,157 @@ var Tui = (function () {
       }
       renderResults();renderPager();
     }catch(e){log("err: "+(e&&e.message||e),"err");}
+  }
+
+  // ---------------------------------------------------------------- Beranda
+  // Baris yang sama dengan beranda TV (android TvHomeRows): judul baris + kartu horizontal.
+  var HOME_ROWS = [
+    {title:"Lanjutkan menonton", view:"riwayat", load:function(){return window.Tatap.history();}},
+    {title:"Tayang hari ini", view:"terbaru", load:function(){return window.Tatap.schedule("today");}},
+    {title:"Musim ini", view:"musim", load:function(){return window.Tatap.seasonNow(1);}},
+    {title:"Masih tayang", view:"lanjutan", load:function(){return window.Tatap.stillAiring(1);}},
+    {title:"Favorit", view:"favorit", load:function(){return window.Tatap.bookmarks();}},
+    {title:"Populer", view:"katalog", load:function(){return window.Tatap.catalog(1);}}
+  ];
+
+  function homeItems(r){
+    if(!r || !r.success) return [];
+    var d = r.data || {};
+    var arr = Array.isArray(d) ? d : (d.items || d.results || []);
+    return arr.filter(function(a){ return a && !a.is_header && (a.id || a.slug); }).slice(0, 20);
+  }
+
+  // Tanda khas KitsuneTV: garis tipis "Ep x/y" di dasar poster, hanya untuk judul yang masih berjalan.
+  function addEpProgress(media, a){
+    var m = String(a.eps_counter || "").match(/^\s*(\d+)\s*\/\s*(\d+)\s*$/);
+    if(!m) return;
+    var cur = +m[1], tot = +m[2];
+    if(!(cur > 0 && cur < tot)) return;
+    var track = document.createElement("div");
+    track.className = "pc-progress-track";
+    var fill = document.createElement("div");
+    fill.className = "pc-progress-fill";
+    fill.style.width = Math.round(cur / tot * 100) + "%";
+    track.appendChild(fill);
+    media.appendChild(track);
+  }
+
+  function homeCard(a, rowView){
+    var id = a.id || a.slug;
+    var card = document.createElement("div");
+    card.className = "poster-card";
+    card.tabIndex = 0;
+    var media = document.createElement("div");
+    media.className = "pc-media";
+    var poster = (window.App && window.App.sanitizePosterUrl) ? window.App.sanitizePosterUrl(a.poster) : a.poster;
+    if(poster){
+      var im = document.createElement("img");
+      im.loading = "lazy"; im.decoding = "async"; im.alt = a.title || ""; im.src = poster;
+      im.onerror = function(){ this.style.display = "none"; };
+      media.appendChild(im);
+    }
+    var ep = a.episode ? String(a.episode) : (a.eps_counter || "");
+    if(ep){
+      var tag = document.createElement("span");
+      tag.className = "pc-badge-tag pc-badge-ep";
+      tag.textContent = "Ep " + ep;
+      media.appendChild(tag);
+    }
+    if(a.type){
+      var tp = document.createElement("span");
+      tp.className = "pc-badge-type";
+      tp.textContent = String(a.type).toUpperCase();
+      media.appendChild(tp);
+    }
+    if(rowView === "riwayat" && a.progress >= 15){
+      var tr = document.createElement("div"); tr.className = "pc-progress-track";
+      var fl = document.createElement("div"); fl.className = "pc-progress-fill";
+      fl.style.width = Math.min(100, Math.max(5, Math.round(a.progress / 1440 * 100))) + "%";
+      tr.appendChild(fl); media.appendChild(tr);
+    } else addEpProgress(media, a);
+    card.appendChild(media);
+    var body = document.createElement("div");
+    body.className = "poster-body";
+    var b = document.createElement("b");
+    b.textContent = a.title || ""; b.title = a.title || "";
+    body.appendChild(b);
+    var meta = document.createElement("div");
+    meta.className = "poster-meta";
+    if(rowView === "terbaru" && a.time) meta.textContent = a.time + " WIB";
+    else if(rowView === "riwayat" && a.progress >= 15 && window.App && App.formatTimeSec) meta.textContent = "Berhenti di " + App.formatTimeSec(a.progress);
+    else meta.textContent = [a.season, a.year].filter(Boolean).join(" ");
+    body.appendChild(meta);
+    card.appendChild(body);
+    function open(){ if(window.App && App.openTitle) App.openTitle(id, a.title, a.poster, a.type, a.eps_counter, a); }
+    card.addEventListener("click", open);
+    card.addEventListener("keydown", function(e){
+      if(e.key === "Enter" || e.key === " "){ e.preventDefault(); open(); }
+    });
+    return card;
+  }
+
+  function renderHome(){
+    var box = $("results");
+    box.innerHTML = "";
+    $("results-title").textContent = "Beranda";
+    $("results-meta").textContent = "";
+    var wrap = document.createElement("div");
+    wrap.className = "home-rows";
+    box.appendChild(wrap);
+    var token = S.homeToken = (S.homeToken || 0) + 1;
+    HOME_ROWS.forEach(function(def){
+      var sec = document.createElement("section");
+      sec.className = "home-row hidden";
+      wrap.appendChild(sec); // slot dibuat dulu agar urutan baris tetap walau data datang acak
+      Promise.resolve(def.load()).then(function(r){
+        if(token !== S.homeToken || S.view !== "beranda") return;
+        var items = homeItems(r);
+        if(!items.length) return;
+        var head = document.createElement("button");
+        head.className = "home-row-title";
+        head.textContent = def.title;
+        head.title = "Lihat semua";
+        head.addEventListener("click", function(){ setView(def.view); });
+        var track = document.createElement("div");
+        track.className = "home-track";
+        items.forEach(function(a){ track.appendChild(homeCard(a, def.view)); });
+        sec.appendChild(head);
+        sec.appendChild(track);
+        sec.classList.remove("hidden");
+      }).catch(function(){});
+    });
+  }
+
+  function homeNav(key){
+    var rows = Array.prototype.slice.call(document.querySelectorAll("#results .home-row:not(.hidden)"));
+    if(!rows.length) return;
+    var act = document.activeElement;
+    var cur = act && act.closest ? act.closest(".home-row .poster-card") : null;
+    if(!cur){ homeFocus(rows[0].querySelector(".poster-card")); return; }
+    var row = cur.closest(".home-row");
+    var cards = Array.prototype.slice.call(row.querySelectorAll(".poster-card"));
+    var i = cards.indexOf(cur);
+    if(key === "ArrowRight"){ if(cards[i + 1]) homeFocus(cards[i + 1]); return; }
+    if(key === "ArrowLeft"){
+      if(cards[i - 1]) homeFocus(cards[i - 1]);
+      else { var nav = document.querySelector(".sidebar-nav-item.nav-tab-btn.active"); if(nav) nav.focus(); }
+      return;
+    }
+    var ri = rows.indexOf(row) + (key === "ArrowDown" ? 1 : -1);
+    if(ri < 0 || ri >= rows.length) return;
+    var x = cur.getBoundingClientRect().left, best = null, bestDist = Infinity;
+    rows[ri].querySelectorAll(".poster-card").forEach(function(c){
+      var dist = Math.abs(c.getBoundingClientRect().left - x);
+      if(dist < bestDist){ bestDist = dist; best = c; }
+    });
+    homeFocus(best);
+  }
+
+  function homeFocus(card){
+    if(!card) return;
+    card.focus({preventScroll: true});
+    card.closest(".home-row").scrollIntoView({block: "center", behavior: "smooth"});
+    card.scrollIntoView({block: "nearest", inline: "nearest", behavior: "smooth"});
   }
 
   function renderRecents(){
@@ -476,7 +629,7 @@ var Tui = (function () {
           if(a.badge==="ONGOING"&&a.eps_counter){
             bText=a.eps_counter;
           } else if(S.view==="terbaru" && /^\d+$/.test(String(bText))){
-            bText="EP "+bText;
+            bText="Ep "+bText;
           }
           bgTag.textContent=bText;
           media.appendChild(bgTag);
@@ -498,6 +651,8 @@ var Tui = (function () {
           progFill.style.width=pct+"%";
           progTrack.appendChild(progFill);
           media.appendChild(progTrack);
+        } else {
+          addEpProgress(media, a);
         }
 
         d.appendChild(media);
@@ -1307,6 +1462,7 @@ var Tui = (function () {
     var args=parts.slice(1).join(" ");
     switch(cmd){
       case "cari":if(!args){log("usage: cari <judul>","err");}else{startSearch(args);}break;
+      case "beranda":case "home":setView("beranda");break;
       case "musim":setView("musim");break;
       case "lanjutan":setView("lanjutan");break;
       case "katalog":setView("katalog");break;
@@ -1463,7 +1619,7 @@ var Tui = (function () {
                 log("pembaruan tersedia: v" + ures.data.latest_version + " — " + ures.data.release_name,"ok");
                 log("kunjungi: " + ures.data.release_url,"ok");
               } else {
-                log("Tatap v" + ures.data.current_version + " adalah versi terbaru. Tidak ada update.","ok");
+                log("KitsuneTV v" + ures.data.current_version + " adalah versi terbaru. Tidak ada update.","ok");
               }
             } else {
               log("gagal cek update: " + (ures&&ures.error||"unknown"),"err");
@@ -1566,7 +1722,8 @@ var Tui = (function () {
 
     // Quick View Switching via Number Keys 1 - 6
     if(!e.ctrlKey && !e.metaKey && !e.altKey && e.key >= "1" && e.key <= "6"){
-      var viewMap = {"1":"katalog", "2":"musim", "3":"terbaru", "4":"lanjutan", "5":"riwayat", "6":"favorit"};
+      // Urutan sama dengan menu (dan sidebar TV): Musim ini, Masih tayang, Jadwal, Riwayat, Favorit, Katalog
+      var viewMap = {"1":"musim", "2":"lanjutan", "3":"terbaru", "4":"riwayat", "5":"favorit", "6":"katalog"};
       if(viewMap[e.key]){
         e.preventDefault();
         setView(viewMap[e.key]);
@@ -1586,6 +1743,14 @@ var Tui = (function () {
 
     var isTxt = false;
     var cols = getGridCols();
+
+    // Beranda: panah pindah antar kartu dalam baris & antar baris (kolom terdekat), sama seperti di TV.
+    if(S.view==="beranda" && (e.key==="ArrowLeft"||e.key==="ArrowRight"||e.key==="ArrowUp"||e.key==="ArrowDown")){
+      if(isInteractiveTarget && !isCatalogCard) return;
+      e.preventDefault();
+      homeNav(e.key);
+      return;
+    }
 
     // Grid Navigation Accelerators: Home, End, PageUp, PageDown
     if(e.key==="Home"){
@@ -1760,7 +1925,7 @@ var Tui = (function () {
   }
   function cycleView(dir){
     if(typeof dir !== "number") dir = 1;
-    var ord=["cari","musim","terbaru","lanjutan","riwayat","favorit","katalog"];
+    var ord=["cari","beranda","musim","lanjutan","terbaru","riwayat","favorit","katalog"];
     var idx=ord.indexOf(S.view);
     if(idx < 0) idx = 0;
     var nextIdx = (idx + dir + ord.length) % ord.length;
@@ -2276,7 +2441,7 @@ var Tui = (function () {
     var btnPgNext = $("pg-next");
     if(btnPgNext) btnPgNext.addEventListener("click", function(e){ e.preventDefault(); pageNext(); });
     $("sb-view").textContent="view: "+S.view;
-    setView("katalog");
+    setView("beranda");
   }
 
   return {boot:boot,log:log,clearLog:clearLog,setView:setView,loadView:loadView,moveSel:moveSel,renderSel:renderSel,blurCards:blurCards,openSelected:openSelected,startSearch:startSearch,doSearch:doSearch,renderResults:renderResults,renderPager:renderPager,renderRecents:renderRecents,cmdUsage:cmdUsage,openGenreModal:openGenreModal,closeGenreModal:closeGenreModal,openCatalogFilterModal:openCatalogFilterModal,closeCatalogFilterModal:closeCatalogFilterModal,getGridCols:getGridCols,applyGenreFilter:function(genreOrSlug){applyGenreFilter(slugifyGenre(genreOrSlug));},slugifyGenre:slugifyGenre,view:function(){return S.view;},state:function(){return S;},updateSearchClearBtn:updateSearchClearBtn,pageNext:pageNext,pagePrev:pagePrev,cycleView:cycleView};

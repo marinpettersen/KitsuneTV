@@ -201,7 +201,7 @@ public class DetailActivity extends Activity {
         btnSortOrder.setOnClickListener(v -> {
             HapticHelper.performTick(v);
             isAscending = !isAscending;
-            btnSortOrder.setText(isAscending ? "[ 昇順 · 1 - N ]" : "[ 降順 · N - 1 ]");
+            btnSortOrder.setText(isAscending ? "Urut 1 – N" : "Urut N – 1");
             updateEpisodeDisplay();
         });
 
@@ -306,25 +306,25 @@ public class DetailActivity extends Activity {
             mb.setAllCaps(false);
             mb.setIconResource(R.drawable.ic_play);
             if (lastEp > 0) {
-                mb.setText("Lanjutkan · 第 " + lastEp + " 話");
-                mb.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF00F0FF));
-                mb.setTextColor(0xFF0A0C14);
-                mb.setIconTint(android.content.res.ColorStateList.valueOf(0xFF0A0C14));
-                mb.setStrokeColor(android.content.res.ColorStateList.valueOf(0xFF00F0FF));
+                mb.setText("Lanjutkan · Ep " + lastEp);
+                mb.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFE8A25C));
+                mb.setTextColor(0xFF101012);
+                mb.setIconTint(android.content.res.ColorStateList.valueOf(0xFF101012));
+                mb.setStrokeColor(android.content.res.ColorStateList.valueOf(0xFFE8A25C));
                 mb.setStrokeWidth((int) (1 * getResources().getDisplayMetrics().density));
             } else {
-                mb.setText("Putar · 第 1 話");
-                mb.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF00F0FF));
-                mb.setTextColor(0xFF0A0C14);
-                mb.setIconTint(android.content.res.ColorStateList.valueOf(0xFF0A0C14));
-                mb.setStrokeColor(android.content.res.ColorStateList.valueOf(0xFF00F0FF));
+                mb.setText("Putar · Ep 1");
+                mb.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFFE8A25C));
+                mb.setTextColor(0xFF101012);
+                mb.setIconTint(android.content.res.ColorStateList.valueOf(0xFF101012));
+                mb.setStrokeColor(android.content.res.ColorStateList.valueOf(0xFFE8A25C));
                 mb.setStrokeWidth((int) (1 * getResources().getDisplayMetrics().density));
             }
         } else {
             if (lastEp > 0) {
-                btnQuickPlay.setText("Lanjutkan · 第 " + lastEp + " 話");
+                btnQuickPlay.setText("Lanjutkan · Ep " + lastEp);
             } else {
-                btnQuickPlay.setText("Putar · 第 1 話");
+                btnQuickPlay.setText("Putar · Ep 1");
             }
         }
     }
@@ -527,14 +527,14 @@ public class DetailActivity extends Activity {
             if (statusVal != null && !statusVal.trim().isEmpty()) {
                 String sLower = statusVal.trim().toLowerCase();
                 if (sLower.contains("finish") || sLower.contains("tamat") || sLower.contains("completed")) {
-                    tvStatus.setText("完結 · TAMAT");
+                    tvStatus.setText("Tamat");
                     tvStatus.setBackgroundResource(R.drawable.bg_detail_status_finished);
-                    tvStatus.setTextColor(0xFFFF5252);
+                    tvStatus.setTextColor(0xFFE0645C);
                     tvStatus.setVisibility(View.VISIBLE);
                 } else if (sLower.contains("releas") || sLower.contains("airing") || sLower.contains("ongoing")) {
-                    tvStatus.setText("放送中 · ON AIR");
+                    tvStatus.setText("Sedang tayang");
                     tvStatus.setBackgroundResource(R.drawable.bg_detail_status_ongoing);
-                    tvStatus.setTextColor(0xFF00E676);
+                    tvStatus.setTextColor(0xFF6FBF8A);
                     tvStatus.setVisibility(View.VISIBLE);
                 } else {
                     tvStatus.setVisibility(View.GONE);
@@ -771,21 +771,21 @@ public class DetailActivity extends Activity {
             if (ep == cachedLastPlayedEp) {
                 // Last played episode: Apple System Blue (Nomor Saja) / Flat Electric Cyan
                 holder.card.setCardBackgroundColor(0xFF142436);
-                holder.card.setStrokeColor(0xFF00F0FF);
-                holder.tvTitle.setTextColor(0xFF00F0FF);
+                holder.card.setStrokeColor(0xFFE8A25C);
+                holder.tvTitle.setTextColor(0xFFE8A25C);
                 holder.tvTitle.setTypeface(null, android.graphics.Typeface.BOLD);
                 holder.tvBadge.setVisibility(View.GONE);
             } else if (cachedWatchedSet.contains(ep)) {
                 // Watched episode: Flat Muted Surface
-                holder.card.setCardBackgroundColor(0xFF121520);
-                holder.card.setStrokeColor(0xFF1F2436);
+                holder.card.setCardBackgroundColor(0xFF17171A);
+                holder.card.setStrokeColor(0xFF26262B);
                 holder.tvTitle.setTextColor(0xFF71798E);
                 holder.tvTitle.setTypeface(null, android.graphics.Typeface.NORMAL);
                 holder.tvBadge.setVisibility(View.GONE);
             } else {
                 // Unwatched episode: Flat Anime Surface
-                holder.card.setCardBackgroundColor(0xFF181C2B);
-                holder.card.setStrokeColor(0xFF22273D);
+                holder.card.setCardBackgroundColor(0xFF1E1E22);
+                holder.card.setStrokeColor(0xFF2A2A2F);
                 holder.tvTitle.setTextColor(0xFFFFFFFF);
                 holder.tvTitle.setTypeface(null, android.graphics.Typeface.NORMAL);
                 holder.tvBadge.setVisibility(View.GONE);
@@ -842,12 +842,12 @@ public class DetailActivity extends Activity {
             boolean isSel = (selectedRange != null && selectedRange.label.equals(r.label));
             if (isSel) {
                 holder.card.setCardBackgroundColor(0xFF1E293B);
-                holder.card.setStrokeColor(0xFF38BDF8);
-                holder.tvLabel.setTextColor(0xFF38BDF8);
+                holder.card.setStrokeColor(0xFFE8A25C);
+                holder.tvLabel.setTextColor(0xFFE8A25C);
             } else {
-                holder.card.setCardBackgroundColor(0xFF161B26);
+                holder.card.setCardBackgroundColor(0xFF1A1A1D);
                 holder.card.setStrokeColor(0xFF2A3347);
-                holder.tvLabel.setTextColor(0xFF94A3B8);
+                holder.tvLabel.setTextColor(0xFFA3A09A);
             }
             holder.itemView.setOnClickListener(v -> {
                 HapticHelper.performTick(v);
@@ -951,7 +951,7 @@ public class DetailActivity extends Activity {
             holder.tvTitle.setText(relTitle);
 
             if ("PREQUEL".equalsIgnoreCase(relType)) {
-                holder.tvBadge.setTextColor(0xFF38BDF8); // Cyan
+                holder.tvBadge.setTextColor(0xFFE8A25C); // Cyan
             } else if ("SEQUEL".equalsIgnoreCase(relType)) {
                 holder.tvBadge.setTextColor(0xFFC084FC); // Purple
             } else if ("MOVIE".equalsIgnoreCase(relFormat)) {
@@ -959,7 +959,7 @@ public class DetailActivity extends Activity {
             } else if ("OVA".equalsIgnoreCase(relFormat) || "SPECIAL".equalsIgnoreCase(relFormat) || "ONA".equalsIgnoreCase(relFormat)) {
                 holder.tvBadge.setTextColor(0xFF34D399); // Emerald / Mint
             } else {
-                holder.tvBadge.setTextColor(0xFF94A3B8); // Slate
+                holder.tvBadge.setTextColor(0xFFA3A09A); // Slate
             }
 
             holder.itemView.setOnClickListener(v -> {
@@ -1024,24 +1024,24 @@ public class DetailActivity extends Activity {
         this.isBookmarked = bookmarked;
         if (btnBookmark == null) return;
         if (bookmarked) {
-            btnBookmark.setText("[ 推し · TERSIMPAN ]");
-            btnBookmark.setTextColor(0xFFFFB800);
+            btnBookmark.setText("Tersimpan");
+            btnBookmark.setTextColor(0xFFD9B25C);
             btnBookmark.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF2A2210));
             if (btnBookmark instanceof com.google.android.material.button.MaterialButton) {
                 com.google.android.material.button.MaterialButton mb = (com.google.android.material.button.MaterialButton) btnBookmark;
                 mb.setAllCaps(false);
                 mb.setIconResource(R.drawable.ic_star_filled);
-                mb.setIconTint(android.content.res.ColorStateList.valueOf(0xFFFFB800));
+                mb.setIconTint(android.content.res.ColorStateList.valueOf(0xFFD9B25C));
             }
         } else {
-            btnBookmark.setText("[ ＋ 推し · FAVORIT ]");
-            btnBookmark.setTextColor(0xFF00F0FF);
-            btnBookmark.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF181C2B));
+            btnBookmark.setText("+ Favorit");
+            btnBookmark.setTextColor(0xFFE8A25C);
+            btnBookmark.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF1E1E22));
             if (btnBookmark instanceof com.google.android.material.button.MaterialButton) {
                 com.google.android.material.button.MaterialButton mb = (com.google.android.material.button.MaterialButton) btnBookmark;
                 mb.setAllCaps(false);
                 mb.setIconResource(R.drawable.ic_star_outline);
-                mb.setIconTint(android.content.res.ColorStateList.valueOf(0xFF00F0FF));
+                mb.setIconTint(android.content.res.ColorStateList.valueOf(0xFFE8A25C));
             }
         }
     }

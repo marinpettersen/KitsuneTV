@@ -268,7 +268,7 @@ def scrape_genres():
     html = _fetch(BROWSE_API)
     out, seen = [], set()
     for m in re.finditer(
-        r'<a href="https?://hianime\.at/genres/([a-z0-9-]+)"\s+title="([^"]+)"',
+        r'<a[^>]*href="https?://[^/"]+/genres/([a-z0-9-]+)"\s+title="([^"]+)"',  # domain mirror bisa berganti (hianime.at -> .fm)
         html):
         slug = m.group(1).lower()
         title = htmlmod.unescape(m.group(2)).strip()

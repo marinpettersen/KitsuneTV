@@ -106,7 +106,7 @@ def test_main_activity_java_riwayat_wiring():
     assert "btnTabRiwayat = findViewById(R.id.btn_tab_riwayat);" in content
 
     # Check tvTabs array in setupTvLayout
-    tvtabs_pattern = re.compile(r'TextView\[\]\s+tvTabs\s*=\s*new\s+TextView\[\]\s*\{([^}]+)\};')
+    tvtabs_pattern = re.compile(r'TextView\[\]\s+tvTabs\s*=\s*(?:new\s+TextView\[\]\s*\{|tabsWithBeranda\()([^})]+)[})];')
     match = tvtabs_pattern.search(content)
     assert match is not None, "tvTabs array must be declared in setupTvLayout"
     tabs_str = match.group(1).replace(" ", "").replace("\n", "")
