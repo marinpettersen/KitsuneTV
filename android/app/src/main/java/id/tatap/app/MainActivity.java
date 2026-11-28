@@ -127,6 +127,12 @@ public class MainActivity extends Activity {
     private TvHomeRows tvHome;
     private TextView btnTabMusim, btnTabAiring, btnTabJadwal, btnTabRiwayat, btnTabFavorit, btnTabKatalog, btnTabGenre;
     private View layoutScheduleDays;
+    // Chip pilihan di dalam grup sidebar "Jelajah" / "Koleksi" (lihat setupNavGrouping).
+    private TextView[] subTabChips;
+    private static final String[] JELAJAH_KEYS = {"musim", "airing", "katalog", "genre"};
+    private static final String[] JELAJAH_LABELS = {"Musim ini", "Masih tayang", "Semua", "Genre"};
+    private static final String[] KOLEKSI_KEYS = {"riwayat", "favorit"};
+    private static final String[] KOLEKSI_LABELS = {"Riwayat", "Favorit"};
     private TextView btnDaySenin, btnDaySelasa, btnDayRabu, btnDayKamis, btnDayJumat, btnDaySabtu, btnDayMinggu;
     private String currentScheduleDay = "today"; // "monday".."sunday" | "today" | "yesterday" | "tomorrow"
     private String currentScheduleActualDay = ""; // actual weekday key dari backend (misal "thursday")
@@ -257,6 +263,8 @@ public class MainActivity extends Activity {
                 }
             }
         }
+
+        setupNavGrouping();
 
         btnPrevPage = findViewById(R.id.btn_prev_page);
         btnNextPage = findViewById(R.id.btn_next_page);
@@ -480,7 +488,7 @@ public class MainActivity extends Activity {
         }
 
         // 3. Navigation Tabs
-        TextView[] tvTabs = tabsWithBeranda(btnTabMusim, btnTabAiring, btnTabJadwal, btnTabRiwayat, btnTabFavorit, btnTabKatalog, btnTabGenre);
+        TextView[] tvTabs = navTabs();
         int tabPad = (dpToPx(48) - dpToPx(15)) / 2;
         for (TextView tab : tvTabs) {
             if (tab == null) continue;
@@ -556,7 +564,7 @@ public class MainActivity extends Activity {
         boolean isVerticalSidebar = (layoutTabsContainer != null && layoutTabsContainer.getOrientation() == LinearLayout.VERTICAL);
         if (isVerticalSidebar) {
             // Android TV Left Sidebar (Apple Flat 10-Foot UI):
-            TextView[] tvTabs = tabsWithBeranda(btnTabMusim, btnTabAiring, btnTabJadwal, btnTabRiwayat, btnTabFavorit, btnTabKatalog, btnTabGenre);
+            TextView[] tvTabs = navTabs();
             for (int i = 0; i < tvTabs.length; i++) {
                 TextView tab = tvTabs[i];
                 if (tab != null) {
@@ -635,7 +643,7 @@ public class MainActivity extends Activity {
         }
         // Pada Android TV horizontal layout (fallback), seluruh 7 tab
         // dibagikan rata (weight=1.0f) membentang penuh 100% menyesuaikan lebar layar TV (10-Foot UI)
-        TextView[] tvTabs = tabsWithBeranda(btnTabMusim, btnTabAiring, btnTabJadwal, btnTabRiwayat, btnTabFavorit, btnTabKatalog, btnTabGenre);
+        TextView[] tvTabs = navTabs();
         for (int i = 0; i < tvTabs.length; i++) {
             TextView tab = tvTabs[i];
             if (tab != null) {
@@ -1067,6 +1075,127 @@ public class MainActivity extends Activity {
         showCommandHelpDialog();
     }
 
+    /** Tab sidebar yang tampil, urut atas ke bawah: Beranda, Jadwal, Jelajah, Koleksi. */
+    private TextView[] navTabs() {
+        List<TextView> out = new ArrayList<>();
+        for (TextView t : tabsWithBeranda(btnTabJadwal, btnTabMusim, btnTabAiring, btnTabRiwayat, btnTabFavorit, btnTabKatalog, btnTabGenre)) {
+            if (t != null && t.getVisibility() != View.GONE) out.add(t);
+        }
+        return out.toArray(new TextView[0]);
+    }
+
+    /**
+     * Sidebar diringkas jadi Beranda, Jadwal, Jelajah, Koleksi. Musim ini, Masih tayang,
+     * Katalog dan Genre jadi chip di bawah "Jelajah"; Riwayat dan Favorit di bawah "Koleksi".
+     * Chip ditaruh di baris chip hari Jadwal (layout_schedule_days) agar tidak perlu
+     * mengubah tiga layout. Tombol tab lama tetap ada (tersembunyi) sehingga kunci view
+     * dan perintah :musim/:airing/:katalog/:genre/:riwayat/:favorit tidak berubah.
+     */
+    private void setupNavGrouping() {
+        for (TextView t : new TextView[]{btnTabAiring, btnTabFavorit, btnTabKatalog, btnTabGenre}) {
+            if (t != null) t.setVisibility(View.GONE);
+        }
+        if (btnTabBeranda != null && btnTabJadwal != null && btnTabJadwal.getParent() instanceof ViewGroup
+                && btnTabJadwal.getParent() == btnTabBeranda.getParent()) {
+            ViewGroup p = (ViewGroup) btnTabJadwal.getParent();
+            p.removeView(btnTabJadwal);
+            p.addView(btnTabJadwal, p.indexOfChild(btnTabBeranda) + 1);
+        }
+        for (TextView t : new TextView[]{btnTabMusim, btnTabRiwayat}) {
+            if (t == null) continue;
+            if (t.getCompoundDrawablesRelative()[0] != null) {
+                t.setCompoundDrawablesRelativeWithIntrinsicBounds(getTabIconRes(t), 0, 0, 0);
+            }
+            t.setText(getTabTitleString(t));
+        }
+
+        if (!(layoutScheduleDays instanceof ViewGroup) || ((ViewGroup) layoutScheduleDays).getChildCount() == 0
+                || !(((ViewGroup) layoutScheduleDays).getChildAt(0) instanceof LinearLayout)) return;
+        LinearLayout row = (LinearLayout) ((ViewGroup) layoutScheduleDays).getChildAt(0);
+        boolean tv = TvFocusHelper.isTv(this);
+        subTabChips = new TextView[JELAJAH_KEYS.length];
+        for (int i = 0; i < subTabChips.length; i++) {
+            TextView chip = new TextView(this);
+            chip.setId(View.generateViewId());
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dpToPx(28));
+            lp.setMarginEnd(dpToPx(6));
+            chip.setLayoutParams(lp);
+            chip.setMinWidth(dpToPx(62));
+            chip.setGravity(Gravity.CENTER);
+            chip.setPadding(dpToPx(12), 0, dpToPx(12), 0);
+            chip.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.text_caption));
+            chip.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+            chip.setClickable(true);
+            chip.setFocusable(true);
+            chip.setVisibility(View.GONE);
+            final int idx = i;
+            chip.setOnClickListener(v -> {
+                HapticHelper.performTick(v);
+                onSubTabChipClick(idx);
+            });
+            if (tv) TvFocusHelper.attachFocusScale(chip, 1.06f, 4f);
+            row.addView(chip, i);
+            subTabChips[i] = chip;
+        }
+        for (int i = 0; i < subTabChips.length; i++) {
+            subTabChips[i].setNextFocusDownId(R.id.rv_anime_grid);
+            if (i + 1 < subTabChips.length) subTabChips[i].setNextFocusRightId(subTabChips[i + 1].getId());
+            if (i > 0) subTabChips[i].setNextFocusLeftId(subTabChips[i - 1].getId());
+        }
+    }
+
+    private boolean isKoleksiView() {
+        return "riwayat".equals(currentView) || "favorit".equals(currentView);
+    }
+
+    private void onSubTabChipClick(int idx) {
+        String[] keys = isKoleksiView() ? KOLEKSI_KEYS : JELAJAH_KEYS;
+        if (idx >= keys.length) return;
+        String key = keys[idx];
+        if ("genre".equals(key)) {
+            showGenreSelectorDialog();
+        } else if ("katalog".equals(key) && "katalog".equals(currentView)) {
+            showCatalogFilterDialog();
+        } else {
+            resetFiltersToTab(key);
+        }
+    }
+
+    /** Tampilkan chip grup aktif (dan sembunyikan chip hari bila bukan Jadwal). @return true bila ada chip grup tampil. */
+    private boolean updateSubTabChips() {
+        boolean isJadwal = "jadwal".equals(currentView);
+        for (TextView d : new TextView[]{btnDaySenin, btnDaySelasa, btnDayRabu, btnDayKamis, btnDayJumat, btnDaySabtu, btnDayMinggu}) {
+            if (d != null) d.setVisibility(isJadwal ? View.VISIBLE : View.GONE);
+        }
+        if (subTabChips == null) return false;
+        boolean koleksi = isKoleksiView();
+        boolean jelajah = java.util.Arrays.asList(JELAJAH_KEYS).contains(currentView);
+        String[] keys = koleksi ? KOLEKSI_KEYS : JELAJAH_KEYS;
+        String[] labels = koleksi ? KOLEKSI_LABELS : JELAJAH_LABELS;
+        TextView groupTab = koleksi ? btnTabRiwayat : btnTabMusim;
+        for (int i = 0; i < subTabChips.length; i++) {
+            TextView chip = subTabChips[i];
+            boolean show = (koleksi || jelajah) && i < keys.length;
+            chip.setVisibility(show ? View.VISIBLE : View.GONE);
+            if (!show) continue;
+            boolean active = keys[i].equals(currentView);
+            chip.setText(labels[i]);
+            chip.setBackgroundResource(active ? R.drawable.bg_tab_active : R.drawable.bg_header_button);
+            chip.setTextColor(active ? 0xFFFFFFFF : 0xFF8E8B86);
+            if (groupTab != null) {
+                chip.setNextFocusUpId(groupTab.getId());
+                if (i == 0) chip.setNextFocusLeftId(groupTab.getId());
+            }
+            if (i == keys.length - 1) chip.setNextFocusRightId(chip.getId());
+        }
+        if (TvFocusHelper.isTv(this) && layoutTabsContainer != null
+                && layoutTabsContainer.getOrientation() == LinearLayout.VERTICAL) {
+            if (btnTabMusim != null) btnTabMusim.setNextFocusRightId(jelajah ? subTabChips[0].getId() : R.id.rv_anime_grid);
+            if (btnTabRiwayat != null) btnTabRiwayat.setNextFocusRightId(koleksi ? subTabChips[0].getId() : R.id.rv_anime_grid);
+        }
+        return koleksi || jelajah;
+    }
+
     /** Daftar tab sidebar, diawali tab Beranda bila ada (flavor TV). */
     private TextView[] tabsWithBeranda(TextView... tabs) {
         if (btnTabBeranda == null) return tabs;
@@ -1078,13 +1207,8 @@ public class MainActivity extends Activity {
 
     private TextView getActiveTabButton() {
         if ("beranda".equals(currentView) && btnTabBeranda != null) return btnTabBeranda;
-        if ("musim".equals(currentView)) return btnTabMusim;
-        if ("airing".equals(currentView)) return btnTabAiring;
         if ("jadwal".equals(currentView)) return btnTabJadwal;
-        if ("katalog".equals(currentView)) return btnTabKatalog;
-        if ("genre".equals(currentView)) return btnTabGenre;
-        if ("riwayat".equals(currentView)) return btnTabRiwayat;
-        if ("favorit".equals(currentView)) return btnTabFavorit;
+        if ("riwayat".equals(currentView) || "favorit".equals(currentView)) return btnTabRiwayat;
         return btnTabMusim;
     }
 
@@ -2064,40 +2188,6 @@ public class MainActivity extends Activity {
             showAiSettingsDialog();
         });
 
-        dialog.findViewById(R.id.cmd_item_apikey).setOnClickListener(v -> {
-            dialog.dismiss();
-            cmdTranslateSetting("apikey", "");
-        });
-
-        dialog.findViewById(R.id.cmd_item_gemini).setOnClickListener(v -> {
-            dialog.dismiss();
-            etSearch.setText(":gemini ");
-            etSearch.setSelection(8);
-            activateSearchInput();
-            showCommandOutput("> tatap$ Masukkan API key Google AI Studio (AQ...) Anda", false);
-        });
-
-        dialog.findViewById(R.id.cmd_item_groq).setOnClickListener(v -> {
-            dialog.dismiss();
-            etSearch.setText(":groq ");
-            etSearch.setSelection(6);
-            activateSearchInput();
-            showCommandOutput("> tatap$ Masukkan API key Groq Cloud (gsk_...) Anda", false);
-        });
-
-        dialog.findViewById(R.id.cmd_item_ollama).setOnClickListener(v -> {
-            dialog.dismiss();
-            etSearch.setText(":ollama ");
-            etSearch.setSelection(8);
-            activateSearchInput();
-            showCommandOutput("> tatap$ Masukkan API key Ollama Cloud Anda", false);
-        });
-
-        dialog.findViewById(R.id.cmd_item_model).setOnClickListener(v -> {
-            dialog.dismiss();
-            cmdTranslateSetting("model", "");
-        });
-
         dialog.findViewById(R.id.cmd_item_logs).setOnClickListener(v -> {
             dialog.dismiss();
             showTranslateLogsDialog();
@@ -2111,13 +2201,13 @@ public class MainActivity extends Activity {
             Runnable updateSafeModeUI = () -> {
                 boolean isEnabled = sp.getBoolean("pref_safemode", true);
                 if (tvBadge != null) {
-                    tvBadge.setText(isEnabled ? "AKTIF" : "MATI");
-                    tvBadge.setTextColor(isEnabled ? 0xFFE8A25C : 0xFFE0645C);
+                    tvBadge.setText(isEnabled ? "Aktif" : "Mati");
+                    tvBadge.setTextColor(isEnabled ? 0xFFE8A25C : 0xFF8E8B86);
                 }
                 if (tvDesc != null) {
                     tvDesc.setText(isEnabled
-                        ? "Mode Aman AKTIF: Konten vulgar & ecchi disembunyikan dari katalog & pencarian (ketuk untuk matikan)"
-                        : "Mode Aman MATI: Konten ecchi & dewasa diizinkan tampil (ketuk untuk aktifkan)");
+                        ? "Konten dewasa disembunyikan dari katalog dan pencarian"
+                        : "Konten ecchi dan dewasa boleh tampil");
                 }
             };
             updateSafeModeUI.run();
@@ -2139,18 +2229,20 @@ public class MainActivity extends Activity {
         }
 
         View itemHaptic = dialog.findViewById(R.id.cmd_item_haptic);
-        if (itemHaptic != null) {
+        if (itemHaptic != null && TvFocusHelper.isTv(this)) {
+            itemHaptic.setVisibility(View.GONE);
+        } else if (itemHaptic != null) {
             TextView tvBadge = dialog.findViewById(R.id.tv_haptic_badge);
             TextView tvDesc = dialog.findViewById(R.id.tv_haptic_desc);
             SharedPreferences sp = getSharedPreferences("tatap_player_prefs", MODE_PRIVATE);
             Runnable updateHapticUI = () -> {
                 boolean isEnabled = sp.getBoolean("pref_general_haptic", sp.getBoolean("pref_haptic", true));
                 if (tvBadge != null) {
-                    tvBadge.setText(isEnabled ? "AKTIF" : "MATI");
-                    tvBadge.setTextColor(isEnabled ? 0xFFE8A25C : 0xFFE0645C);
+                    tvBadge.setText(isEnabled ? "Aktif" : "Mati");
+                    tvBadge.setTextColor(isEnabled ? 0xFFE8A25C : 0xFF8E8B86);
                 }
                 if (tvDesc != null) {
-                    tvDesc.setText("Umpan balik getaran sentuh UI (" + (isEnabled ? "AKTIF" : "MATI") + " - ketuk untuk beralih). Adegan audio: :haptic scene");
+                    tvDesc.setText("Getaran saat menyentuh tombol. Getar ikut adegan: :haptic scene");
                 }
             };
             updateHapticUI.run();
@@ -2186,11 +2278,9 @@ public class MainActivity extends Activity {
 
         int[] cmdItemIds = new int[]{
             R.id.btn_close_help_dialog,
-            R.id.cmd_item_season, R.id.cmd_item_source,
-            R.id.cmd_item_ping, R.id.cmd_item_ai, R.id.cmd_item_apikey,
-            R.id.cmd_item_gemini, R.id.cmd_item_groq, R.id.cmd_item_ollama,
-            R.id.cmd_item_model, R.id.cmd_item_logs,
-            R.id.cmd_item_safemode, R.id.cmd_item_haptic, R.id.cmd_item_update, R.id.cmd_item_clear
+            R.id.cmd_item_season, R.id.cmd_item_source, R.id.cmd_item_clear,
+            R.id.cmd_item_ai, R.id.cmd_item_logs,
+            R.id.cmd_item_safemode, R.id.cmd_item_haptic, R.id.cmd_item_update, R.id.cmd_item_ping
         };
         for (int id : cmdItemIds) {
             View item = dialog.findViewById(id);
@@ -2734,10 +2824,10 @@ public class MainActivity extends Activity {
         if (tab == null) return 0;
         int id = tab.getId();
         if (id == R.id.btn_tab_beranda) return R.drawable.ic_tab_home;
-        if (id == R.id.btn_tab_musim) return R.drawable.ic_tab_season;
+        if (id == R.id.btn_tab_musim) return R.drawable.ic_tab_catalog;
         if (id == R.id.btn_tab_airing) return R.drawable.ic_tab_airing;
         if (id == R.id.btn_tab_jadwal) return R.drawable.ic_tab_schedule;
-        if (id == R.id.btn_tab_riwayat) return R.drawable.ic_tab_history;
+        if (id == R.id.btn_tab_riwayat) return R.drawable.ic_tab_favorite;
         if (id == R.id.btn_tab_favorit) return R.drawable.ic_tab_favorite;
         if (id == R.id.btn_tab_katalog) return R.drawable.ic_tab_catalog;
         if (id == R.id.btn_tab_genre) return R.drawable.ic_tab_genre;
@@ -2748,10 +2838,10 @@ public class MainActivity extends Activity {
         if (tab == null) return "";
         int id = tab.getId();
         if (id == R.id.btn_tab_beranda) return "Beranda";
-        if (id == R.id.btn_tab_musim) return "Musim Ini";
+        if (id == R.id.btn_tab_musim) return "Jelajah";
         if (id == R.id.btn_tab_airing) return "Masih Tayang";
         if (id == R.id.btn_tab_jadwal) return "Jadwal";
-        if (id == R.id.btn_tab_riwayat) return "Riwayat";
+        if (id == R.id.btn_tab_riwayat) return "Koleksi";
         if (id == R.id.btn_tab_favorit) return "Favorit";
         if (id == R.id.btn_tab_katalog) return "Katalog";
         if (id == R.id.btn_tab_genre) return "Genre";
@@ -2792,10 +2882,10 @@ public class MainActivity extends Activity {
         boolean isGenre = "genre".equals(currentView);
 
         setTabAppearance(btnTabBeranda, "beranda".equals(currentView));
-        setTabAppearance(btnTabMusim, isMusim);
+        setTabAppearance(btnTabMusim, isMusim || isAiring || isKatalog || isGenre);
         setTabAppearance(btnTabAiring, isAiring);
         setTabAppearance(btnTabJadwal, isJadwal);
-        setTabAppearance(btnTabRiwayat, isRiwayat);
+        setTabAppearance(btnTabRiwayat, isRiwayat || isFavorit);
         setTabAppearance(btnTabFavorit, isFavorit);
         setTabAppearance(btnTabKatalog, isKatalog);
         setTabAppearance(btnTabGenre, isGenre);
@@ -2803,7 +2893,7 @@ public class MainActivity extends Activity {
         if (btnTabJadwal != null && TvFocusHelper.isTv(this)) {
             boolean isVerticalSidebar = (layoutTabsContainer != null && layoutTabsContainer.getOrientation() == LinearLayout.VERTICAL);
             if (isVerticalSidebar) {
-                btnTabJadwal.setNextFocusDownId(R.id.btn_tab_riwayat);
+                btnTabJadwal.setNextFocusDownId(R.id.btn_tab_musim);
                 btnTabJadwal.setNextFocusRightId(isJadwal ? R.id.btn_day_senin : R.id.rv_anime_grid);
             } else {
                 btnTabJadwal.setNextFocusDownId(isJadwal ? R.id.btn_day_senin : R.id.rv_anime_grid);
@@ -2811,7 +2901,8 @@ public class MainActivity extends Activity {
         }
 
         if (layoutScheduleDays != null) {
-            layoutScheduleDays.setVisibility(isJadwal ? View.VISIBLE : View.GONE);
+            boolean hasSubTabs = updateSubTabChips();
+            layoutScheduleDays.setVisibility(isJadwal || hasSubTabs ? View.VISIBLE : View.GONE);
             if (isJadwal) {
                 updateScheduleDayButtons();
             }

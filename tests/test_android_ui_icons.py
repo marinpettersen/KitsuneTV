@@ -140,5 +140,5 @@ def test_quick_play_resume_button_ui_and_contract():
     assert "mb.setIconResource(R.drawable.ic_play)" in java_code
     assert "mb.setBackgroundTintList" in java_code
     assert "mb.setAllCaps(false)" in java_code
-    assert "0xFF38BDF8" in java_code  # Electric Cyber Cyan accent
+    assert "0xFFE8A25C" in java_code  # aksen amber KitsuneTV
 

@@ -117,9 +117,49 @@ var Tui = (function () {
     loadView();
   }
 
+  // Menu utama diringkas: Jelajah (musim) memuat Musim ini, Masih tayang, Semua (katalog)
+  // dan Genre; Koleksi (riwayat) memuat Riwayat dan Favorit. Pilihannya tampil sebagai chip.
+  var NAV_GROUP_OF = {lanjutan:"musim", katalog:"musim", favorit:"riwayat"};
+  var NAV_GROUPS = {
+    musim: [["musim","Musim ini"],["lanjutan","Masih tayang"],["katalog","Semua"],["genre","Genre"]],
+    riwayat: [["riwayat","Riwayat"],["favorit","Favorit"]]
+  };
+  function renderGroupTabs(v){
+    var bar = $("group-tabs-bar");
+    if(!bar) return;
+    var g = NAV_GROUPS[NAV_GROUP_OF[v] || v];
+    bar.classList.toggle("hidden", !g);
+    bar.innerHTML = "";
+    if(!g) return;
+    g.forEach(function(it){
+      var key = it[0];
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "ep-range-chip";
+      b.tabIndex = 0;
+      b.textContent = it[1];
+      var active = key === "genre" ? (v === "katalog" && !!S.genreFilter)
+        : key === "katalog" ? (v === "katalog" && !S.genreFilter)
+        : key === v;
+      b.classList.toggle("active", active);
+      b.addEventListener("click", function(){
+        if(key === "genre"){ openGenreModal(); return; }
+        if(key === "katalog" && S.view === "katalog"){
+          if(S.genreFilter){ clearGenreFilter(); renderGroupTabs("katalog"); }
+          else openCatalogFilterModal();
+          return;
+        }
+        setView(key);
+      });
+      bar.appendChild(b);
+    });
+  }
+
   function updateNavTabs(v){
+    renderGroupTabs(v);
+    var navKey = NAV_GROUP_OF[v] || v;
     document.querySelectorAll(".nav-tab-btn").forEach(function(btn){
-      btn.classList.toggle("active", btn.getAttribute("data-view") === v);
+      btn.classList.toggle("active", btn.getAttribute("data-view") === navKey);
     });
     document.querySelectorAll(".drawer-item[data-view]").forEach(function(item){
       item.classList.toggle("active", item.getAttribute("data-view") === v);

@@ -39,7 +39,9 @@ def test_homescreen_default_is_beranda():
     term = TERM_JS.read_text(encoding="utf-8")
 
     assert 'class="nav-tab-btn active" data-view="beranda"' in html
-    assert 'data-view="katalog" id="tab-nav-katalog"' in html
+    # Menu utama diringkas: Katalog jadi chip "Semua" di bawah Jelajah (data-view musim).
+    assert 'data-view="musim" id="tab-nav-musim"' in html
+    assert '["katalog","Semua"]' in term
 
     # S.view awal & boot() di term.js
     assert 'view:"beranda"' in term
