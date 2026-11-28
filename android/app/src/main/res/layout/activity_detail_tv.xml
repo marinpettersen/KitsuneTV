@@ -1,0 +1,369 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Detail anime khusus TV (10-foot UI): key art besar di latar, info di kiri tanpa kotak,
+     tab season, lalu baris episode horizontal. ID view sama dengan layout lain agar
+     DetailActivity tidak perlu bercabang. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_root">
+
+    <!-- Key art: banner AniList bila ada, poster sebagai cadangan -->
+    <ImageView
+        android:id="@+id/iv_detail_poster"
+        android:layout_width="match_parent"
+        android:layout_height="340dp"
+        android:layout_marginStart="300dp"
+        android:scaleType="centerCrop"
+        android:importantForAccessibility="no" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="340dp"
+        android:layout_marginStart="120dp"
+        android:background="@drawable/bg_hero_fade_left" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="340dp"
+        android:layout_marginStart="300dp"
+        android:background="@drawable/bg_hero_fade_edges" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="160dp"
+        android:layout_marginTop="181dp"
+        android:background="@drawable/bg_hero_fade_bottom" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingStart="28dp"
+        android:paddingEnd="28dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="16dp"
+        android:clipChildren="false"
+        android:clipToPadding="false">
+
+        <!-- Baris atas: kembali + indikator muat -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:clipChildren="false"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/btn_back"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="-6dp"
+                android:background="@drawable/bg_hero_round"
+                android:src="@android:drawable/ic_menu_revert"
+                android:padding="8dp"
+                android:scaleType="fitCenter"
+                android:focusable="true"
+                app:tint="@color/hero_button_fg"
+                android:contentDescription="Kembali" />
+
+            <!-- Judul kecil tidak dipakai di TV (judul besar ada di bawah) -->
+            <TextView
+                android:id="@+id/tv_detail_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:visibility="invisible" />
+
+            <ProgressBar
+                android:id="@+id/pb_detail_loading"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:visibility="gone"
+                android:indeterminateTint="@color/text_accent" />
+        </LinearLayout>
+
+        <!-- Info: bisa digulir bila sinopsis dibuka penuh -->
+        <!-- Padding + clipToPadding=false: tombol yang membesar saat fokus tidak terpotong -->
+        <ScrollView
+            android:layout_width="524dp"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginStart="-12dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:scrollbars="none"
+            android:overScrollMode="never">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:orientation="vertical"
+                android:paddingTop="4dp">
+
+                <LinearLayout
+                    android:id="@+id/layout_detail_badges"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tv_detail_type_badge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:textColor="@color/text_accent"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/tv_detail_score"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:drawablePadding="3dp"
+                        android:fontFamily="sans-serif-medium"
+                        android:gravity="center_vertical"
+                        android:textColor="#D9B25C"
+                        android:textSize="12sp"
+                        android:visibility="gone"
+                        app:drawableStartCompat="@drawable/ic_star_filled"
+                        app:drawableTint="#D9B25C" />
+
+                    <TextView
+                        android:id="@+id/tv_detail_status"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:background="@drawable/bg_detail_status_ongoing"
+                        android:fontFamily="sans-serif-medium"
+                        android:paddingHorizontal="6dp"
+                        android:paddingVertical="1dp"
+                        android:textColor="#E8A25C"
+                        android:textSize="11sp"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tv_detail_title_full"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-medium"
+                    android:lineSpacingMultiplier="0.95"
+                    android:maxLines="2"
+                    android:textColor="#FFF2F0EC"
+                    android:textSize="28sp" />
+
+                <TextView
+                    android:id="@+id/tv_detail_info_line"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="#FFC9C5BD"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/tv_detail_slug"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Memuat episode..."
+                    android:textColor="#FF9C9890"
+                    android:textSize="13sp" />
+
+                <HorizontalScrollView
+                    android:id="@+id/hsv_detail_genres"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:overScrollMode="never"
+                    android:scrollbars="none"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:id="@+id/ll_detail_genres"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal" />
+                </HorizontalScrollView>
+
+                <LinearLayout
+                    android:id="@+id/layout_detail_synopsis"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/tv_detail_synopsis"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:lineSpacingMultiplier="1.1"
+                        android:maxLines="2"
+                        android:textColor="#FFB4B0A8"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/btn_toggle_synopsis"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="-8dp"
+                        android:layout_marginTop="2dp"
+                        android:background="@drawable/bg_btn_toggle_synopsis"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="sans-serif-medium"
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="3dp"
+                        android:text="Selengkapnya ▼"
+                        android:textColor="@color/text_accent"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:layout_marginBottom="6dp"
+                    android:clipChildren="false"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_quick_play"
+                        android:layout_width="wrap_content"
+                        android:layout_height="44dp"
+                        android:minWidth="168dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:paddingHorizontal="20dp"
+                        android:text="Putar · Ep 1"
+                        android:textAllCaps="false"
+                        android:letterSpacing="0"
+                        android:textSize="14sp"
+                        android:fontFamily="sans-serif-medium"
+                        android:singleLine="true"
+                        android:focusable="true"
+                        app:cornerRadius="22dp"
+                        app:icon="@drawable/ic_play"
+                        app:iconGravity="textStart"
+                        app:iconPadding="8dp"
+                        app:iconSize="16dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_detail_bookmark"
+                        android:layout_width="wrap_content"
+                        android:layout_height="44dp"
+                        android:layout_marginStart="12dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:paddingHorizontal="18dp"
+                        android:text="Favorit"
+                        android:textAllCaps="false"
+                        android:letterSpacing="0"
+                        android:textSize="14sp"
+                        android:fontFamily="sans-serif-medium"
+                        android:focusable="true"
+                        app:cornerRadius="22dp"
+                        app:icon="@drawable/ic_star_outline"
+                        app:iconGravity="textStart"
+                        app:iconPadding="6dp"
+                        app:iconSize="16dp"
+                        app:strokeColor="#33FFFFFF"
+                        app:strokeWidth="1dp" />
+                </LinearLayout>
+            </LinearLayout>
+        </ScrollView>
+
+        <!-- Tab season / relasi -->
+        <LinearLayout
+            android:id="@+id/layout_detail_seasons"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingTop="6dp"
+            android:visibility="gone">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rv_detail_seasons"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipChildren="true"
+                android:clipToPadding="false"
+                android:paddingVertical="4dp"
+                android:orientation="horizontal" />
+        </LinearLayout>
+
+        <!-- Judul bagian episode + urutan + pilihan rentang (untuk >100 episode) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="12dp"
+                android:fontFamily="sans-serif-medium"
+                android:text="Episode"
+                android:textColor="#FFF2F0EC"
+                android:textSize="16sp" />
+
+            <Button
+                android:id="@+id/btn_sort_order"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:layout_marginEnd="10dp"
+                android:backgroundTint="#1E1E22"
+                android:fontFamily="sans-serif-medium"
+                android:focusable="true"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingHorizontal="12dp"
+                android:text="Urut 1 – N"
+                android:textAllCaps="false"
+                android:letterSpacing="0"
+                android:textColor="#FFC9C5BD"
+                android:textSize="12sp"
+                app:cornerRadius="16dp"
+                app:strokeColor="#2A2A2F"
+                app:strokeWidth="1dp" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rv_episode_ranges"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:clipChildren="true"
+                android:clipToPadding="false"
+                android:orientation="horizontal"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- Baris episode horizontal (ubin landscape) -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rv_episodes"
+            android:layout_width="match_parent"
+            android:layout_height="96dp"
+            android:layout_marginStart="-6dp"
+            android:layout_marginEnd="-28dp"
+            android:clipChildren="true"
+            android:clipToPadding="false"
+            android:orientation="horizontal"
+            android:paddingStart="2dp"
+            android:paddingEnd="28dp"
+            android:scrollbars="none" />
+    </LinearLayout>
+</FrameLayout>

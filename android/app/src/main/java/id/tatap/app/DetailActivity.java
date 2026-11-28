@@ -102,10 +102,12 @@ public class DetailActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_detail);
+        newTvLayout = TvFocusHelper.useNewTvLayout(this);
+        setContentView(newTvLayout ? R.layout.activity_detail_tv : R.layout.activity_detail);
 
         slug = getIntent().getStringExtra("slug");
         autoplayPending = getIntent().getBooleanExtra("autoplay", false);
+        resumeEp = getIntent().getIntExtra("resume_ep", 0);
         String passedMode = getIntent().getStringExtra("mode");
         mode = (passedMode != null && !passedMode.isEmpty() && "dub".equalsIgnoreCase(passedMode)) ? "dub" : "sub";
         title = getIntent().getStringExtra("title");
@@ -158,7 +160,17 @@ public class DetailActivity extends Activity {
         tvTypeBadge.setText(badgeText);
         tvSlug.setText("Memuat episode...");
 
-        if (poster != null && !poster.isEmpty()) {
+        if (newTvLayout) {
+            // TV: key art besar di latar. Banner landscape bila ada, poster sebagai cadangan.
+            String banner = getIntent().getStringExtra("banner");
+            String posterHd = getIntent().getStringExtra("poster_hd");
+            boolean hasBanner = banner != null && !banner.isEmpty();
+            String art = hasBanner ? banner : (posterHd != null && !posterHd.isEmpty() ? posterHd : poster);
+            if (art != null && !art.isEmpty()) {
+                ivPoster.setAlpha(hasBanner ? 0.9f : 0.5f);
+                ImageLoader.load(art, ivPoster, 640, 360);
+            }
+        } else if (poster != null && !poster.isEmpty()) {
             ImageLoader.load(poster, ivPoster);
         }
 
@@ -166,11 +178,20 @@ public class DetailActivity extends Activity {
             HapticHelper.performTick(v);
             finish();
         });
-        TvFocusHelper.attachFocusScale(btnBack, 1.1f, 6f);
-        TvFocusHelper.attachFocusScale(btnQuickPlay, 1.05f, 6f);
         btnBookmark = findViewById(R.id.btn_detail_bookmark);
+        if (newTvLayout) {
+            // Gaya tombol hero beranda: putih saat difokus, transparan saat tidak.
+            attachTvPillFocus(btnBack);
+            attachTvPillFocus(btnQuickPlay);
+            // Tombol paling kiri membesar ke kanan, agar tidak terpotong tepi kolom.
+            btnQuickPlay.setPivotX(0f);
+            attachTvPillFocus(btnBookmark);
+        } else {
+            TvFocusHelper.attachFocusScale(btnBack, 1.1f, 6f);
+            TvFocusHelper.attachFocusScale(btnQuickPlay, 1.05f, 6f);
+            if (btnBookmark != null) TvFocusHelper.attachFocusScale(btnBookmark, 1.05f, 6f);
+        }
         if (btnBookmark != null) {
-            TvFocusHelper.attachFocusScale(btnBookmark, 1.05f, 6f);
             btnBookmark.setOnClickListener(v -> {
                 HapticHelper.performHeavyClick(v);
                 toggleBookmark();
@@ -179,8 +200,13 @@ public class DetailActivity extends Activity {
         }
         TvFocusHelper.attachFocusScale(btnSortOrder, 1.05f, 6f);
 
-        int epSpan = getResources().getInteger(R.integer.episode_grid_columns);
-        rvEpisodes.setLayoutManager(new GridLayoutManager(this, epSpan));
+        if (newTvLayout) {
+            // TV: satu baris episode horizontal di bawah layar.
+            rvEpisodes.setLayoutManager(new androidx.recyclerview.widget.LinearLayoutManager(this, androidx.recyclerview.widget.LinearLayoutManager.HORIZONTAL, false));
+        } else {
+            int epSpan = getResources().getInteger(R.integer.episode_grid_columns);
+            rvEpisodes.setLayoutManager(new GridLayoutManager(this, epSpan));
+        }
         adapter = new EpisodeAdapter();
         rvEpisodes.setAdapter(adapter);
         if (TvFocusHelper.isTv(this)) {
@@ -208,7 +234,7 @@ public class DetailActivity extends Activity {
 
         btnQuickPlay.setOnClickListener(v -> {
             HapticHelper.performClick(v);
-            int targetEp = prefs.getInt("last_ep_" + slug, -1);
+            int targetEp = lastPlayedEp();
             if (targetEp <= 0) {
                 if (!originalEpisodes.isEmpty()) {
                     targetEp = originalEpisodes.get(0);
@@ -300,8 +326,37 @@ public class DetailActivity extends Activity {
         return super.dispatchKeyEvent(event);
     }
 
+    private void attachTvPillFocus(View v) {
+        if (v == null) return;
+        v.setFocusable(true);
+        v.setFocusableInTouchMode(false);
+        v.setOnFocusChangeListener((view, hasFocus) -> {
+            float s = hasFocus ? 1.06f : 1f;
+            view.animate().cancel();
+            view.animate().scaleX(s).scaleY(s).setDuration(80).withLayer().start();
+            if (view instanceof com.google.android.material.button.MaterialButton) {
+                applyTvPillColors((com.google.android.material.button.MaterialButton) view, hasFocus);
+            }
+        });
+    }
+
+    private static void applyTvPillColors(com.google.android.material.button.MaterialButton b, boolean focused) {
+        int fg = focused ? 0xFF101012 : 0xFFF2F0EC;
+        b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(focused ? 0xFFF2F0EC : 0x33FFFFFF));
+        b.setStrokeWidth(0);
+        b.setTextColor(fg);
+        b.setIconTint(android.content.res.ColorStateList.valueOf(fg));
+    }
+
     private void updateQuickPlayButton() {
-        int lastEp = prefs.getInt("last_ep_" + slug, -1);
+        int lastEp = lastPlayedEp();
+        if (newTvLayout && btnQuickPlay instanceof com.google.android.material.button.MaterialButton) {
+            com.google.android.material.button.MaterialButton mb = (com.google.android.material.button.MaterialButton) btnQuickPlay;
+            mb.setIconResource(R.drawable.ic_play);
+            mb.setText(lastEp > 0 ? "Lanjutkan · Ep " + lastEp : "Putar · Ep 1");
+            applyTvPillColors(mb, mb.hasFocus());
+            return;
+        }
         if (btnQuickPlay instanceof com.google.android.material.button.MaterialButton) {
             com.google.android.material.button.MaterialButton mb = (com.google.android.material.button.MaterialButton) btnQuickPlay;
             mb.setAllCaps(false);
@@ -331,6 +386,15 @@ public class DetailActivity extends Activity {
     }
 
     private boolean autoplayPending = false;
+    /** Episode terakhir dari riwayat (mis. tersinkron dari perangkat lain); dipakai bila progres lokal kosong. */
+    private int resumeEp = 0;
+
+    private int lastPlayedEp() {
+        int ep = prefs.getInt("last_ep_" + slug, -1);
+        return ep > 0 ? ep : (resumeEp > 0 ? resumeEp : -1);
+    }
+    /** Tampilan TV baru (key art + baris episode); false = layout klasik. */
+    private boolean newTvLayout = false;
 
     private void playEpisode(int ep) {
         prefs.edit()
@@ -669,7 +733,7 @@ public class DetailActivity extends Activity {
         layoutSynopsis.setVisibility(View.VISIBLE);
         tvSynopsis.setText(synopsisText.trim());
         isSynopsisExpanded = false;
-        final int defaultLines = TvFocusHelper.isTv(this) ? 3 : 2;
+        final int defaultLines = TvFocusHelper.isTv(this) && !newTvLayout ? 3 : 2;
         tvSynopsis.setMaxLines(defaultLines);
         btnToggleSynopsis.setText("Selengkapnya ▼");
 
@@ -706,7 +770,7 @@ public class DetailActivity extends Activity {
             }
             ranges.add(new EpisodeRange(1, total, "Semua (" + total + ")", true));
 
-            int lastPlayedEp = prefs.getInt("last_ep_" + slug, -1);
+            int lastPlayedEp = lastPlayedEp();
             activeRange = ranges.get(0);
             if (lastPlayedEp > 0) {
                 for (int i = 0; i < ranges.size() - 1; i++) {
@@ -748,11 +812,12 @@ public class DetailActivity extends Activity {
         private final List<Integer> episodes = new ArrayList<>();
         private int cachedLastPlayedEp = -1;
         private final Set<Integer> cachedWatchedSet = new HashSet<>();
+        private final boolean tvLayout = newTvLayout;
 
         public void setEpisodes(List<Integer> list) {
             episodes.clear();
             cachedWatchedSet.clear();
-            cachedLastPlayedEp = prefs.getInt("last_ep_" + slug, -1);
+            cachedLastPlayedEp = lastPlayedEp();
             if (list != null) {
                 episodes.addAll(list);
                 for (int ep : list) {
@@ -767,7 +832,7 @@ public class DetailActivity extends Activity {
         @NonNull
         @Override
         public EpisodeViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_episode, parent, false);
+            View view = LayoutInflater.from(parent.getContext()).inflate(tvLayout ? R.layout.item_episode_tv : R.layout.item_episode, parent, false);
             return new EpisodeViewHolder(view);
         }
 
@@ -778,7 +843,7 @@ public class DetailActivity extends Activity {
 
             if (ep == cachedLastPlayedEp) {
                 // Last played episode: Apple System Blue (Nomor Saja) / Flat Electric Cyan
-                holder.card.setCardBackgroundColor(0xFF142436);
+                holder.card.setCardBackgroundColor(0xFF2A2116);
                 holder.card.setStrokeColor(0xFFE8A25C);
                 holder.tvTitle.setTextColor(0xFFE8A25C);
                 holder.tvTitle.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -797,6 +862,19 @@ public class DetailActivity extends Activity {
                 holder.tvTitle.setTextColor(0xFFFFFFFF);
                 holder.tvTitle.setTypeface(null, android.graphics.Typeface.NORMAL);
                 holder.tvBadge.setVisibility(View.GONE);
+            }
+
+            if (tvLayout) {
+                // Ubin TV punya ruang untuk status tonton.
+                if (ep == cachedLastPlayedEp) {
+                    holder.tvBadge.setText("Terakhir ditonton");
+                    holder.tvBadge.setTextColor(0xFFE8A25C);
+                    holder.tvBadge.setVisibility(View.VISIBLE);
+                } else if (cachedWatchedSet.contains(ep)) {
+                    holder.tvBadge.setText("Sudah ditonton");
+                    holder.tvBadge.setTextColor(0xFF71798E);
+                    holder.tvBadge.setVisibility(View.VISIBLE);
+                }
             }
 
             holder.itemView.setOnClickListener(v -> {
@@ -820,7 +898,8 @@ public class DetailActivity extends Activity {
                 card = itemView.findViewById(R.id.card_episode);
                 tvTitle = itemView.findViewById(R.id.tv_ep_title);
                 tvBadge = itemView.findViewById(R.id.tv_ep_status_badge);
-                TvFocusHelper.attachFocusScale(itemView, 1.08f, 6f);
+                if (tvLayout) TvFocusHelper.attachCardFocus(card);
+                else TvFocusHelper.attachFocusScale(itemView, 1.08f, 6f);
             }
         }
     }
@@ -1031,6 +1110,13 @@ public class DetailActivity extends Activity {
     private void updateBookmarkUI(boolean bookmarked) {
         this.isBookmarked = bookmarked;
         if (btnBookmark == null) return;
+        if (newTvLayout && btnBookmark instanceof com.google.android.material.button.MaterialButton) {
+            com.google.android.material.button.MaterialButton mb = (com.google.android.material.button.MaterialButton) btnBookmark;
+            mb.setText(bookmarked ? "Tersimpan" : "Favorit");
+            mb.setIconResource(bookmarked ? R.drawable.ic_star_filled : R.drawable.ic_star_outline);
+            applyTvPillColors(mb, mb.hasFocus());
+            return;
+        }
         if (bookmarked) {
             btnBookmark.setText("Tersimpan");
             btnBookmark.setTextColor(0xFFD9B25C);

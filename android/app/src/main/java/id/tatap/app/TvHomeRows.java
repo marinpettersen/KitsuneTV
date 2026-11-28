@@ -86,6 +86,7 @@ final class TvHomeRows {
     private JSONObject heroItem;
     private String heroImageUrl = "";
     private boolean heroFavOn = false;
+    private int heroResumeEp = 0;
     private final Runnable heroFromFocus = this::showHeroFromFocus;
 
     TvHomeRows(Activity activity, RecyclerView rv, Host host) {
@@ -156,8 +157,28 @@ final class TvHomeRows {
 
     // ------------------------------------------------------------------ hero
 
+    private boolean heroEnabled = true;
+    private int rowsTopMargin = -1;
+
     private boolean hasHero() {
-        return heroTitle != null && heroPlay != null;
+        return heroEnabled && heroTitle != null && heroPlay != null;
+    }
+
+    /** Tampilan Klasik: sembunyikan hero, baris kembali mulai dari atas. */
+    void setHeroEnabled(boolean on) {
+        if (home == rv) return;
+        heroEnabled = on;
+        ViewGroup g = (ViewGroup) home;
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View c = g.getChildAt(i);
+            if (c != rv) c.setVisibility(on ? View.VISIBLE : View.GONE);
+        }
+        ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) rv.getLayoutParams();
+        if (rowsTopMargin < 0) rowsTopMargin = lp.topMargin;
+        lp.topMargin = on ? rowsTopMargin : 0;
+        rv.setLayoutParams(lp);
+        heroItem = null;
+        if (on) showHeroFromFocus();
     }
 
     private boolean isHeroButton(View v) {
@@ -186,6 +207,7 @@ final class TvHomeRows {
         // "episode" di baris riwayat = progres; di baris lain = episode terbaru yang tayang.
         int ep = row.title.startsWith("Lanjutkan") ? item.optInt("episode", 0) : 0;
         heroPlay.setText(ep > 0 ? "Lanjutkan · Ep " + ep : "Tonton");
+        heroResumeEp = ep;
 
         // Banner landscape AniList bila ada; poster resolusi tinggi sebagai cadangan.
         String banner = item.optString("banner", "");
@@ -270,6 +292,8 @@ final class TvHomeRows {
             if (heroItem == null) return;
             Intent i = AnimeAdapter.detailIntent(activity, heroItem);
             i.putExtra("autoplay", true);
+            // Riwayat bisa datang dari perangkat lain lewat sinkron: kirim episodenya.
+            if (heroResumeEp > 0) i.putExtra("resume_ep", heroResumeEp);
             activity.startActivity(i);
         });
         if (heroInfo != null) heroInfo.setOnClickListener(v -> {

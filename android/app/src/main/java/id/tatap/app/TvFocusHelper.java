@@ -46,6 +46,12 @@ public class TvFocusHelper {
         return !pm.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN);
     }
 
+    /** Tampilan TV baru (hero beranda + detail dengan key art). Bisa diganti ke Klasik di Menu. */
+    public static boolean useNewTvLayout(Context context) {
+        return isTv(context) && context.getSharedPreferences("tatap_player_prefs", Context.MODE_PRIVATE)
+                .getBoolean("pref_tv_layout_new", true);
+    }
+
     public static void attachFocusScale(final View view, final float targetScale, final float elevationDp) {
         if (view == null) return;
         view.setFocusable(true);

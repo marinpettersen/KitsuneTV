@@ -65,6 +65,8 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         intent.putExtra("mode", rawMode);
         intent.putExtra("title", item.optString("title", "Tanpa Judul"));
         intent.putExtra("poster", item.optString("poster", ""));
+        intent.putExtra("banner", item.optString("banner", ""));
+        intent.putExtra("poster_hd", item.optString("poster_hd", ""));
         intent.putExtra("type", item.optString("type", ""));
         intent.putExtra("eps", item.optString("eps", ""));
         intent.putExtra("sub", item.optString("sub", ""));

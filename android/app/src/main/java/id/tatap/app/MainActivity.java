@@ -349,6 +349,7 @@ public class MainActivity extends Activity {
                 @Override public boolean isAdultAnime(JSONObject anime) { return MainActivity.this.isAdultAnime(anime); }
                 @Override public View sidebarTarget() { return getActiveTabButton(); }
             });
+            tvHome.setHeroEnabled(TvFocusHelper.useNewTvLayout(this));
         }
 
         setupTabsAndListeners();
@@ -2266,6 +2267,30 @@ public class MainActivity extends Activity {
             });
         }
 
+        View itemTvLayout = dialog.findViewById(R.id.cmd_item_tvlayout);
+        if (itemTvLayout != null && !TvFocusHelper.isTv(this)) {
+            itemTvLayout.setVisibility(View.GONE);
+        } else if (itemTvLayout != null) {
+            // Tampilan TV: Baru (hero + detail key art) atau Klasik (tampilan sebelumnya).
+            TextView tvBadge = dialog.findViewById(R.id.tv_tvlayout_badge);
+            SharedPreferences sp = getSharedPreferences("tatap_player_prefs", MODE_PRIVATE);
+            Runnable updateUI = () -> {
+                boolean on = sp.getBoolean("pref_tv_layout_new", true);
+                if (tvBadge != null) {
+                    tvBadge.setText(on ? "Baru" : "Klasik");
+                    tvBadge.setTextColor(on ? 0xFFE8A25C : 0xFF8E8B86);
+                }
+            };
+            updateUI.run();
+            itemTvLayout.setOnClickListener(v -> {
+                boolean next = !sp.getBoolean("pref_tv_layout_new", true);
+                sp.edit().putBoolean("pref_tv_layout_new", next).apply();
+                updateUI.run();
+                if (tvHome != null) tvHome.setHeroEnabled(next);
+                Toast.makeText(this, "Tampilan TV: " + (next ? "Baru" : "Klasik"), Toast.LENGTH_SHORT).show();
+            });
+        }
+
         View itemSync = dialog.findViewById(R.id.cmd_item_sync);
         if (itemSync != null) {
             itemSync.setOnClickListener(v -> {
@@ -2294,7 +2319,7 @@ public class MainActivity extends Activity {
             R.id.btn_close_help_dialog,
             R.id.cmd_item_season, R.id.cmd_item_source, R.id.cmd_item_clear,
             R.id.cmd_item_ai, R.id.cmd_item_logs,
-            R.id.cmd_item_safemode, R.id.cmd_item_haptic, R.id.cmd_item_sync, R.id.cmd_item_update, R.id.cmd_item_ping
+            R.id.cmd_item_safemode, R.id.cmd_item_haptic, R.id.cmd_item_tvlayout, R.id.cmd_item_sync, R.id.cmd_item_update, R.id.cmd_item_ping
         };
         for (int id : cmdItemIds) {
             View item = dialog.findViewById(id);
