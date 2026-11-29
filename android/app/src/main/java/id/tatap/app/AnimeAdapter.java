@@ -209,7 +209,12 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         String playedAt = item.optString("played_at", "");
 
         // Format Subtitle / Status / History Badge (Flat Full Anime Style)
-        if (episode > 0) {
+        if (episode > 0 && item.optBoolean("new_episode", false)) {
+            // Episode terakhir sudah selesai dan episode berikutnya sudah tayang.
+            holder.tvBadgeEp.setText("Ep " + (episode + 1) + " baru");
+            holder.tvBadgeEp.setBackgroundResource(R.drawable.bg_badge_sub);
+            holder.tvBadgeEp.setTextColor(0xFF8FD6A4);
+        } else if (episode > 0) {
             holder.tvBadgeEp.setText("Ep " + episode);
             holder.tvBadgeEp.setBackgroundResource(R.drawable.bg_badge_sub);
             holder.tvBadgeEp.setTextColor(0xFFE8A25C);

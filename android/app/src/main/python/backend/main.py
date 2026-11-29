@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse, FileResponse, Response, StreamingRes
 from fastapi.staticfiles import StaticFiles
 from contextlib import asynccontextmanager
 from config import APP_PORT, APP_HOST, HI_BASE, HI_UA
-from database import init_db, get_search_cache, set_search_cache, get_episode_cache, get_episode_cache_modes, set_episode_cache, update_episode_cache_skip_times, delete_episode_cache, clear_episode_cache_for_slug, get_cached_episode, cache_episode, add_history, get_history, remove_history, clear_history, save_progress, get_progress, clear_progress, get_watched_episodes, set_episodes_watched, add_bookmark, remove_bookmark, get_bookmarks, is_bookmarked, clear_bookmarks, get_setting, get_settings_bulk, set_setting, get_browse_cache, set_browse_cache, get_slug_map, set_slug_map, get_mal_map, set_mal_map, get_subtitle_cache, set_subtitle_cache, delete_subtitle_cache, clear_os_merge_subtitle_cache, get_today_char_count, add_today_char_count
+from database import init_db, get_search_cache, set_search_cache, get_episode_cache, get_episode_cache_modes, set_episode_cache, update_episode_cache_skip_times, delete_episode_cache, clear_episode_cache_for_slug, get_cached_episode, cache_episode, add_history, get_history, remove_history, clear_history, save_progress, get_progress, clear_progress, get_watched_episodes, set_episodes_watched, get_progress_map, _is_watched_row, add_bookmark, remove_bookmark, get_bookmarks, is_bookmarked, clear_bookmarks, get_setting, get_settings_bulk, set_setting, get_browse_cache, set_browse_cache, get_slug_map, set_slug_map, get_mal_map, set_mal_map, get_subtitle_cache, set_subtitle_cache, delete_subtitle_cache, clear_os_merge_subtitle_cache, get_today_char_count, add_today_char_count
 from api import hianime as hi
 from api import anilist as al
 from api import otakudesu as otaku
@@ -3902,9 +3902,56 @@ async def shutdown():
     threading.Thread(target=_do_exit, daemon=True).start()
     return ok({"message": "Server shutting down..."})
 
+_history_refresh_at = 0.0
+
+
+def _max_episode(payload) -> int:
+    try:
+        return max(int(e.get("ep") or 0) for e in (payload or {}).get("episodes") or [])
+    except (ValueError, TypeError, AttributeError):
+        return 0
+
+
+async def _refresh_history_episodes(slugs):
+    """Segarkan daftar episode judul di riwayat (paling banyak tiap 30 menit) agar badge
+    "Episode baru" muncul tanpa harus membuka detail. Satu per satu supaya tidak membebani sumber."""
+    for slug in slugs:
+        try:
+            if await get_browse_cache(f"episodes_v1|{slug}", ttl=6 * 3600) is None:
+                await episodes(slug)
+        except Exception:
+            pass
+
+
+async def _enrich_history(rows):
+    """Tambahkan latest_ep (dari cache daftar episode), ep_done, dan new_episode."""
+    prog = await get_progress_map([r.get("slug") for r in rows])
+    for r in rows:
+        slug = r.get("slug") or ""
+        ep = int(r.get("episode") or 0)
+        cached = await get_browse_cache(f"episodes_v1|{slug}", ttl=14 * 24 * 3600) if slug else None
+        latest = _max_episode(cached)
+        p, d = prog.get((slug, ep), (0, 0))
+        done = _is_watched_row(p, d)
+        r["latest_ep"] = latest
+        r["ep_done"] = done
+        r["new_episode"] = bool(done and latest > ep)
+    return rows
+
+
 @app.get("/api/history")
 async def history():
-    return ok(await get_history())
+    global _history_refresh_at
+    rows = await get_history()
+    try:
+        rows = await _enrich_history(rows)
+    except Exception:
+        pass
+    now = time.time()
+    if rows and now - _history_refresh_at > 1800:
+        _history_refresh_at = now
+        asyncio.create_task(_refresh_history_episodes([r["slug"] for r in rows[:8] if r.get("slug")]))
+    return ok(rows)
 
 @app.post("/api/history")
 async def save_hist(body: dict = None):

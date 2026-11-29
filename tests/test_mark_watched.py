@@ -41,3 +41,33 @@ async def test_mark_and_unmark_keeps_known_duration():
     finally:
         await clear_progress(SLUG)
         await close_db_pool()
+
+
+@pytest.mark.asyncio
+async def test_history_flags_new_episode(monkeypatch):
+    import backend.main as m
+
+    await init_db()
+    await clear_progress(SLUG)
+    try:
+        await save_progress(SLUG, 3, 1440, 1440)
+        await save_progress(SLUG + "-b", 3, 200, 1440)
+
+        async def fake_cache(key, ttl=0):
+            return {"episodes": [{"ep": i} for i in range(1, 6)]}
+
+        monkeypatch.setattr(m, "get_browse_cache", fake_cache)
+        rows = await m._enrich_history([
+            {"slug": SLUG, "episode": 3},          # selesai, ada Ep 4-5
+            {"slug": SLUG + "-b", "episode": 3},   # belum selesai
+            {"slug": SLUG + "-c", "episode": 5},   # sudah episode terakhir
+        ])
+        assert [r["new_episode"] for r in rows] == [True, False, False]
+        assert rows[0]["latest_ep"] == 5 and rows[0]["ep_done"] is True
+    finally:
+        await clear_progress(SLUG)
+        await clear_progress(SLUG + "-b")
+        await close_db_pool()
+        db_mod = sys.modules.get("database")  # main.py mengimpor modul ini dengan nama pendek
+        if db_mod is not None:
+            await db_mod.close_db_pool()

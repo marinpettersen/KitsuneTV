@@ -87,6 +87,8 @@ final class TvHomeRows {
     private String heroImageUrl = "";
     private boolean heroFavOn = false;
     private int heroResumeEp = 0;
+    /** Episode baru (terakhir + 1) bila episode terakhir sudah selesai; 0 bila tidak ada. */
+    private int heroNewEp = 0;
     private final Runnable heroFromFocus = this::showHeroFromFocus;
 
     TvHomeRows(Activity activity, RecyclerView rv, Host host) {
@@ -111,6 +113,10 @@ final class TvHomeRows {
             AnimeAdapter a = new AnimeAdapter(activity);
             a.setCompactCard(cardW, posterH);
             rows[i] = new Row(ROWS[i][0], ROWS[i][1], "1".equals(ROWS[i][2]), a);
+            if (ROWS[i][0].startsWith("Lanjutkan")) {
+                a.setOnItemOptions(this::showContinueOptions);
+                a.setOptionsEnabled(true);
+            }
         }
         cardPool.setMaxRecycledViews(AnimeAdapter.VIEW_TYPE_ANIME, 24);
 
@@ -206,7 +212,9 @@ final class TvHomeRows {
 
         // "episode" di baris riwayat = progres; di baris lain = episode terbaru yang tayang.
         int ep = row.title.startsWith("Lanjutkan") ? item.optInt("episode", 0) : 0;
-        heroPlay.setText(ep > 0 ? "Lanjutkan · Ep " + ep : "Tonton");
+        heroNewEp = ep > 0 && item.optBoolean("new_episode", false) ? ep + 1 : 0;
+        heroPlay.setText(heroNewEp > 0 ? "Tonton · Ep " + heroNewEp + " (baru)"
+                : ep > 0 ? "Lanjutkan · Ep " + ep : "Tonton");
         heroResumeEp = ep;
 
         // Banner landscape AniList bila ada; poster resolusi tinggi sebagai cadangan.
@@ -283,6 +291,81 @@ final class TvHomeRows {
         });
     }
 
+    /** Tahan OK pada kartu Lanjutkan menonton: Detail / Mulai dari awal / Hapus dari riwayat. */
+    private void showContinueOptions(JSONObject item) {
+        final int ep = item.optInt("episode", 0);
+        final int next = ep > 0 && item.optBoolean("new_episode", false) ? ep + 1 : 0;
+        final List<String> labels = new ArrayList<>();
+        if (next > 0) labels.add("Tonton Ep " + next + " (baru)");
+        labels.add("Buka detail");
+        if (ep > 0) labels.add("Putar Ep " + ep + " dari awal");
+        labels.add("Hapus dari Lanjutkan menonton");
+        new android.app.AlertDialog.Builder(activity)
+                .setTitle(item.optString("title", ""))
+                .setItems(labels.toArray(new String[0]), (d, which) -> {
+                    String pick = labels.get(which);
+                    if (pick.startsWith("Tonton")) {
+                        Intent i = AnimeAdapter.detailIntent(activity, item);
+                        i.putExtra("autoplay", true);
+                        i.putExtra("play_ep", next);
+                        activity.startActivity(i);
+                    } else if (pick.startsWith("Buka")) {
+                        activity.startActivity(AnimeAdapter.detailIntent(activity, item));
+                    } else if (pick.startsWith("Putar")) {
+                        restartEpisode(item, ep);
+                    } else {
+                        removeFromContinue(item);
+                    }
+                })
+                .setNegativeButton("Batal", null)
+                .show();
+    }
+
+    /** Buang posisi tersimpan episode ini (lokal + backend), lalu putar dari menit 0. */
+    private void restartEpisode(JSONObject item, int ep) {
+        final String slug = slugOf(item);
+        activity.getSharedPreferences("tatap_player_prefs", Activity.MODE_PRIVATE).edit()
+                .remove("prog_" + slug + "_" + ep).remove("dur_" + slug + "_" + ep).apply();
+        io.execute(() -> {
+            HttpURLConnection c = null;
+            try {
+                c = (HttpURLConnection) new URL("http://127.0.0.1:8767/api/progress?slug="
+                        + java.net.URLEncoder.encode(slug, "UTF-8") + "&ep=" + ep).openConnection();
+                c.setRequestMethod("DELETE");
+                c.setConnectTimeout(3000);
+                c.getResponseCode();
+            } catch (Exception ignored) {
+            } finally {
+                if (c != null) c.disconnect();
+            }
+            activity.runOnUiThread(() -> {
+                Intent i = AnimeAdapter.detailIntent(activity, item);
+                i.putExtra("autoplay", true);
+                i.putExtra("play_ep", ep);
+                activity.startActivity(i);
+            });
+        });
+    }
+
+    private void removeFromContinue(JSONObject item) {
+        final String slug = slugOf(item);
+        Toast.makeText(activity, "Dihapus dari Lanjutkan menonton", Toast.LENGTH_SHORT).show();
+        io.execute(() -> {
+            HttpURLConnection c = null;
+            try {
+                c = (HttpURLConnection) new URL("http://127.0.0.1:8767/api/history/"
+                        + java.net.URLEncoder.encode(slug, "UTF-8").replace("+", "%20")).openConnection();
+                c.setRequestMethod("DELETE");
+                c.setConnectTimeout(3000);
+                c.getResponseCode();
+            } catch (Exception ignored) {
+            } finally {
+                if (c != null) c.disconnect();
+            }
+            activity.runOnUiThread(() -> load(true));
+        });
+    }
+
     private void setupHeroButtons() {
         if (!hasHero()) return;
         TvFocusHelper.attachFocusScale(heroPlay, 1.06f, 0f);
@@ -294,6 +377,7 @@ final class TvHomeRows {
             i.putExtra("autoplay", true);
             // Riwayat bisa datang dari perangkat lain lewat sinkron: kirim episodenya.
             if (heroResumeEp > 0) i.putExtra("resume_ep", heroResumeEp);
+            if (heroNewEp > 0) i.putExtra("play_ep", heroNewEp);
             activity.startActivity(i);
         });
         if (heroInfo != null) heroInfo.setOnClickListener(v -> {

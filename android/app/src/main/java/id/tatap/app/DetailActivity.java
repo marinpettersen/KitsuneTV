@@ -606,7 +606,12 @@ public class DetailActivity extends Activity {
                         if (autoplayPending && !list.isEmpty() && btnQuickPlay != null) {
                             // Dari tombol "Lanjutkan" di hero beranda TV: langsung putar.
                             autoplayPending = false;
-                            btnQuickPlay.post(() -> btnQuickPlay.performClick());
+                            int playEp = getIntent().getIntExtra("play_ep", 0);
+                            if (playEp > 0 && list.contains(playEp)) {
+                                btnQuickPlay.post(() -> playEpisode(playEp));
+                            } else {
+                                btnQuickPlay.post(() -> btnQuickPlay.performClick());
+                            }
                         }
                         if ((synopsis == null || synopsis.trim().isEmpty() || apiSynopsis.length() > synopsis.length()) && !apiSynopsis.trim().isEmpty()) {
                             synopsis = apiSynopsis;

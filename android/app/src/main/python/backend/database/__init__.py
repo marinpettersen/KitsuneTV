@@ -558,6 +558,17 @@ async def get_watched_episodes(slug: str):
     return sorted(int(r[0]) for r in rows if _is_watched_row(int(r[1] or 0), int(r[2] or 0)))
 
 
+async def get_progress_map(slugs):
+    """{(slug, episode): (progress, duration)} untuk banyak judul dalam satu query."""
+    slugs = [x for x in {s for s in slugs if s}]
+    if not slugs:
+        return {}
+    async with _connect_db() as db:
+        q = "SELECT slug, episode, progress, duration FROM watch_progress WHERE slug IN (%s)" % ",".join("?" * len(slugs))
+        async with db.execute(q, slugs) as cur:
+            return {(r[0], int(r[1])): (int(r[2] or 0), int(r[3] or 0)) for r in await cur.fetchall()}
+
+
 async def set_episodes_watched(slug: str, episodes, watched: bool = True):
     """Tandai episode sudah/belum ditonton. Sudah: progress = duration (durasi lama dipakai bila ada).
     Belum: progres episode dihapus (tombstone ikut tersinkron)."""
