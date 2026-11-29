@@ -280,6 +280,26 @@
                             app:strokeWidth="1dp"
                             app:cornerRadius="10dp"
                             android:paddingHorizontal="10dp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_detail_trailer"
+                            android:layout_width="wrap_content"
+                            android:layout_height="40dp"
+                            android:layout_marginStart="10dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:text="Trailer"
+                            android:textColor="@color/text_primary"
+                            android:backgroundTint="#1E1E22"
+                            android:textSize="@dimen/text_subhead"
+                            android:fontFamily="sans-serif-medium"
+                            android:textAllCaps="false"
+                            android:focusable="true"
+                            android:visibility="gone"
+                            app:strokeColor="#33FFFFFF"
+                            app:strokeWidth="1dp"
+                            app:cornerRadius="10dp"
+                            android:paddingHorizontal="14dp" />
                     </LinearLayout>
 
                     <!-- Genre Chips Row -->
@@ -352,6 +372,8 @@
                             android:nextFocusUp="@+id/btn_quick_play"
                             android:nextFocusRight="@+id/rv_episodes" />
                     </LinearLayout>
+
+                    <include layout="@layout/section_detail_similar" />
                 </LinearLayout>
             </ScrollView>
         </com.google.android.material.card.MaterialCardView>

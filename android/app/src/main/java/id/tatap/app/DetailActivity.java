@@ -3,6 +3,9 @@ package id.tatap.app;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import com.google.android.material.button.MaterialButton;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Bundle;
@@ -188,6 +191,8 @@ public class DetailActivity extends Activity {
             // Tombol paling kiri membesar ke kanan, agar tidak terpotong tepi kolom.
             btnQuickPlay.setPivotX(0f);
             attachTvPillFocus(btnBookmark);
+            View tr = findViewById(R.id.btn_detail_trailer);
+            if (tr instanceof MaterialButton) attachTvPillFocus((MaterialButton) tr);
         } else {
             TvFocusHelper.attachFocusScale(btnBack, 1.1f, 6f);
             TvFocusHelper.attachFocusScale(btnQuickPlay, 1.05f, 6f);
@@ -254,6 +259,107 @@ public class DetailActivity extends Activity {
         }
         loadEpisodes();
         loadRelations();
+        loadSimilar();
+    }
+
+    private String trailerUrl;
+    private boolean similarShown = false;
+
+    /** "Mirip dengan ini" + trailer dari AniList (lewat backend). */
+    private void loadSimilar() {
+        if (slug == null || slug.isEmpty()) return;
+        final String s0 = slug;
+        new Thread(() -> {
+            try {
+                String u = "http://127.0.0.1:8767/api/anime/" + URLEncoder.encode(s0, "UTF-8") + "/similar"
+                        + "?title=" + URLEncoder.encode(title != null ? title : "", "UTF-8");
+                HttpURLConnection conn = (HttpURLConnection) new URL(u).openConnection();
+                conn.setConnectTimeout(10000);
+                conn.setReadTimeout(30000);
+                java.io.InputStream in = conn.getInputStream();
+                String body = new String(readAllBytesCompat(in), java.nio.charset.StandardCharsets.UTF_8);
+                in.close();
+                conn.disconnect();
+                JSONObject res = new JSONObject(body);
+                if (!res.optBoolean("success")) return;
+                JSONObject data = res.getJSONObject("data");
+                JSONObject tr = data.optJSONObject("trailer");
+                String url = null;
+                if (tr != null && !tr.optString("id").isEmpty()) {
+                    url = "dailymotion".equals(tr.optString("site"))
+                            ? "https://www.dailymotion.com/video/" + tr.optString("id")
+                            : "https://www.youtube.com/watch?v=" + tr.optString("id");
+                }
+                List<JSONObject> items = new ArrayList<>();
+                JSONArray arr = data.optJSONArray("items");
+                if (arr != null) for (int i = 0; i < arr.length(); i++) items.add(arr.getJSONObject(i));
+                final String trailer = url;
+                runOnUiThread(() -> {
+                    if (isFinishing() || !s0.equals(slug)) return;
+                    showTrailerButton(trailer);
+                    showSimilar(items);
+                });
+            } catch (Exception ignored) {}
+        }).start();
+    }
+
+    private void showTrailerButton(String url) {
+        trailerUrl = url;
+        View b = findViewById(R.id.btn_detail_trailer);
+        if (b == null) return;
+        b.setVisibility(url != null ? View.VISIBLE : View.GONE);
+        b.setOnClickListener(v -> {
+            if (trailerUrl == null) return;
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(trailerUrl)));
+            } catch (Exception e) {
+                Toast.makeText(this, "Tidak ada aplikasi untuk memutar trailer", Toast.LENGTH_SHORT).show();
+            }
+        });
+        if (newTvLayout && b instanceof MaterialButton) applyTvPillColors((MaterialButton) b, b.hasFocus());
+    }
+
+    private void showSimilar(List<JSONObject> items) {
+        View section = findViewById(R.id.layout_detail_similar);
+        RecyclerView rv = findViewById(R.id.rv_detail_similar);
+        if (section == null || rv == null || items.isEmpty()) return;
+        float d = getResources().getDisplayMetrics().density;
+        boolean tv = TvFocusHelper.isTv(this);
+        AnimeAdapter a = new AnimeAdapter(this);
+        a.setCompactCard(Math.round((tv ? 112 : 96) * d), Math.round((tv ? 150 : 128) * d));
+        rv.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
+        rv.setAdapter(a);
+        a.setData(items);
+        section.setVisibility(View.VISIBLE);
+        if (newTvLayout) setupTvSimilarSlide(section, rv);
+    }
+
+    /**
+     * TV: bagian "Mirip dengan ini" menunggu di bawah layar. Saat fokus turun ke sana, kolom
+     * detail bergeser naik setinggi bagian itu; saat fokus kembali ke atas, posisinya pulih.
+     */
+    private void setupTvSimilarSlide(View section, RecyclerView rv) {
+        final View column = findViewById(R.id.layout_detail_tv_column);
+        if (column == null) return;
+        section.post(() -> section.setTranslationY(section.getHeight() + 16 * getResources().getDisplayMetrics().density));
+        // Turun dari baris episode ke kartu pertama "Mirip dengan ini".
+        if (rvEpisodes != null) rvEpisodes.setNextFocusDownId(R.id.rv_detail_similar);
+        rv.setNextFocusUpId(R.id.rv_episodes);
+        getWindow().getDecorView().getViewTreeObserver().addOnGlobalFocusChangeListener((oldF, newF) -> {
+            boolean in = newF != null && isDescendant(section, newF);
+            if (in == similarShown) return;
+            similarShown = in;
+            float shift = section.getHeight() + 16 * getResources().getDisplayMetrics().density;
+            column.animate().translationY(in ? -shift : 0f).setDuration(220).start();
+            section.animate().translationY(in ? 0f : shift).setDuration(220).start();
+        });
+    }
+
+    private static boolean isDescendant(View parent, View v) {
+        for (android.view.ViewParent p = v.getParent(); p != null; p = p.getParent()) {
+            if (p == parent) return true;
+        }
+        return v == parent;
     }
 
     private void updateTvFocusChains() {
@@ -325,6 +431,14 @@ public class DetailActivity extends Activity {
             if (SystemClock.uptimeMillis() - lastResumeTimeMs < 450) {
                 return true;
             }
+        }
+        // TV: dari "Mirip dengan ini", atas/back kembali ke baris episode. Posisi layout tidak ikut
+        // bergeser bersama animasi, jadi pencarian fokus bawaan bisa melompat ke tombol Putar.
+        if (newTvLayout && similarShown && event.getAction() == KeyEvent.ACTION_DOWN
+                && (event.getKeyCode() == KeyEvent.KEYCODE_DPAD_UP || event.getKeyCode() == KeyEvent.KEYCODE_BACK)
+                && rvEpisodes != null && rvEpisodes.getChildCount() > 0) {
+            if (event.getRepeatCount() == 0) rvEpisodes.requestFocus();
+            return true;
         }
         return super.dispatchKeyEvent(event);
     }

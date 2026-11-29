@@ -1601,6 +1601,47 @@ async def anime_detail_endpoint(slug: str):
     except Exception as e:
         return fail(str(e))
 
+@app.get("/api/anime/{slug}/similar")
+async def anime_similar_endpoint(slug: str, title: str = Query("")):
+    """"Mirip dengan ini" (rekomendasi AniList yang punya slug stream) + trailer."""
+    try:
+        if "hentai" in (slug or "").lower() or "hentai" in (title or "").lower():
+            return fail("Konten genre Hentai diblokir")
+        cache_key = f"similar_v1|{slug}"
+        cached = await get_browse_cache(cache_key, ttl=86400 * 3)
+        if cached:
+            return ok(cached)
+        loop = asyncio.get_running_loop()
+        search_query = title.strip() if title else slug.rsplit("-", 1)[0].replace("-", " ")
+        raw = await loop.run_in_executor(None, lambda: al.anime_similar(search_query))
+        sem = asyncio.Semaphore(3)
+
+        async def match(item):
+            async with sem:
+                s = await _match_slug_one(loop, item["title"], item["title_romaji"])
+            if s and s != slug and "hentai" not in s.lower():
+                fmt = (item.get("format") or "").upper()
+                return {
+                    "id": s, "slug": s, "title": item["title"], "poster": item["poster"],
+                    "score": item["score"], "year": item["year"] or "",
+                    "type": "TV" if fmt in ("TV", "TV_SHORT") else fmt,
+                    "genres": item["genres"],
+                }
+            return None
+
+        matched = await asyncio.gather(*(match(i) for i in raw["items"][:12]), return_exceptions=True)
+        items, seen = [], set()
+        for x in matched:
+            if isinstance(x, dict) and x["slug"] not in seen:
+                seen.add(x["slug"])
+                items.append(x)
+        data = {"slug": slug, "trailer": raw["trailer"], "items": items[:10]}
+        if items or raw["trailer"]:
+            await set_browse_cache(cache_key, data)
+        return ok(data)
+    except Exception as e:
+        return fail(str(e))
+
 @app.get("/api/anime/{slug}/relations")
 async def anime_relations_endpoint(slug: str, title: str = Query("")):
     """Ambil daftar season/prekuel/sekuel terkait untuk anime yang sedang dibuka."""
