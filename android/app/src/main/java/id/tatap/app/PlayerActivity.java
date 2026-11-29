@@ -5076,6 +5076,7 @@ public class PlayerActivity extends Activity {
                 -2000L, -1000L, -500L, -250L, 0L, 250L, 500L, 1000L, 2000L
         };
         final String[] options = new String[]{
+                "Pilih baris yang sedang diucapkan\u2026",
                 "-2.0s (Lebih Cepat 2 Detik)",
                 "-1.0s (Lebih Cepat 1 Detik)",
                 "-0.5s (Lebih Cepat 0.5 Detik)",
@@ -5086,27 +5087,98 @@ public class PlayerActivity extends Activity {
                 "+1.0s (Lebih Lambat 1 Detik)",
                 "+2.0s (Lebih Lambat 2 Detik)"
         };
-        int checked = 4;
+        int checked = -1;
         for (int i = 0; i < offsetValuesMs.length; i++) {
             if (offsetValuesMs[i] == subtitleOffsetMs) {
-                checked = i;
+                checked = i + 1;
                 break;
             }
         }
+        // Posisi diambil saat menu dibuka, sebelum pengguna mulai memilih.
+        final long anchorPos = player != null ? player.getCurrentPosition() : 0L;
         TvFocusHelper.applyDialogTvFocus(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle("Sinkronisasi Waktu Subtitle (Offset)")
                 .setSingleChoiceItems(options, checked, (dialog, which) -> {
-                    if (which >= 0 && which < offsetValuesMs.length) {
-                        subtitleOffsetMs = offsetValuesMs[which];
-                        updateSubStatusText(true);
-                        subtitleSyncRunnable.run();
-                        String lbl = subtitleOffsetMs == 0L ? "0.0s (Normal)" : String.format(java.util.Locale.US, "%+.2fs", subtitleOffsetMs / 1000.0).replaceAll("0+s$", "s").replace(".s", ".0s");
-                        Toast.makeText(this, "Offset waktu subtitle: " + lbl, Toast.LENGTH_SHORT).show();
+                    if (which == 0) {
+                        isNavigatingToSubDialog = true;
+                        dialog.dismiss();
+                        showSubtitleLineSync(anchorPos);
+                        return;
+                    }
+                    int k = which - 1;
+                    if (k >= 0 && k < offsetValuesMs.length) {
+                        setSubtitleOffset(offsetValuesMs[k]);
                     }
                     dialog.dismiss();
                 })
                 .setNegativeButton("Batal", null)
-                .setOnDismissListener(d -> restoreSubPickerTvFocus())
+                .setOnDismissListener(d -> {
+                    if (isNavigatingToSubDialog) { isNavigatingToSubDialog = false; return; }
+                    restoreSubPickerTvFocus();
+                })
+                .show());
+    }
+
+    private void setSubtitleOffset(long ms) {
+        subtitleOffsetMs = ms;
+        updateSubStatusText(true);
+        subtitleSyncRunnable.run();
+        String lbl = subtitleOffsetMs == 0L ? "0.0s (Normal)" : String.format(java.util.Locale.US, "%+.2fs", subtitleOffsetMs / 1000.0).replaceAll("0+s$", "s").replace(".s", ".0s");
+        Toast.makeText(this, "Offset waktu subtitle: " + lbl, Toast.LENGTH_SHORT).show();
+    }
+
+    /**
+     * Sinkron tekan-dialog: tampilkan baris subtitle di sekitar posisi saat menu dibuka. Baris yang
+     * dipilih dianggap mulai diucapkan pada posisi itu, jadi offset = posisi - awal baris.
+     * Video dijeda selama memilih dan diputar lagi sesudahnya.
+     */
+    private void showSubtitleLineSync(long anchorPos) {
+        List<SubtitleCue> cues = currentCues;
+        if (player == null || cues == null || cues.isEmpty()) {
+            Toast.makeText(this, "Subtitle belum dimuat", Toast.LENGTH_SHORT).show();
+            restoreSubPickerTvFocus();
+            return;
+        }
+        final boolean wasPlaying = player.getPlayWhenReady();
+        player.setPlayWhenReady(false);
+        long adj = anchorPos - subtitleOffsetMs;
+        final List<SubtitleCue> picks = new ArrayList<>();
+        int nearest = 0;
+        long bestGap = Long.MAX_VALUE;
+        for (SubtitleCue c : cues) {
+            if (c.startMs < adj - 60_000 || c.startMs > adj + 60_000) continue;
+            if (c.text == null || c.text.trim().isEmpty()) continue;
+            long gap = Math.abs(c.startMs - adj);
+            if (gap < bestGap) { bestGap = gap; nearest = picks.size(); }
+            picks.add(c);
+            if (picks.size() >= 80) break;
+        }
+        if (picks.isEmpty()) {
+            Toast.makeText(this, "Tidak ada baris subtitle di sekitar posisi ini", Toast.LENGTH_SHORT).show();
+            if (wasPlaying) player.setPlayWhenReady(true);
+            restoreSubPickerTvFocus();
+            return;
+        }
+        String[] labels = new String[picks.size()];
+        for (int i = 0; i < picks.size(); i++) {
+            SubtitleCue c = picks.get(i);
+            long sec = Math.max(0, c.startMs) / 1000;
+            String t = c.text.replace('\n', ' ').replaceAll("\\s+", " ").trim();
+            if (t.length() > 70) t = t.substring(0, 69) + "\u2026";
+            labels[i] = String.format(java.util.Locale.US, "%02d:%02d  ", sec / 60, sec % 60) + t;
+        }
+        TvFocusHelper.applyDialogTvFocus(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Baris mana yang baru saja diucapkan?")
+                .setSingleChoiceItems(labels, nearest, (dialog, which) -> {
+                    long off = anchorPos - picks.get(which).startMs;
+                    setSubtitleOffset(Math.max(-300_000L, Math.min(300_000L, off)));
+                    dialog.dismiss();
+                })
+                .setNegativeButton("Batal", null)
+                .setOnDismissListener(d -> {
+                    if (wasPlaying && player != null) player.setPlayWhenReady(true);
+                    restoreSubPickerTvFocus();
+                })
                 .show());
     }
 
