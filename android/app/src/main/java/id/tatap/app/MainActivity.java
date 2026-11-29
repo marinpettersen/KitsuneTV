@@ -84,6 +84,8 @@ public class MainActivity extends Activity {
 
     // Android TV Docked Sidebar (Autohide / Collapsed Rail 64dp <-> Expanded 210dp)
     private View layoutTvSidebar;
+    /** TV: tab ada di menu atas (horizontal), bukan sidebar kiri. */
+    private boolean tvTopMenu;
     private View layoutSectionHeader;
     private View layoutTvBrand;
     private TextView tvAppLogo;
@@ -193,6 +195,8 @@ public class MainActivity extends Activity {
         btnToggleMenu = findViewById(R.id.btn_toggle_menu);
 
         layoutTvSidebar = findViewById(R.id.layout_tv_sidebar);
+        tvTopMenu = layoutTvSidebar instanceof LinearLayout
+                && ((LinearLayout) layoutTvSidebar).getOrientation() == LinearLayout.HORIZONTAL;
         layoutTvBrand = findViewById(R.id.layout_tv_brand);
         tvAppLogo = findViewById(R.id.tv_app_logo);
         tvBadgeTv = findViewById(R.id.tv_badge_tv);
@@ -349,6 +353,7 @@ public class MainActivity extends Activity {
                 @Override public boolean isSafeModeEnabled() { return MainActivity.this.isSafeModeEnabled(); }
                 @Override public boolean isAdultAnime(JSONObject anime) { return MainActivity.this.isAdultAnime(anime); }
                 @Override public View sidebarTarget() { return getActiveTabButton(); }
+                @Override public boolean topMenu() { return tvTopMenu; }
             });
             tvHome.setLayoutMode(TvFocusHelper.homeLayout(this));
         }
@@ -388,7 +393,7 @@ public class MainActivity extends Activity {
     }
 
     private void setupTvSidebarFocusListener() {
-        if (layoutTvSidebar == null || !TvFocusHelper.isTv(this)) return;
+        if (layoutTvSidebar == null || !TvFocusHelper.isTv(this) || tvTopMenu) return;
         layoutTvSidebar.getViewTreeObserver().addOnGlobalFocusChangeListener((oldFocus, newFocus) -> {
             if (newFocus == null || !TvFocusHelper.isTv(this)) return;
             boolean insideSidebar = isViewDescendantOf(newFocus, layoutTvSidebar);
@@ -412,7 +417,7 @@ public class MainActivity extends Activity {
     }
 
     private void setTvSidebarExpanded(boolean expand, boolean animate) {
-        if (layoutTvSidebar == null || !TvFocusHelper.isTv(this)) return;
+        if (layoutTvSidebar == null || !TvFocusHelper.isTv(this) || tvTopMenu) return;
         isTvSidebarExpanded = expand;
 
         int targetWidth = expand ? dpToPx(210) : dpToPx(64);
@@ -571,6 +576,10 @@ public class MainActivity extends Activity {
 
     private void applyTvTopBarCompression() {
         if (!TvFocusHelper.isTv(this)) return;
+        if (tvTopMenu) {
+            setupTvTopMenu();
+            return;
+        }
 
         boolean isVerticalSidebar = (layoutTabsContainer != null && layoutTabsContainer.getOrientation() == LinearLayout.VERTICAL);
         if (isVerticalSidebar) {
@@ -713,6 +722,45 @@ public class MainActivity extends Activity {
             btnTabGenre.setNextFocusRightId(R.id.btn_tab_genre);
         }
 
+        updateTabButtons();
+    }
+
+    /**
+     * Menu atas TV (ala ani.pm): tab berupa pil teks berderet, lalu pencarian, status backend
+     * dan Menu di kanan. Kiri/kanan berpindah di dalam bilah, bawah turun ke konten.
+     */
+    private void setupTvTopMenu() {
+        TextView[] tabs = navTabs();
+        for (int i = 0; i < tabs.length; i++) {
+            TextView tab = tabs[i];
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dpToPx(36));
+            tlp.setMarginEnd(dpToPx(4));
+            tab.setLayoutParams(tlp);
+            tab.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+            tab.setNextFocusUpId(tab.getId());
+            tab.setNextFocusDownId(View.NO_ID);
+            tab.setNextFocusLeftId(i == 0 ? tab.getId() : tabs[i - 1].getId());
+            tab.setNextFocusRightId(i == tabs.length - 1 ? R.id.layout_search_box : tabs[i + 1].getId());
+        }
+        int lastTab = tabs.length > 0 ? tabs[tabs.length - 1].getId() : R.id.layout_search_box;
+        if (layoutSearchBox != null) {
+            layoutSearchBox.setNextFocusLeftId(lastTab);
+            layoutSearchBox.setNextFocusRightId(R.id.btn_status_power);
+            layoutSearchBox.setNextFocusUpId(R.id.layout_search_box);
+            layoutSearchBox.setNextFocusDownId(View.NO_ID);
+        }
+        if (btnStatusPower != null) {
+            btnStatusPower.setNextFocusLeftId(R.id.layout_search_box);
+            btnStatusPower.setNextFocusRightId(R.id.btn_toggle_menu);
+            btnStatusPower.setNextFocusUpId(R.id.btn_status_power);
+            btnStatusPower.setNextFocusDownId(View.NO_ID);
+        }
+        if (btnToggleMenu != null) {
+            btnToggleMenu.setNextFocusLeftId(R.id.btn_status_power);
+            btnToggleMenu.setNextFocusRightId(R.id.btn_toggle_menu);
+            btnToggleMenu.setNextFocusUpId(R.id.btn_toggle_menu);
+            btnToggleMenu.setNextFocusDownId(View.NO_ID);
+        }
         updateTabButtons();
     }
 
@@ -1184,11 +1232,15 @@ public class MainActivity extends Activity {
             chip.setTextColor(active ? 0xFFFFFFFF : 0xFF8E8B86);
             if (groupTab != null) {
                 chip.setNextFocusUpId(groupTab.getId());
-                if (i == 0) chip.setNextFocusLeftId(groupTab.getId());
+                if (i == 0) chip.setNextFocusLeftId(tvTopMenu ? chip.getId() : groupTab.getId());
             }
             if (i == keys.length - 1) chip.setNextFocusRightId(chip.getId());
         }
-        if (TvFocusHelper.isTv(this) && layoutTabsContainer != null
+        if (tvTopMenu) {
+            // Bawah dari tab grup: ke chip pertama, bukan chip terdekat secara posisi.
+            if (btnTabMusim != null) btnTabMusim.setNextFocusDownId(jelajah ? subTabChips[0].getId() : View.NO_ID);
+            if (btnTabRiwayat != null) btnTabRiwayat.setNextFocusDownId(koleksi ? subTabChips[0].getId() : View.NO_ID);
+        } else if (TvFocusHelper.isTv(this) && layoutTabsContainer != null
                 && layoutTabsContainer.getOrientation() == LinearLayout.VERTICAL) {
             if (btnTabMusim != null) btnTabMusim.setNextFocusRightId(jelajah ? subTabChips[0].getId() : R.id.rv_anime_grid);
             if (btnTabRiwayat != null) btnTabRiwayat.setNextFocusRightId(koleksi ? subTabChips[0].getId() : R.id.rv_anime_grid);
@@ -1226,6 +1278,28 @@ public class MainActivity extends Activity {
             View f = getCurrentFocus();
             boolean inSidebar = f != null && layoutTvSidebar != null && isViewDescendantOf(f, layoutTvSidebar);
             if (tvHome.handleKey(event, f, inSidebar)) return true;
+        }
+        if (tvTopMenu && event.getAction() == KeyEvent.ACTION_DOWN && TvFocusHelper.isTv(this)) {
+            View f = getCurrentFocus();
+            boolean inBar = f != null && isViewDescendantOf(f, layoutTvSidebar);
+            int kc = event.getKeyCode();
+            if (f != null && !inBar && kc == KeyEvent.KEYCODE_DPAD_UP) {
+                // Atas dari konten: bila tujuan berikutnya ada di menu atas, ke tab yang aktif.
+                View next = FocusFinder.getInstance().findNextFocus((ViewGroup) getWindow().getDecorView(), f, View.FOCUS_UP);
+                if (next == null || isViewDescendantOf(next, layoutTvSidebar)) {
+                    TextView activeTab = getActiveTabButton();
+                    if (activeTab != null) activeTab.requestFocus();
+                    return true;
+                }
+            } else if (f != null && !inBar && kc == KeyEvent.KEYCODE_DPAD_LEFT) {
+                // Tepi kiri konten: tidak ada sidebar lagi, fokus tetap di tempat. Di grid dan
+                // pagination, cari hanya di dalamnya agar tidak meloncat ke chip di atas.
+                ViewGroup scope = rvGrid != null && isViewDescendantOf(f, rvGrid) ? rvGrid
+                        : layoutPagination instanceof ViewGroup && isViewDescendantOf(f, layoutPagination)
+                        ? (ViewGroup) layoutPagination : (ViewGroup) getWindow().getDecorView();
+                View next = FocusFinder.getInstance().findNextFocus(scope, f, View.FOCUS_LEFT);
+                if (next == null || isViewDescendantOf(next, layoutTvSidebar)) return true;
+            }
         }
         // D-pad ditahan (auto-repeat) di grid TV: buang event repeat selama grid masih
         // bergulir. Tanpa ini, repeat berikutnya tiba sebelum baris baru ter-layout,
@@ -3279,6 +3353,17 @@ public class MainActivity extends Activity {
 
     private void setTabAppearance(TextView tab, boolean active) {
         if (tab == null) return;
+        if (tvTopMenu) {
+            // Pil teks tanpa ikon; tab aktif diberi latar, fokus diberi garis aksen.
+            tab.setBackgroundResource(R.drawable.bg_tv_sidebar_item);
+            tab.setSelected(active);
+            tab.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0);
+            tab.setText(getTabTitleString(tab));
+            tab.setGravity(Gravity.CENTER);
+            tab.setPadding(dpToPx(14), 0, dpToPx(14), 0);
+            tab.setTextColor(active ? 0xFFFFFFFF : 0xFFA1A1A6);
+            return;
+        }
         boolean isVerticalSidebar = (layoutTabsContainer != null && layoutTabsContainer.getOrientation() == LinearLayout.VERTICAL);
         if (isVerticalSidebar) {
             tab.setBackgroundResource(R.drawable.bg_tv_sidebar_item);
@@ -3374,7 +3459,9 @@ public class MainActivity extends Activity {
 
         if (btnTabJadwal != null && TvFocusHelper.isTv(this)) {
             boolean isVerticalSidebar = (layoutTabsContainer != null && layoutTabsContainer.getOrientation() == LinearLayout.VERTICAL);
-            if (isVerticalSidebar) {
+            if (tvTopMenu) {
+                btnTabJadwal.setNextFocusDownId(View.NO_ID);
+            } else if (isVerticalSidebar) {
                 btnTabJadwal.setNextFocusDownId(R.id.btn_tab_musim);
                 btnTabJadwal.setNextFocusRightId(isJadwal ? R.id.btn_day_senin : R.id.rv_anime_grid);
             } else {

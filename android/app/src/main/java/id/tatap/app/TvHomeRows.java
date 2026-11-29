@@ -41,6 +41,8 @@ final class TvHomeRows {
         boolean isAdultAnime(JSONObject anime);
         /** Tab sidebar yang aktif, tujuan fokus saat kiri ditekan di kartu pertama. */
         View sidebarTarget();
+        /** true bila tab ada di menu atas: atas (bukan kiri) dari tepi beranda menuju tab aktif. */
+        boolean topMenu();
     }
 
     // {judul, endpoint, "1" jika data pribadi (lokal, dimuat ulang saat kembali ke beranda)}
@@ -198,7 +200,8 @@ final class TvHomeRows {
     }
 
     private int gridContentWidth() {
-        return activity.getResources().getDisplayMetrics().widthPixels - Math.round(88 * density);
+        // Lebar konten: layar dikurangi sidebar ringkas (88dp) atau hanya padding kiri-kanan (56dp).
+        return activity.getResources().getDisplayMetrics().widthPixels - Math.round((host.topMenu() ? 56 : 88) * density);
     }
 
     /**
@@ -618,6 +621,13 @@ final class TvHomeRows {
                 || kc == KeyEvent.KEYCODE_DPAD_LEFT || kc == KeyEvent.KEYCODE_DPAD_RIGHT;
         if (!dpad) return false;
 
+        boolean top = host.topMenu();
+        if (focusInSidebar && top) {
+            if (kc != KeyEvent.KEYCODE_DPAD_DOWN) return false;
+            if (hasHero() && heroPlay.getVisibility() == View.VISIBLE) heroPlay.requestFocus();
+            else focusRowCol(Math.min(lastRow, shown.size() - 1), lastCol);
+            return true;
+        }
         if (focusInSidebar) {
             if (kc == KeyEvent.KEYCODE_DPAD_RIGHT) {
                 focusRowCol(Math.min(lastRow, shown.size() - 1), lastCol);
@@ -632,9 +642,11 @@ final class TvHomeRows {
                     focusRowCol(Math.min(lastRow, shown.size() - 1), lastCol);
                     return true;
                 case KeyEvent.KEYCODE_DPAD_UP:
+                    if (top) focusTop();
                     return true;
                 case KeyEvent.KEYCODE_DPAD_LEFT:
                     if (focused == heroPlay) {
+                        if (top) return true;
                         View target = host.sidebarTarget();
                         if (target != null) target.requestFocus();
                     } else {
@@ -665,8 +677,7 @@ final class TvHomeRows {
         switch (kc) {
             case KeyEvent.KEYCODE_DPAD_LEFT:
                 if (col == 0) {
-                    View target = host.sidebarTarget();
-                    if (target != null) target.requestFocus();
+                    if (!top) focusTop();
                     return true;
                 }
                 return false;
@@ -682,6 +693,10 @@ final class TvHomeRows {
                     heroPlay.requestFocus();
                     return true;
                 }
+                if (target < 0 && top) {
+                    focusTop();
+                    return true;
+                }
                 if (target < 0 || target >= shown.size()) return true;
                 View card = inner != null ? inner.findContainingItemView(focused) : null;
                 int x = card != null ? card.getLeft() : 0;
@@ -692,6 +707,12 @@ final class TvHomeRows {
         return false;
     }
 
+    /** Fokus ke tab aktif (sidebar kiri atau menu atas). */
+    private void focusTop() {
+        View target = host.sidebarTarget();
+        if (target != null) target.requestFocus();
+    }
+
     /** Grid: kiri/kanan dalam satu baris poster, atas/bawah per baris poster lalu ke kategori lain. */
     private boolean handleGridKey(int kc, int row, int col) {
         int span = gridSpan();
@@ -699,8 +720,7 @@ final class TvHomeRows {
         switch (kc) {
             case KeyEvent.KEYCODE_DPAD_LEFT:
                 if (col % span == 0) {
-                    View target = host.sidebarTarget();
-                    if (target != null) target.requestFocus();
+                    if (!host.topMenu()) focusTop();
                 } else {
                     focusRowCol(row, col - 1);
                 }
@@ -728,6 +748,8 @@ final class TvHomeRows {
                     rv.removeCallbacks(heroFromFocus);
                     showHeroFromFocus();
                     heroPlay.requestFocus();
+                } else if (host.topMenu()) {
+                    focusTop();
                 }
                 return true;
         }
