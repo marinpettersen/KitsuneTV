@@ -189,12 +189,20 @@ public class MainActivity extends Activity {
         // Root layout sudah menggambar bg_root penuh layar; windowBackground yang sama
         // hanya menambah 1 lapisan overdraw full-screen tiap frame (berat di GPU MT5867).
         getWindow().setBackgroundDrawable(null);
+        // Latar root diset langsung: setelah recreate() (ganti tema/menu) drawable warna bertema
+        // dari cache bisa kosong, sehingga tepi konten tampil hitam.
+        View tvRoot = findViewById(R.id.layout_tv_root);
+        if (tvRoot != null) tvRoot.setBackgroundColor(Palette.bgRoot);
 
         layoutHeaderRoot = findViewById(R.id.layout_header_root);
         layoutSearchBox = findViewById(R.id.layout_search_box);
         btnToggleMenu = findViewById(R.id.btn_toggle_menu);
 
         layoutTvSidebar = findViewById(R.id.layout_tv_sidebar);
+        if (TvFocusHelper.isTv(this) && "sidebar".equals(getSharedPreferences("tatap_player_prefs", MODE_PRIVATE)
+                .getString("pref_tv_menu_style", "atas"))) {
+            applyTvSidebarLayout();
+        }
         tvTopMenu = layoutTvSidebar instanceof LinearLayout
                 && ((LinearLayout) layoutTvSidebar).getOrientation() == LinearLayout.HORIZONTAL;
         layoutTvBrand = findViewById(R.id.layout_tv_brand);
@@ -723,6 +731,65 @@ public class MainActivity extends Activity {
         }
 
         updateTabButtons();
+    }
+
+    /**
+     * Pengaturan "Tampilan Menu: Sidebar": layout TV ditulis sebagai menu atas; di sini disusun
+     * ulang menjadi sidebar kiri 210dp (logo, pencarian, tab vertikal, status + Menu di bawah).
+     * Setelah ini tvTopMenu bernilai false sehingga logika sidebar lama yang berjalan.
+     */
+    private void applyTvSidebarLayout() {
+        if (!(layoutTvSidebar instanceof LinearLayout) || !(layoutTvSidebar.getParent() instanceof LinearLayout)) return;
+        LinearLayout bar = (LinearLayout) layoutTvSidebar;
+        LinearLayout root = (LinearLayout) bar.getParent();
+        root.setOrientation(LinearLayout.HORIZONTAL);
+
+        bar.setOrientation(LinearLayout.VERTICAL);
+        bar.setGravity(Gravity.TOP | Gravity.START);
+        bar.setLayoutParams(new LinearLayout.LayoutParams(dpToPx(210), ViewGroup.LayoutParams.MATCH_PARENT));
+        bar.setBackgroundResource(R.color.bg_surface);
+        bar.setPadding(dpToPx(16), dpToPx(20), dpToPx(12), dpToPx(16));
+
+        View brand = findViewById(R.id.layout_tv_brand);
+        if (brand != null) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.bottomMargin = dpToPx(12);
+            brand.setLayoutParams(lp);
+            brand.setPadding(dpToPx(6), 0, dpToPx(6), 0);
+        }
+        View search = findViewById(R.id.layout_search_box);
+        if (search != null && search.getParent() == bar) {
+            bar.removeView(search);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(36));
+            lp.bottomMargin = dpToPx(12);
+            bar.addView(search, brand != null ? bar.indexOfChild(brand) + 1 : 0, lp);
+        }
+        View tabsScroll = findViewById(R.id.layout_tabs_segmented);
+        if (tabsScroll != null) {
+            tabsScroll.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        }
+        LinearLayout tabs = findViewById(R.id.layout_tabs_container);
+        if (tabs != null) {
+            tabs.setOrientation(LinearLayout.VERTICAL);
+            tabs.setGravity(Gravity.TOP | Gravity.START);
+            tabs.setLayoutParams(new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        }
+        View bottom = findViewById(R.id.layout_tv_bottom_controls);
+        if (bottom != null) {
+            bottom.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            bottom.setPadding(0, dpToPx(8), 0, 0);
+        }
+
+        // Garis pemisah tipis + area konten di kanan, mengisi sisa lebar.
+        View divider = new View(this);
+        divider.setBackgroundResource(R.color.border_soft);
+        int barIndex = root.indexOfChild(bar);
+        root.addView(divider, barIndex + 1, new LinearLayout.LayoutParams(dpToPx(1), ViewGroup.LayoutParams.MATCH_PARENT));
+        if (root.getChildCount() > barIndex + 2) {
+            View content = root.getChildAt(barIndex + 2);
+            content.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+            content.setPadding(dpToPx(18), dpToPx(16), dpToPx(24), dpToPx(12));
+        }
     }
 
     /**
@@ -2368,6 +2435,22 @@ public class MainActivity extends Activity {
             });
         }
 
+        // Tampilan Menu TV: menu atas atau sidebar kiri; layar dibuat ulang agar susunannya berganti.
+        View itemTvMenu = dialog.findViewById(R.id.cmd_item_tvmenu);
+        if (itemTvMenu != null && !TvFocusHelper.isTv(this)) {
+            itemTvMenu.setVisibility(View.GONE);
+        } else if (itemTvMenu != null) {
+            SharedPreferences menuSp = getSharedPreferences("tatap_player_prefs", MODE_PRIVATE);
+            boolean sidebar = "sidebar".equals(menuSp.getString("pref_tv_menu_style", "atas"));
+            TextView menuBadge = dialog.findViewById(R.id.tv_tvmenu_badge);
+            if (menuBadge != null) menuBadge.setText(sidebar ? "Sidebar" : "Atas");
+            itemTvMenu.setOnClickListener(v -> {
+                menuSp.edit().putString("pref_tv_menu_style", sidebar ? "atas" : "sidebar").apply();
+                dialog.dismiss();
+                recreate();
+            });
+        }
+
         // Mode AMOLED & warna aksen: simpan lalu buat ulang layar agar tema baru dipakai.
         SharedPreferences themeSp = getSharedPreferences(Palette.PREFS, MODE_PRIVATE);
         TextView amoledBadge = dialog.findViewById(R.id.tv_amoled_badge);
@@ -2423,7 +2506,7 @@ public class MainActivity extends Activity {
             R.id.btn_close_help_dialog,
             R.id.cmd_item_season, R.id.cmd_item_source, R.id.cmd_item_clear,
             R.id.cmd_item_ai, R.id.cmd_item_logs,
-            R.id.cmd_item_safemode, R.id.cmd_item_haptic, R.id.cmd_item_tvlayout, R.id.cmd_item_sync, R.id.cmd_item_update, R.id.cmd_item_ping
+            R.id.cmd_item_safemode, R.id.cmd_item_haptic, R.id.cmd_item_tvlayout, R.id.cmd_item_tvmenu, R.id.cmd_item_sync, R.id.cmd_item_update, R.id.cmd_item_ping
         };
         for (int id : cmdItemIds) {
             View item = dialog.findViewById(id);
