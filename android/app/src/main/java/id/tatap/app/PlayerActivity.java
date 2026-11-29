@@ -153,6 +153,13 @@ public class PlayerActivity extends Activity {
     private int holdRewindAccumMs = 0;
     private TextView tvPlayerTitle, tvSubStatus;
     private TextView tvPlayerClock, tvPlayerEndsAt;
+    private View layoutUpNext;
+    private TextView tvUpNextTitle, tvUpNextCountdown;
+    private Button btnUpNextPlay;
+    /** Detik tersisa hitung mundur kartu Berikutnya; -1 bila kartu tidak aktif. */
+    private int upNextSecondsLeft = -1;
+    /** Pengguna menekan Batal: jangan lanjut otomatis untuk episode ini. */
+    private boolean upNextCancelled = false;
     private View layoutPauseOverlay;
     private TextView tvPauseTitle, tvPauseMeta, tvPauseSynopsis;
     private String synopsis;
@@ -357,6 +364,7 @@ public class PlayerActivity extends Activity {
 
             if (player != null) {
                 checkSkipTimes(player.getCurrentPosition());
+                checkUpNext(player.getCurrentPosition());
                 recordWatchProgress(false);
             }
 
@@ -366,6 +374,57 @@ public class PlayerActivity extends Activity {
             }
         }
     };
+
+    private final Runnable upNextTick = new Runnable() {
+        @Override
+        public void run() {
+            if (upNextSecondsLeft < 0) return;
+            // Hitung mundur berhenti saat video dijeda.
+            if (player != null && player.isPlaying()) upNextSecondsLeft--;
+            if (upNextSecondsLeft <= 0) {
+                hideUpNext();
+                playNextEpisode();
+                return;
+            }
+            renderUpNextCountdown();
+            handler.postDelayed(this, 1000);
+        }
+    };
+
+    /** Tampilkan kartu Berikutnya saat ending mulai, atau 25 detik sebelum episode habis. */
+    private void checkUpNext(long posMs) {
+        if (layoutUpNext == null || player == null || upNextCancelled || upNextSecondsLeft >= 0) return;
+        if (episodeList == null || episodeList.isEmpty() || !hasNextEpisode()) return;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode()) return;
+        long dur = player.getDuration();
+        if (dur == C.TIME_UNSET || dur < 120_000) return;
+        boolean outroNearEnd = outroStartMs > 0 && outroEndMs > outroStartMs && dur - outroStartMs < 240_000;
+        boolean inOutro = outroNearEnd && posMs >= outroStartMs && posMs < outroEndMs;
+        if (!inOutro && dur - posMs > 25_000) return;
+        upNextSecondsLeft = 10;
+        if (tvUpNextTitle != null) tvUpNextTitle.setText("Episode " + getNextEpisodeNumber());
+        renderUpNextCountdown();
+        if (btnSkipOpEd != null) btnSkipOpEd.setVisibility(View.GONE);
+        layoutUpNext.setAlpha(0f);
+        layoutUpNext.setVisibility(View.VISIBLE);
+        layoutUpNext.animate().alpha(1f).setDuration(250).start();
+        if (TvFocusHelper.isTv(this) && btnUpNextPlay != null) btnUpNextPlay.requestFocus();
+        handler.removeCallbacks(upNextTick);
+        handler.postDelayed(upNextTick, 1000);
+    }
+
+    private void renderUpNextCountdown() {
+        if (tvUpNextCountdown != null) tvUpNextCountdown.setText("Diputar dalam " + upNextSecondsLeft + " detik");
+    }
+
+    private void hideUpNext() {
+        handler.removeCallbacks(upNextTick);
+        upNextSecondsLeft = -1;
+        if (layoutUpNext != null && layoutUpNext.getVisibility() == View.VISIBLE) {
+            if (layoutUpNext.hasFocus() && playerView != null) playerView.requestFocus();
+            layoutUpNext.setVisibility(View.GONE);
+        }
+    }
 
     private void doSkipOpEd() {
         if (player != null && currentSkipTargetMs > 0) {
@@ -427,6 +486,8 @@ public class PlayerActivity extends Activity {
             }
         }
 
+        // Kartu Berikutnya sedang tampil: tombol lewati ending tidak perlu muncul.
+        if (upNextSecondsLeft >= 0) return;
         boolean isTv = TvFocusHelper.isTv(this);
         if (inIntro) {
             currentSkipTargetMs = introEndMs + 500;
@@ -696,6 +757,13 @@ public class PlayerActivity extends Activity {
         btnPlayerBack = findViewById(R.id.btn_player_back);
         tvPlayerClock = findViewById(R.id.tv_player_clock);
         tvPlayerEndsAt = findViewById(R.id.tv_player_ends_at);
+        layoutUpNext = findViewById(R.id.layout_up_next);
+        tvUpNextTitle = findViewById(R.id.tv_up_next_title);
+        tvUpNextCountdown = findViewById(R.id.tv_up_next_countdown);
+        btnUpNextPlay = findViewById(R.id.btn_up_next_play);
+        if (btnUpNextPlay != null) btnUpNextPlay.setOnClickListener(v -> { hideUpNext(); playNextEpisode(); });
+        View btnUpNextCancel = findViewById(R.id.btn_up_next_cancel);
+        if (btnUpNextCancel != null) btnUpNextCancel.setOnClickListener(v -> { upNextCancelled = true; hideUpNext(); });
         layoutPauseOverlay = findViewById(R.id.layout_pause_overlay);
         tvPauseTitle = findViewById(R.id.tv_pause_title);
         tvPauseMeta = findViewById(R.id.tv_pause_meta);
@@ -1416,7 +1484,8 @@ public class PlayerActivity extends Activity {
                         SharedPreferences sp = getSharedPreferences("tatap_player_prefs", Context.MODE_PRIVATE);
                         sp.edit().putLong("prog_" + slug + "_" + ep, 0).apply();
                     } catch (Throwable ignored) {}
-                    if (hasNextEpisode()) {
+                    hideUpNext();
+                    if (hasNextEpisode() && !upNextCancelled) {
                         Toast.makeText(PlayerActivity.this, "Episode selesai. Memutar Episode " + getNextEpisodeNumber() + "...", Toast.LENGTH_SHORT).show();
                         playNextEpisode();
                     }
@@ -5270,6 +5339,7 @@ public class PlayerActivity extends Activity {
         super.onDestroy();
         handler.removeCallbacks(clockRunnable);
         handler.removeCallbacks(pauseOverlayRunnable);
+        handler.removeCallbacks(upNextTick);
         isVideoPlaying = false;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && backInvokedCallback != null) {
             try {
@@ -6208,6 +6278,8 @@ public class PlayerActivity extends Activity {
         if (btnSkipOpEd != null) {
             btnSkipOpEd.setVisibility(View.GONE);
         }
+        upNextCancelled = false;
+        hideUpNext();
 
         if (player != null) {
             player.stop();
