@@ -349,7 +349,7 @@ public class MainActivity extends Activity {
                 @Override public boolean isAdultAnime(JSONObject anime) { return MainActivity.this.isAdultAnime(anime); }
                 @Override public View sidebarTarget() { return getActiveTabButton(); }
             });
-            tvHome.setHeroEnabled(TvFocusHelper.useNewTvLayout(this));
+            tvHome.setLayoutMode(TvFocusHelper.homeLayout(this));
         }
 
         setupTabsAndListeners();
@@ -2271,23 +2271,25 @@ public class MainActivity extends Activity {
         if (itemTvLayout != null && !TvFocusHelper.isTv(this)) {
             itemTvLayout.setVisibility(View.GONE);
         } else if (itemTvLayout != null) {
-            // Tampilan TV: Baru (hero + detail key art) atau Klasik (tampilan sebelumnya).
+            // Tata letak Beranda TV, berputar Modern -> Grid -> Klasik setiap kali OK.
             TextView tvBadge = dialog.findViewById(R.id.tv_tvlayout_badge);
             SharedPreferences sp = getSharedPreferences("tatap_player_prefs", MODE_PRIVATE);
             Runnable updateUI = () -> {
-                boolean on = sp.getBoolean("pref_tv_layout_new", true);
+                String mode = TvFocusHelper.homeLayout(this);
                 if (tvBadge != null) {
-                    tvBadge.setText(on ? "Baru" : "Klasik");
-                    tvBadge.setTextColor(on ? 0xFFE8A25C : 0xFF8E8B86);
+                    tvBadge.setText(homeLayoutLabel(mode));
+                    tvBadge.setTextColor("klasik".equals(mode) ? 0xFF8E8B86 : 0xFFE8A25C);
                 }
             };
             updateUI.run();
             itemTvLayout.setOnClickListener(v -> {
-                boolean next = !sp.getBoolean("pref_tv_layout_new", true);
-                sp.edit().putBoolean("pref_tv_layout_new", next).apply();
+                String cur = TvFocusHelper.homeLayout(this);
+                String next = "modern".equals(cur) ? "grid" : "grid".equals(cur) ? "klasik" : "modern";
+                sp.edit().putString("pref_tv_home_layout", next)
+                        .putBoolean("pref_tv_layout_new", !"klasik".equals(next)).apply();
                 updateUI.run();
-                if (tvHome != null) tvHome.setHeroEnabled(next);
-                Toast.makeText(this, "Tampilan TV: " + (next ? "Baru" : "Klasik"), Toast.LENGTH_SHORT).show();
+                if (tvHome != null) tvHome.setLayoutMode(next);
+                Toast.makeText(this, "Tampilan Beranda: " + homeLayoutLabel(next), Toast.LENGTH_SHORT).show();
             });
         }
 
@@ -2651,6 +2653,10 @@ public class MainActivity extends Activity {
         if (ok == 0) return "Aktif, menunggu sinkron pertama";
         String t = new java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(ok * 1000));
         return "Aktif · terakhir " + t + " · kirim " + d.optInt("pushed") + ", terima " + d.optInt("pulled");
+    }
+
+    private static String homeLayoutLabel(String mode) {
+        return "grid".equals(mode) ? "Grid" : "klasik".equals(mode) ? "Klasik" : "Modern";
     }
 
     private void showSyncDialog() {

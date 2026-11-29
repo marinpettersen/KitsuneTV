@@ -46,10 +46,20 @@ public class TvFocusHelper {
         return !pm.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN);
     }
 
-    /** Tampilan TV baru (hero beranda + detail dengan key art). Bisa diganti ke Klasik di Menu. */
+    /** Tampilan TV non-Klasik (hero beranda + detail dengan key art). Bisa diganti di Menu. */
     public static boolean useNewTvLayout(Context context) {
-        return isTv(context) && context.getSharedPreferences("tatap_player_prefs", Context.MODE_PRIVATE)
-                .getBoolean("pref_tv_layout_new", true);
+        return isTv(context) && !"klasik".equals(homeLayout(context));
+    }
+
+    /**
+     * Tata letak Beranda TV: "modern" (hero + baris), "grid" (hero + kisi poster) atau "klasik"
+     * (baris tanpa hero). Pengaturan lama pref_tv_layout_new (Baru/Klasik) tetap dihormati.
+     */
+    public static String homeLayout(Context context) {
+        android.content.SharedPreferences sp = context.getSharedPreferences("tatap_player_prefs", Context.MODE_PRIVATE);
+        String v = sp.getString("pref_tv_home_layout", null);
+        if ("modern".equals(v) || "grid".equals(v) || "klasik".equals(v)) return v;
+        return sp.getBoolean("pref_tv_layout_new", true) ? "modern" : "klasik";
     }
 
     public static void attachFocusScale(final View view, final float targetScale, final float elevationDp) {

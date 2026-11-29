@@ -463,7 +463,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Tampilan TV"
+                        android:text="Tampilan Beranda"
                         android:textColor="@color/text_primary"
                         android:textSize="@dimen/text_body_large"
                         android:fontFamily="sans-serif-medium" />
@@ -473,7 +473,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="12dp"
-                        android:text="Baru"
+                        android:text="Modern"
                         android:textColor="@color/text_accent"
                         android:textSize="@dimen/text_caption"
                         android:fontFamily="sans-serif-medium" />
@@ -483,7 +483,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Baru: hero di Beranda dan detail bergambar besar. Klasik: tampilan sebelumnya"
+                    android:text="Modern: hero + baris. Grid: hero + kisi poster. Klasik: baris tanpa hero"
                     android:textColor="@color/text_muted"
                     android:textSize="@dimen/text_caption"
                     android:fontFamily="sans-serif" />

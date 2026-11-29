@@ -13,6 +13,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -81,7 +82,8 @@ final class TvHomeRows {
     // Hero: anime yang sedang disorot (gambar besar, judul, info, tombol aksi).
     private final View home;
     private final ImageView heroImage;
-    private final TextView heroKicker, heroTitle, heroMeta, heroSynopsis, heroPlay;
+    private final TextView heroKicker, heroTitle, heroSynopsis, heroPlay;
+    private final ViewGroup heroChips;
     private final ImageView heroFav, heroInfo;
     private JSONObject heroItem;
     private String heroImageUrl = "";
@@ -100,13 +102,14 @@ final class TvHomeRows {
         heroImage = home.findViewById(R.id.iv_hero_backdrop);
         heroKicker = home.findViewById(R.id.tv_hero_kicker);
         heroTitle = home.findViewById(R.id.tv_hero_title);
-        heroMeta = home.findViewById(R.id.tv_hero_meta);
+        heroChips = home.findViewById(R.id.layout_hero_chips);
         heroSynopsis = home.findViewById(R.id.tv_hero_synopsis);
         heroPlay = home.findViewById(R.id.btn_hero_play);
         heroFav = home.findViewById(R.id.btn_hero_fav);
         heroInfo = home.findViewById(R.id.btn_hero_info);
         setupHeroButtons();
         float d = activity.getResources().getDisplayMetrics().density;
+        density = d;
         int cardW = Math.round(132 * d);
         int posterH = Math.round(176 * d);
         for (int i = 0; i < ROWS.length; i++) {
@@ -132,7 +135,11 @@ final class TvHomeRows {
             public boolean requestChildRectangleOnScreen(@NonNull RecyclerView parent, @NonNull View child,
                                                          @NonNull Rect rect, boolean immediate, boolean focusedChildVisible) {
                 // Baris yang difokus selalu ditaruh di atas (seperti Netflix/YouTube TV).
-                int dy = child.getTop() - parent.getPaddingTop();
+                // Grid: yang ditaruh di atas adalah baris poster yang difokus; baris pertama
+                // sebuah kategori ikut menampilkan judul kategorinya.
+                int off = 0;
+                if (grid && rect.top > rect.height() / 2) off = rect.top - Math.round(10 * density);
+                int dy = child.getTop() + off - parent.getPaddingTop();
                 if (dy == 0) return false;
                 // Langsung lompat, tanpa animasi: GPU MiTV-MOSR4 tidak sanggup menggambar ulang
                 // satu layar poster per frame, animasi gulir justru membuat remote terasa berat.
@@ -165,6 +172,45 @@ final class TvHomeRows {
 
     private boolean heroEnabled = true;
     private int rowsTopMargin = -1;
+    private final float density;
+    /** Tampilan Grid: tiap kategori berupa kisi poster vertikal, bukan satu baris geser. */
+    private boolean grid = false;
+
+    /** "modern" (hero + baris), "grid" (hero + kisi poster) atau "klasik" (baris tanpa hero). */
+    void setLayoutMode(String mode) {
+        boolean g = "grid".equals(mode);
+        setHeroEnabled(!"klasik".equals(mode));
+        if (g == grid) return;
+        grid = g;
+        for (Row r : rows) r.scrollState = null;
+        lastRow = 0;
+        lastCol = 0;
+        rowsAdapter.notifyDataSetChanged();
+        rv.scrollToPosition(0);
+    }
+
+    /**
+     * Jumlah kolom kisi dari lebar layar dikurangi sidebar tertutup (~64dp), dibagi lebar kartu
+     * (132dp + margin 2x5dp). Tetap walau sidebar terbuka; kartu yang menyesuaikan lebar kolom.
+     */
+    private int gridSpan() {
+        return Math.max(3, gridContentWidth() / Math.round(142 * density));
+    }
+
+    private int gridContentWidth() {
+        return activity.getResources().getDisplayMetrics().widthPixels - Math.round(88 * density);
+    }
+
+    /**
+     * Lebar kartu Grid: selebar kolom dikurangi margin. Sengaja angka tetap, bukan MATCH_PARENT:
+     * di satu tahap ukur, baris bisa sempat selebar 0 dan kartu yang difokus lalu kehilangan fokus.
+     */
+    private int gridCardWidth(int innerWidth) {
+        // Lebar sementara (tahap ukur awal) diabaikan; pakai perkiraan dari lebar layar.
+        int est = gridContentWidth();
+        int w = innerWidth > est / 2 ? innerWidth - Math.round(12 * density) : est;
+        return w / gridSpan() - Math.round(10 * density);
+    }
 
     private boolean hasHero() {
         return heroEnabled && heroTitle != null && heroPlay != null;
@@ -205,10 +251,12 @@ final class TvHomeRows {
 
         heroKicker.setText(row.title);
         heroTitle.setText(item.optString("title", ""));
-        heroMeta.setText(metaOf(item));
+        renderChips(item);
         String syn = item.optString("synopsis", "").replaceAll("<[^>]*>", "").trim();
         heroSynopsis.setText(syn);
         heroSynopsis.setVisibility(syn.isEmpty() ? View.GONE : View.VISIBLE);
+        // Judul 2 baris + chip: sinopsis cukup 1 baris supaya tombol tidak menimpa baris kartu.
+        heroTitle.post(() -> heroSynopsis.setMaxLines(heroTitle.getLineCount() > 1 ? 1 : 2));
 
         // "episode" di baris riwayat = progres; di baris lain = episode terbaru yang tayang.
         int ep = row.title.startsWith("Lanjutkan") ? item.optInt("episode", 0) : 0;
@@ -220,7 +268,12 @@ final class TvHomeRows {
         // Banner landscape AniList bila ada; poster resolusi tinggi sebagai cadangan.
         String banner = item.optString("banner", "");
         String img = !banner.isEmpty() ? banner : item.optString("poster_hd", "");
-        if (img.isEmpty()) img = item.optString("poster", "");
+        if (img.isEmpty()) {
+            // Riwayat hanya menyimpan cover AniList ukuran sedang; folder /cover/large/ berisi
+            // berkas yang sama dalam resolusi tertinggi (= coverImage.extraLarge di API AniList).
+            img = item.optString("poster", "").replace("/cover/medium/", "/cover/large/")
+                    .replace("/cover/small/", "/cover/large/");
+        }
         if (heroImage != null && !img.equals(heroImageUrl)) {
             heroImageUrl = img;
             heroImage.setAlpha(banner.isEmpty() ? 0.55f : 0.9f);
@@ -236,23 +289,62 @@ final class TvHomeRows {
         return s.isEmpty() ? o.optString("slug", "") : s;
     }
 
-    private static String metaOf(JSONObject o) {
+    private static List<String> chipsOf(JSONObject o) {
         List<String> parts = new ArrayList<>();
         double score = o.optDouble("score", 0);
         if (score > 0) parts.add("★ " + String.format(java.util.Locale.US, "%.1f", score));
         String season = o.optString("season", "");
         if (!season.isEmpty()) parts.add(season);
-        String type = o.optString("type", "");
-        if (!type.isEmpty()) parts.add(type);
         int ep = o.optInt("episode", 0);
         String cnt = o.optString("eps_counter", "");
+        String eps = o.optString("eps", "");
         if (ep > 0) parts.add("Terakhir Ep " + ep);
-        else if (!cnt.isEmpty() && !cnt.startsWith("?")) parts.add("Ep " + cnt);
+        else if (!cnt.isEmpty() && !cnt.startsWith("?")) parts.add(cnt + " Episode");
+        else if (!eps.isEmpty() && !"?".equals(eps) && !"0".equals(eps)) parts.add(eps + " Episode");
         String time = o.optString("time", "");
         if (!time.isEmpty()) parts.add("Tayang " + time);
-        String dur = o.optString("duration", "");
-        if (!dur.isEmpty()) parts.add(dur);
-        return android.text.TextUtils.join("  ·  ", parts);
+        String type = o.optString("type", "");
+        if (!type.isEmpty()) parts.add(type);
+        JSONArray genres = o.optJSONArray("genres");
+        for (int i = 0; genres != null && i < genres.length() && i < 3; i++) {
+            String g = genres.optString(i, "");
+            if (!g.isEmpty()) parts.add(g);
+        }
+        return parts;
+    }
+
+    /** Chip info di hero; chip yang tidak muat di lebar kolom hero disembunyikan. */
+    private void renderChips(JSONObject item) {
+        if (heroChips == null) return;
+        heroChips.removeAllViews();
+        int padH = Math.round(10 * density), padV = Math.round(3 * density), gap = Math.round(6 * density);
+        for (String text : chipsOf(item)) {
+            TextView c = new TextView(activity);
+            if (text.startsWith("★")) {
+                android.text.SpannableString sp = new android.text.SpannableString(text);
+                sp.setSpan(new android.text.style.ForegroundColorSpan(0xFFF2C14E), 0, 1, 0);
+                c.setText(sp);
+            } else {
+                c.setText(text);
+            }
+            c.setTextColor(0xFFF2F0EC);
+            c.setTextSize(12);
+            c.setSingleLine(true);
+            c.setBackgroundResource(R.drawable.bg_hero_chip);
+            c.setPadding(padH, padV, padH, padV);
+            android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (heroChips.getChildCount() > 0) lp.setMarginStart(gap);
+            heroChips.addView(c, lp);
+        }
+        heroChips.setVisibility(heroChips.getChildCount() > 0 ? View.VISIBLE : View.GONE);
+        heroChips.post(() -> {
+            int w = heroChips.getWidth();
+            for (int i = 0; i < heroChips.getChildCount(); i++) {
+                View c = heroChips.getChildAt(i);
+                if (c.getRight() > w) c.setVisibility(View.INVISIBLE);
+            }
+        });
     }
 
     private void renderHeroFav() {
@@ -568,6 +660,8 @@ final class TvHomeRows {
             return true;
         }
 
+        if (grid) return handleGridKey(kc, row, col);
+
         switch (kc) {
             case KeyEvent.KEYCODE_DPAD_LEFT:
                 if (col == 0) {
@@ -596,6 +690,72 @@ final class TvHomeRows {
             }
         }
         return false;
+    }
+
+    /** Grid: kiri/kanan dalam satu baris poster, atas/bawah per baris poster lalu ke kategori lain. */
+    private boolean handleGridKey(int kc, int row, int col) {
+        int span = gridSpan();
+        int size = shown.get(row).items.size();
+        switch (kc) {
+            case KeyEvent.KEYCODE_DPAD_LEFT:
+                if (col % span == 0) {
+                    View target = host.sidebarTarget();
+                    if (target != null) target.requestFocus();
+                } else {
+                    focusRowCol(row, col - 1);
+                }
+                return true;
+            case KeyEvent.KEYCODE_DPAD_RIGHT:
+                if (col % span != span - 1 && col + 1 < size) focusRowCol(row, col + 1);
+                return true;
+            case KeyEvent.KEYCODE_DPAD_DOWN:
+                if (col + span < size) {
+                    focusRowCol(row, col + span);
+                } else if ((size - 1) / span > col / span) {
+                    focusRowCol(row, size - 1); // baris poster terakhir yang tidak penuh
+                } else if (row + 1 < shown.size()) {
+                    focusRowCol(row + 1, Math.min(col % span, shown.get(row + 1).items.size() - 1));
+                }
+                return true;
+            case KeyEvent.KEYCODE_DPAD_UP:
+                if (col >= span) {
+                    focusRowCol(row, col - span);
+                } else if (row > 0) {
+                    int prevSize = shown.get(row - 1).items.size();
+                    int lineStart = (prevSize - 1) / span * span;
+                    focusRowCol(row - 1, Math.min(lineStart + col, prevSize - 1));
+                } else if (hasHero() && heroPlay.getVisibility() == View.VISIBLE) {
+                    rv.removeCallbacks(heroFromFocus);
+                    showHeroFromFocus();
+                    heroPlay.requestFocus();
+                }
+                return true;
+        }
+        return false;
+    }
+
+    /**
+     * Grid: taruh baris poster yang difokus di atas daftar. Baris pertama sebuah kategori
+     * ikut menampilkan judul kategori. Dilakukan sendiri karena satu kategori bisa lebih
+     * tinggi dari layar, dan pengukuran ulang daftar luar menelan gulir bawaan.
+     */
+    private void scrollGridLineToTop(int row, int col) {
+        RecyclerView inner = innerAt(row);
+        RecyclerView.ViewHolder vh = rv.findViewHolderForAdapterPosition(row);
+        if (inner == null || vh == null) return;
+        RecyclerView.ViewHolder card = inner.findViewHolderForAdapterPosition(col);
+        if (card == null) return;
+        int top;
+        if (col < gridSpan()) {
+            top = vh.itemView.getTop();
+        } else {
+            Rect r = new Rect();
+            card.itemView.getDrawingRect(r);
+            rv.offsetDescendantRectToMyCoords(card.itemView, r);
+            top = r.top - Math.round(10 * density);
+        }
+        int dy = top - rv.getPaddingTop();
+        if (dy != 0) rv.scrollBy(0, dy);
     }
 
     /** [baris, kolom] dari view yang difokus, atau null jika bukan kartu beranda. */
@@ -650,6 +810,13 @@ final class TvHomeRows {
         RecyclerView.ViewHolder card = inner.findViewHolderForAdapterPosition(col);
         if (card != null) {
             card.itemView.requestFocus();
+            if (grid) rv.post(() -> scrollGridLineToTop(row, col));
+        } else if (grid) {
+            rv.scrollToPosition(row);
+            inner.post(() -> {
+                RecyclerView.ViewHolder c = inner.findViewHolderForAdapterPosition(col);
+                if (c != null) c.itemView.requestFocus();
+            });
         } else {
             focusRowAtX(row, 0);
         }
@@ -681,6 +848,7 @@ final class TvHomeRows {
             Row r = shown.get(position);
             h.row = r;
             h.title.setText(r.title);
+            h.applyMode();
             if (h.items.getAdapter() != r.adapter) h.items.swapAdapter(r.adapter, false);
             if (r.scrollState != null) {
                 h.items.getLayoutManager().onRestoreInstanceState(r.scrollState);
@@ -728,9 +896,64 @@ final class TvHomeRows {
                 }
             };
             lm.setInitialPrefetchItemCount(8);
+            linear = lm;
             items.setLayoutManager(lm);
+            final int cardW = Math.round(132 * density);
+            // Kartu dipakai bersama semua baris: Grid = selebar kolom, baris geser = 132dp.
+            items.addOnChildAttachStateChangeListener(new RecyclerView.OnChildAttachStateChangeListener() {
+                @Override
+                public void onChildViewAttachedToWindow(@NonNull View view) {
+                    ViewGroup.LayoutParams lp = view.getLayoutParams();
+                    int want = grid ? gridCardWidth(items.getWidth()) : cardW;
+                    if (lp != null && lp.width != want) lp.width = want;
+                }
+
+                @Override
+                public void onChildViewDetachedFromWindow(@NonNull View view) {}
+            });
+            // Sidebar dibuka/ditutup mengubah lebar kisi: sesuaikan lebar kartu yang sudah tampil.
+            items.addOnLayoutChangeListener((lv, l, t, r, b, ol, ot, or, ob) -> {
+                if (!grid || r - l == or - ol || r - l <= gridContentWidth() / 2) return;
+                int want = gridCardWidth(r - l);
+                boolean changed = false;
+                for (int i = 0; i < items.getChildCount(); i++) {
+                    ViewGroup.LayoutParams lp = items.getChildAt(i).getLayoutParams();
+                    if (lp.width != want) {
+                        lp.width = want;
+                        changed = true;
+                    }
+                }
+                if (changed) items.post(items::requestLayout);
+            });
             items.setRecycledViewPool(cardPool);
             items.setItemAnimator(null);
+        }
+
+        private final LinearLayoutManager linear;
+        private GridLayoutManager gridLm;
+
+        /** Baris geser (Modern/Klasik) atau kisi tanpa gulir sendiri (Grid; gulir ikut daftar luar). */
+        void applyMode() {
+            if (grid) {
+                int span = gridSpan();
+                if (gridLm == null || gridLm.getSpanCount() != span) {
+                    gridLm = new GridLayoutManager(itemView.getContext(), span) {
+                        @Override
+                        public boolean canScrollVertically() {
+                            return false;
+                        }
+
+                        @Override
+                        public boolean requestChildRectangleOnScreen(@NonNull RecyclerView parent, @NonNull View child,
+                                                                     @NonNull Rect rect, boolean immediate, boolean focusedChildVisible) {
+                            return false; // daftar luar yang menggulir
+                        }
+                    };
+                }
+                if (items.getLayoutManager() != gridLm) items.setLayoutManager(gridLm);
+            } else if (items.getLayoutManager() != linear) {
+                items.setLayoutManager(linear);
+            }
         }
     }
 }
