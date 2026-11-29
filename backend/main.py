@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse, FileResponse, Response, StreamingRes
 from fastapi.staticfiles import StaticFiles
 from contextlib import asynccontextmanager
 from config import APP_PORT, APP_HOST, HI_BASE, HI_UA
-from database import init_db, get_search_cache, set_search_cache, get_episode_cache, get_episode_cache_modes, set_episode_cache, update_episode_cache_skip_times, delete_episode_cache, clear_episode_cache_for_slug, get_cached_episode, cache_episode, add_history, get_history, remove_history, clear_history, save_progress, get_progress, clear_progress, add_bookmark, remove_bookmark, get_bookmarks, is_bookmarked, clear_bookmarks, get_setting, get_settings_bulk, set_setting, get_browse_cache, set_browse_cache, get_slug_map, set_slug_map, get_mal_map, set_mal_map, get_subtitle_cache, set_subtitle_cache, delete_subtitle_cache, clear_os_merge_subtitle_cache, get_today_char_count, add_today_char_count
+from database import init_db, get_search_cache, set_search_cache, get_episode_cache, get_episode_cache_modes, set_episode_cache, update_episode_cache_skip_times, delete_episode_cache, clear_episode_cache_for_slug, get_cached_episode, cache_episode, add_history, get_history, remove_history, clear_history, save_progress, get_progress, clear_progress, get_watched_episodes, set_episodes_watched, add_bookmark, remove_bookmark, get_bookmarks, is_bookmarked, clear_bookmarks, get_setting, get_settings_bulk, set_setting, get_browse_cache, set_browse_cache, get_slug_map, set_slug_map, get_mal_map, set_mal_map, get_subtitle_cache, set_subtitle_cache, delete_subtitle_cache, clear_os_merge_subtitle_cache, get_today_char_count, add_today_char_count
 from api import hianime as hi
 from api import anilist as al
 from api import otakudesu as otaku
@@ -3984,6 +3984,29 @@ async def save_watch_progress(body: dict = None):
     await save_progress(slug, int(ep_val), progress, duration)
     _sync_poke()
     return ok(True)
+
+@app.get("/api/progress/watched")
+async def list_watched_episodes(slug: str = Query("")):
+    if not slug:
+        return fail("Slug wajib diisi")
+    return ok({"slug": slug, "episodes": await get_watched_episodes(slug)})
+
+@app.post("/api/progress/watched")
+async def mark_watched_episodes(body: dict = None):
+    """Body: {slug, episodes: [int], watched: bool}. Dipakai menu tandai ditonton di detail."""
+    body = body or {}
+    slug = (body.get("slug") or "").strip()
+    try:
+        eps = [int(e) for e in (body.get("episodes") or [])]
+    except (TypeError, ValueError):
+        return fail("Episode harus berupa angka")
+    if not slug or not eps:
+        return fail("Slug dan episode wajib diisi")
+    if len(eps) > 5000:
+        return fail("Terlalu banyak episode")
+    n = await set_episodes_watched(slug, eps, bool(body.get("watched", True)))
+    _sync_poke()
+    return ok({"updated": n})
 
 @app.delete("/api/progress")
 async def delete_watch_progress(slug: str = Query(""), ep: int = Query(None), episode: int = Query(None), body: dict = None):

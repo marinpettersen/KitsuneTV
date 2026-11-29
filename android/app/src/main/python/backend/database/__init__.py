@@ -540,6 +540,47 @@ async def get_progress(slug: str, episode: int):
                 return dict(row)
             return None
 
+def _is_watched_row(progress: int, duration: int) -> bool:
+    """Episode dianggap selesai bila posisi sudah di ujung (sisa <= 30 dtk / 10% durasi).
+    Tanda manual "sudah ditonton" disimpan sebagai progress == duration."""
+    if not duration or duration <= 0:
+        return False
+    return progress >= duration - min(30, duration // 10)
+
+
+async def get_watched_episodes(slug: str):
+    """Daftar nomor episode yang sudah selesai ditonton (ikut tersinkron lewat watch_progress)."""
+    if not slug:
+        return []
+    async with _connect_db() as db:
+        async with db.execute("SELECT episode, progress, duration FROM watch_progress WHERE slug=?", (slug,)) as cur:
+            rows = await cur.fetchall()
+    return sorted(int(r[0]) for r in rows if _is_watched_row(int(r[1] or 0), int(r[2] or 0)))
+
+
+async def set_episodes_watched(slug: str, episodes, watched: bool = True):
+    """Tandai episode sudah/belum ditonton. Sudah: progress = duration (durasi lama dipakai bila ada).
+    Belum: progres episode dihapus (tombstone ikut tersinkron)."""
+    eps = sorted({int(e) for e in episodes if int(e) > 0})
+    if not slug or not eps:
+        return 0
+    if not watched:
+        for e in eps:
+            await clear_progress(slug, e)
+        return len(eps)
+    async with _write_db() as db:
+        q = "SELECT episode, duration FROM watch_progress WHERE slug=? AND episode IN (%s)" % ",".join("?" * len(eps))
+        async with db.execute(q, (slug, *eps)) as cur:
+            durs = {int(r[0]): int(r[1] or 0) for r in await cur.fetchall()}
+        for e in eps:
+            d = durs.get(e) or 1
+            await db.execute("""INSERT OR REPLACE INTO watch_progress(slug, episode, progress, duration, updated_at)
+                VALUES(?, ?, ?, ?, CURRENT_TIMESTAMP)""", (slug, e, d, d))
+            await db.execute("DELETE FROM sync_tombstones WHERE kind='progress' AND item_key=?", (f"{slug}|{e}",))
+        await db.commit()
+    return len(eps)
+
+
 async def clear_progress(slug: str, episode: int = None):
     """Hapus progres episode tertentu atau seluruh progres anime."""
     if not slug:

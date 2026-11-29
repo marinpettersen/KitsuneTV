@@ -72,6 +72,8 @@ public class DetailActivity extends Activity {
     private ProgressBar pbLoading;
     private RecyclerView rvEpisodes;
     private EpisodeAdapter adapter;
+    /** Episode selesai menurut backend (ikut tersinkron antar perangkat). */
+    private final Set<Integer> syncedWatched = java.util.Collections.synchronizedSet(new HashSet<>());
 
     private SharedPreferences prefs;
     private final List<Integer> originalEpisodes = new ArrayList<>();
@@ -297,8 +299,9 @@ public class DetailActivity extends Activity {
         lastResumeTimeMs = SystemClock.uptimeMillis();
         updateQuickPlayButton();
         if (adapter != null) {
-            adapter.notifyDataSetChanged();
+            adapter.refreshWatched();
         }
+        loadWatchedFromBackend();
         updateTvFocusChains();
         if (TvFocusHelper.isTv(this)) {
             // Alihkan fokus remote TV ke tombol lanjutkan atau daftar episode (jangan tertinggal di btnBack)
@@ -395,6 +398,114 @@ public class DetailActivity extends Activity {
     }
     /** Tampilan TV baru (key art + baris episode); false = layout klasik. */
     private boolean newTvLayout = false;
+
+    /** Ambil daftar episode selesai dari backend, lalu gabungkan ke tanda lokal. */
+    private void loadWatchedFromBackend() {
+        if (slug == null || slug.isEmpty()) return;
+        final String s0 = slug;
+        new Thread(() -> {
+            try {
+                String u = "http://127.0.0.1:8767/api/progress/watched?slug=" + URLEncoder.encode(s0, "UTF-8");
+                HttpURLConnection conn = (HttpURLConnection) new URL(u).openConnection();
+                conn.setConnectTimeout(2000);
+                conn.setReadTimeout(3000);
+                java.io.InputStream in = conn.getInputStream();
+                String body = new String(readAllBytesCompat(in), java.nio.charset.StandardCharsets.UTF_8);
+                in.close();
+                conn.disconnect();
+                JSONArray arr = new JSONObject(body).optJSONObject("data").optJSONArray("episodes");
+                Set<Integer> got = new HashSet<>();
+                if (arr != null) for (int i = 0; i < arr.length(); i++) got.add(arr.optInt(i));
+                runOnUiThread(() -> {
+                    if (isFinishing() || !s0.equals(slug)) return;
+                    syncedWatched.clear();
+                    syncedWatched.addAll(got);
+                    if (adapter != null) adapter.refreshWatched();
+                });
+            } catch (Exception ignored) {}
+        }).start();
+    }
+
+    private static byte[] readAllBytesCompat(java.io.InputStream in) throws java.io.IOException {
+        java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+        byte[] buf = new byte[4096];
+        int n;
+        while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+        return bo.toByteArray();
+    }
+
+    private boolean isEpisodeWatched(int ep) {
+        return syncedWatched.contains(ep) || prefs.getBoolean("watched_" + slug + "_" + ep, false);
+    }
+
+    /** Menu tahan OK / tekan lama pada ubin episode. */
+    private void showEpisodeActions(int ep) {
+        final boolean watched = isEpisodeWatched(ep);
+        final List<Integer> earlier = new ArrayList<>();
+        for (int e : originalEpisodes) if (e < ep) earlier.add(e);
+        List<String> labels = new ArrayList<>();
+        labels.add(watched ? "Tandai belum ditonton" : "Tandai sudah ditonton");
+        if (!earlier.isEmpty()) labels.add("Tandai Ep " + earlier.get(0) + "\u2013" + earlier.get(earlier.size() - 1) + " sudah ditonton");
+        labels.add("Putar episode ini");
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Episode " + ep)
+                .setItems(labels.toArray(new String[0]), (d, which) -> {
+                    String pick = labels.get(which);
+                    if (pick.startsWith("Putar")) {
+                        playEpisode(ep);
+                    } else if (pick.startsWith("Tandai Ep")) {
+                        setEpisodesWatched(earlier, true);
+                    } else {
+                        List<Integer> one = new ArrayList<>();
+                        one.add(ep);
+                        setEpisodesWatched(one, !watched);
+                    }
+                })
+                .setNegativeButton("Batal", null)
+                .show();
+    }
+
+    private void setEpisodesWatched(List<Integer> eps, boolean watched) {
+        if (eps.isEmpty()) return;
+        SharedPreferences.Editor ed = prefs.edit();
+        SharedPreferences.Editor pe = getSharedPreferences("tatap_player_prefs", MODE_PRIVATE).edit();
+        for (int e : eps) {
+            if (watched) {
+                ed.putBoolean("watched_" + slug + "_" + e, true);
+                syncedWatched.add(e);
+            } else {
+                ed.remove("watched_" + slug + "_" + e);
+                pe.remove("prog_" + slug + "_" + e).remove("dur_" + slug + "_" + e);
+                syncedWatched.remove(e);
+            }
+        }
+        ed.apply();
+        pe.apply();
+        if (adapter != null) adapter.refreshWatched();
+        Toast.makeText(this, (eps.size() == 1 ? "Episode " + eps.get(0) : eps.size() + " episode")
+                + (watched ? " ditandai sudah ditonton" : " ditandai belum ditonton"), Toast.LENGTH_SHORT).show();
+        final String s0 = slug;
+        final List<Integer> copy = new ArrayList<>(eps);
+        new Thread(() -> {
+            try {
+                JSONObject b = new JSONObject();
+                b.put("slug", s0);
+                b.put("episodes", new JSONArray(copy));
+                b.put("watched", watched);
+                HttpURLConnection conn = (HttpURLConnection) new URL("http://127.0.0.1:8767/api/progress/watched").openConnection();
+                conn.setRequestMethod("POST");
+                conn.setRequestProperty("Content-Type", "application/json");
+                conn.setDoOutput(true);
+                conn.setConnectTimeout(2000);
+                conn.setReadTimeout(5000);
+                java.io.OutputStream os = conn.getOutputStream();
+                os.write(b.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                os.close();
+                conn.getResponseCode();
+                conn.disconnect();
+            } catch (Exception ignored) {}
+        }).start();
+    }
 
     private void playEpisode(int ep) {
         prefs.edit()
@@ -817,15 +928,16 @@ public class DetailActivity extends Activity {
 
         public void setEpisodes(List<Integer> list) {
             episodes.clear();
+            if (list != null) episodes.addAll(list);
+            refreshWatched();
+        }
+
+        /** Hitung ulang status tonton (tanda lokal + backend) lalu gambar ulang. */
+        public void refreshWatched() {
             cachedWatchedSet.clear();
             cachedLastPlayedEp = lastPlayedEp();
-            if (list != null) {
-                episodes.addAll(list);
-                for (int ep : list) {
-                    if (prefs.getBoolean("watched_" + slug + "_" + ep, false)) {
-                        cachedWatchedSet.add(ep);
-                    }
-                }
+            for (int ep : episodes) {
+                if (isEpisodeWatched(ep)) cachedWatchedSet.add(ep);
             }
             notifyDataSetChanged();
         }
@@ -881,6 +993,10 @@ public class DetailActivity extends Activity {
             holder.itemView.setOnClickListener(v -> {
                 HapticHelper.performClick(v);
                 playEpisode(ep);
+            });
+            holder.itemView.setOnLongClickListener(v -> {
+                showEpisodeActions(ep);
+                return true;
             });
         }
 
