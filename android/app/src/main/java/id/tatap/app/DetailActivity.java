@@ -433,6 +433,7 @@ public class DetailActivity extends Activity {
         intent.putExtra("title", title);
         intent.putExtra("poster", poster);
         intent.putExtra("type", type);
+        if (synopsis != null) intent.putExtra("synopsis", synopsis.length() > 600 ? synopsis.substring(0, 600) : synopsis);
         intent.putIntegerArrayListExtra("episode_list", new ArrayList<>(originalEpisodes));
         startActivity(intent);
     }

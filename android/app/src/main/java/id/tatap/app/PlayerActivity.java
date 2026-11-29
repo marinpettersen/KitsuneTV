@@ -152,6 +152,10 @@ public class PlayerActivity extends Activity {
     private float holdOriginalSpeed = 1.0f;
     private int holdRewindAccumMs = 0;
     private TextView tvPlayerTitle, tvSubStatus;
+    private TextView tvPlayerClock, tvPlayerEndsAt;
+    private View layoutPauseOverlay;
+    private TextView tvPauseTitle, tvPauseMeta, tvPauseSynopsis;
+    private String synopsis;
     private ImageButton btnPlayerBack;
     private View layoutTopBar;
     private View layoutBuffering;
@@ -690,6 +694,14 @@ public class PlayerActivity extends Activity {
         tvPlayerTitle = findViewById(R.id.tv_player_title);
         tvSubStatus = findViewById(R.id.tv_sub_status);
         btnPlayerBack = findViewById(R.id.btn_player_back);
+        tvPlayerClock = findViewById(R.id.tv_player_clock);
+        tvPlayerEndsAt = findViewById(R.id.tv_player_ends_at);
+        layoutPauseOverlay = findViewById(R.id.layout_pause_overlay);
+        tvPauseTitle = findViewById(R.id.tv_pause_title);
+        tvPauseMeta = findViewById(R.id.tv_pause_meta);
+        tvPauseSynopsis = findViewById(R.id.tv_pause_synopsis);
+        synopsis = getIntent().getStringExtra("synopsis");
+        updatePlayerClock();
 
         layoutBuffering = findViewById(R.id.layout_buffering);
         tvBufferingText = findViewById(R.id.tv_buffering_text);
@@ -1414,6 +1426,8 @@ public class PlayerActivity extends Activity {
             @Override
             public void onIsPlayingChanged(boolean isPlaying) {
                 isVideoPlaying = isPlaying;
+                if (isPlaying) hidePauseOverlay(); else schedulePauseOverlay();
+                updatePlayerClock();
                 if (isPlaying) {
                     handler.removeCallbacks(subtitleSyncRunnable);
                     handler.post(subtitleSyncRunnable);
@@ -1487,6 +1501,8 @@ public class PlayerActivity extends Activity {
                 btnScreenLock.setVisibility(isVisible && !isScreenLocked && isLandscape ? View.VISIBLE : View.GONE);
             }
             if (isVisible) {
+                hidePauseOverlay();
+                updatePlayerClock();
                 handler.removeCallbacks(hideTopBarRunnable);
                 handler.postDelayed(hideTopBarRunnable, 5000);
                 bindExoControlButtons();
@@ -1498,6 +1514,7 @@ public class PlayerActivity extends Activity {
                     btnExoSettings.setVisibility(View.VISIBLE);
                 }
             } else {
+                schedulePauseOverlay();
                 if (!TvFocusHelper.isTv(this)) {
                     applySystemUiVisibility();
                 }
@@ -1798,6 +1815,76 @@ public class PlayerActivity extends Activity {
 
     private final Runnable hideTopBarRunnable = this::hideTopBar;
 
+    private final Runnable clockRunnable = this::updatePlayerClock;
+    private final Runnable pauseOverlayRunnable = this::showPauseOverlay;
+
+    /** Jam sekarang + perkiraan selesai episode (memperhitungkan kecepatan putar). */
+    private void updatePlayerClock() {
+        handler.removeCallbacks(clockRunnable);
+        if (tvPlayerClock == null) return;
+        java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("HH.mm", java.util.Locale.getDefault());
+        long now = System.currentTimeMillis();
+        tvPlayerClock.setText(fmt.format(new java.util.Date(now)));
+        long remain = remainingPlaybackMs();
+        if (tvPlayerEndsAt != null) {
+            if (remain > 0) {
+                tvPlayerEndsAt.setText("Selesai pukul " + fmt.format(new java.util.Date(now + remain)));
+                tvPlayerEndsAt.setVisibility(View.VISIBLE);
+            } else {
+                tvPlayerEndsAt.setVisibility(View.GONE);
+            }
+        }
+        if (layoutTopBar != null && layoutTopBar.getVisibility() == View.VISIBLE) {
+            handler.postDelayed(clockRunnable, 10_000);
+        }
+    }
+
+    /** Sisa waktu tonton nyata (ms) dibagi kecepatan putar; 0 bila durasi belum diketahui. */
+    private long remainingPlaybackMs() {
+        if (player == null) return 0;
+        long dur = player.getDuration();
+        if (dur == androidx.media3.common.C.TIME_UNSET || dur <= 0 || player.isCurrentMediaItemLive()) return 0;
+        long left = Math.max(0, dur - player.getCurrentPosition());
+        float speed = player.getPlaybackParameters().speed;
+        return (long) (left / (speed > 0 ? speed : 1f));
+    }
+
+    /** Tampilkan layar jeda 4 detik setelah video dijeda dan kontrol tersembunyi. */
+    private void schedulePauseOverlay() {
+        handler.removeCallbacks(pauseOverlayRunnable);
+        handler.postDelayed(pauseOverlayRunnable, 4000);
+    }
+
+    private void showPauseOverlay() {
+        if (layoutPauseOverlay == null || player == null) return;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode()) return;
+        if (player.getPlayWhenReady() || player.getPlaybackState() != Player.STATE_READY) return;
+        if (playerView != null && playerView.isControllerFullyVisible()) return;
+        if (tvPauseTitle != null) tvPauseTitle.setText(title != null ? title : "");
+        if (tvPauseMeta != null) {
+            String meta = "Episode " + ep;
+            long remain = remainingPlaybackMs();
+            if (remain > 0) meta += " \u00B7 sisa " + Math.max(1, Math.round(remain / 60000.0)) + " menit";
+            tvPauseMeta.setText(meta);
+        }
+        if (tvPauseSynopsis != null) {
+            boolean has = synopsis != null && !synopsis.trim().isEmpty();
+            tvPauseSynopsis.setText(has ? synopsis.trim() : "");
+            tvPauseSynopsis.setVisibility(has ? View.VISIBLE : View.GONE);
+        }
+        layoutPauseOverlay.animate().cancel();
+        layoutPauseOverlay.setVisibility(View.VISIBLE);
+        layoutPauseOverlay.animate().alpha(1f).setDuration(350).start();
+    }
+
+    private void hidePauseOverlay() {
+        handler.removeCallbacks(pauseOverlayRunnable);
+        if (layoutPauseOverlay == null || layoutPauseOverlay.getVisibility() != View.VISIBLE) return;
+        layoutPauseOverlay.animate().cancel();
+        layoutPauseOverlay.animate().alpha(0f).setDuration(150)
+                .withEndAction(() -> layoutPauseOverlay.setVisibility(View.GONE)).start();
+    }
+
     private void showTopBarBriefly() {
         boolean isLandscape = TvFocusHelper.isTv(this) || getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
         if (!isLandscape) {
@@ -1806,6 +1893,8 @@ public class PlayerActivity extends Activity {
         }
         if (layoutTopBar != null) {
             layoutTopBar.setVisibility(View.VISIBLE);
+            hidePauseOverlay();
+            updatePlayerClock();
             handler.removeCallbacks(hideTopBarRunnable);
             handler.postDelayed(hideTopBarRunnable, 5000);
         }
@@ -5179,6 +5268,8 @@ public class PlayerActivity extends Activity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        handler.removeCallbacks(clockRunnable);
+        handler.removeCallbacks(pauseOverlayRunnable);
         isVideoPlaying = false;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && backInvokedCallback != null) {
             try {
