@@ -142,7 +142,7 @@
                 android:layout_marginStart="4dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:drawableStart="@drawable/ic_close"
-                android:drawableTint="#E8A25C"
+                android:drawableTint="@color/text_accent"
                 android:padding="5dp" />
         </LinearLayout>
 
@@ -515,7 +515,7 @@
             android:layout_marginEnd="8dp"
             android:drawableStart="@drawable/ic_filter"
             android:drawablePadding="5dp"
-            android:drawableTint="#E8A25C"
+            android:drawableTint="@color/text_accent"
             android:text="Filter"
             android:textColor="@color/accent_cyan"
             android:textSize="@dimen/text_subhead"
@@ -809,7 +809,7 @@
                 android:paddingHorizontal="10dp"
                 android:drawableStart="@drawable/ic_more_vert"
                 android:drawablePadding="4dp"
-                android:drawableTint="#E8A25C"
+                android:drawableTint="@color/text_accent"
                 android:text="Menu"
                 android:textColor="@color/text_primary"
                 android:textSize="@dimen/text_caption"

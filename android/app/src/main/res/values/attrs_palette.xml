@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Palet tema: diisi Theme.Tatap / Theme.Tatap.Amoled + overlay Accent.* (Palette.java) -->
+    <attr name="kitBgRoot" format="color" />
+    <attr name="kitSurface" format="color" />
+    <attr name="kitSurfaceElevated" format="color" />
+    <attr name="kitBorder" format="color" />
+    <attr name="kitAccent" format="color" />
+    <!-- Varian transparan latar untuk <gradient> (gradien tidak bisa membaca res/color yang ber-?attr) -->
+    <attr name="kitBgA00" format="color" />
+    <attr name="kitBgA66" format="color" />
+    <attr name="kitBgA80" format="color" />
+    <attr name="kitBgAc8" format="color" />
+    <attr name="kitBgAf0" format="color" />
+</resources>

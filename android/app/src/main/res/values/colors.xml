@@ -1,11 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Graphite neutral ramp: dim room at night, posters carry the color -->
-    <color name="bg_root">#101012</color>
-    <color name="bg_surface">#17171A</color>
-    <color name="bg_surface_elevated">#1E1E22</color>
-    <color name="border_soft">#2A2A2F</color>
-    <color name="border_focus">#E8A25C</color>
+    <!-- Latar, permukaan, garis dan aksen kini warna tema: res/color/*.xml + values/themes.xml (Palette.java) -->
 
     <!-- Semantic Typography Colors -->
     <color name="text_primary">#F2F0EC</color>
@@ -13,21 +8,10 @@
     <color name="text_muted">#8E8B86</color>
     <color name="text_dim">#6B6964</color>
     <color name="text_hint">#55534F</color>
-    <color name="text_accent">#E8A25C</color>
     <color name="text_success">#6FBF8A</color>
     <color name="text_warning">#D9B25C</color>
     <color name="text_danger">#E0645C</color>
 
-    <!-- Single warm accent (lamp amber). Legacy names kept so existing references stay valid -->
-    <color name="accent_cyan">#E8A25C</color>
-    <color name="accent_cyan_glow">#33E8A25C</color>
-    <color name="accent_sakura">#E8A25C</color>
-    <color name="accent_sakura_soft">#26E8A25C</color>
-    <color name="hud_background">#E6101012</color>
-
     <!-- Modern Glassmorphism & Translucent Accents -->
-    <color name="bg_glass_card">#2017171A</color>
-    <color name="bg_glass_capsule">#E617171A</color>
     <color name="badge_glass_scrim">#8A000000</color>
-    <color name="tab_pill_active">#1FE8A25C</color>
 </resources>

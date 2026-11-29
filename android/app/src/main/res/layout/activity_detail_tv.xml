@@ -143,7 +143,7 @@
                         android:fontFamily="sans-serif-medium"
                         android:paddingHorizontal="6dp"
                         android:paddingVertical="1dp"
-                        android:textColor="#E8A25C"
+                        android:textColor="@color/text_accent"
                         android:textSize="11sp"
                         android:visibility="gone" />
                 </LinearLayout>
@@ -344,7 +344,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="32dp"
                 android:layout_marginEnd="10dp"
-                android:backgroundTint="#1E1E22"
+                android:backgroundTint="@color/bg_surface_elevated"
                 android:fontFamily="sans-serif-medium"
                 android:focusable="true"
                 android:insetTop="0dp"
@@ -356,7 +356,7 @@
                 android:textColor="#FFC9C5BD"
                 android:textSize="12sp"
                 app:cornerRadius="16dp"
-                app:strokeColor="#2A2A2F"
+                app:strokeColor="@color/border_soft"
                 app:strokeWidth="1dp" />
 
             <androidx.recyclerview.widget.RecyclerView

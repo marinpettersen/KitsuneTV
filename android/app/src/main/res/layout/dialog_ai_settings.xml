@@ -364,7 +364,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="34dp"
                     android:text="Simpan"
-                    android:textColor="#101012"
+                    android:textColor="@color/bg_root"
                     android:backgroundTint="@color/accent_cyan"
                     android:textSize="@dimen/text_badge"
                     android:fontFamily="sans-serif-medium" />

@@ -285,7 +285,7 @@
                 android:textAllCaps="false"
                 android:textSize="13sp"
                 android:letterSpacing="0"
-                android:textColor="#101012"
+                android:textColor="@color/bg_root"
                 android:backgroundTint="#F2F0EC"
                 app:cornerRadius="20dp"
                 android:focusable="true" />

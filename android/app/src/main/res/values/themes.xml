@@ -1,13 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Tatap" parent="Theme.MaterialComponents.NoActionBar">
-        <item name="colorPrimary">@color/accent_cyan</item>
-        <item name="colorPrimaryVariant">@color/bg_root</item>
+        <!-- Grafit (bawaan) + aksen amber -->
+        <item name="kitBgRoot">#101012</item>
+        <item name="kitSurface">#17171A</item>
+        <item name="kitSurfaceElevated">#1E1E22</item>
+        <item name="kitBorder">#2A2A2F</item>
+        <item name="kitAccent">#E8A25C</item>
+        <item name="kitBgA00">#00101012</item>
+        <item name="kitBgA66">#66101012</item>
+        <item name="kitBgA80">#80101012</item>
+        <item name="kitBgAc8">#C8101012</item>
+        <item name="kitBgAf0">#F0101012</item>
+        <item name="colorPrimary">?attr/kitAccent</item>
+        <item name="colorPrimaryVariant">?attr/kitBgRoot</item>
         <item name="colorOnPrimary">#FFFFFF</item>
-        <item name="colorSecondary">@color/accent_cyan</item>
-        <item name="android:statusBarColor">@color/bg_root</item>
-        <item name="android:navigationBarColor">@color/bg_root</item>
-        <item name="android:windowBackground">@color/bg_root</item>
+        <item name="colorSecondary">?attr/kitAccent</item>
+        <item name="android:statusBarColor">?attr/kitBgRoot</item>
+        <item name="android:navigationBarColor">?attr/kitBgRoot</item>
+        <item name="android:windowBackground">?attr/kitBgRoot</item>
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
     </style>
+
+    <!-- Mode AMOLED: hitam pekat, permukaan abu sangat gelap -->
+    <style name="Theme.Tatap.Amoled">
+        <item name="kitBgRoot">#000000</item>
+        <item name="kitSurface">#121212</item>
+        <item name="kitSurfaceElevated">#1A1A1A</item>
+        <item name="kitBorder">#262626</item>
+        <item name="kitBgA00">#00000000</item>
+        <item name="kitBgA66">#66000000</item>
+        <item name="kitBgA80">#80000000</item>
+        <item name="kitBgAc8">#C8000000</item>
+        <item name="kitBgAf0">#F0000000</item>
+    </style>
+
+    <!-- Warna aksen (overlay di atas tema) -->
+    <style name="Accent.Amber" parent=""><item name="kitAccent">#E8A25C</item></style>
+    <style name="Accent.Putih" parent=""><item name="kitAccent">#F2F0EC</item></style>
+    <style name="Accent.Sakura" parent=""><item name="kitAccent">#EC8FAE</item></style>
+    <style name="Accent.Biru" parent=""><item name="kitAccent">#74A9EC</item></style>
+    <style name="Accent.Hijau" parent=""><item name="kitAccent">#74C690</item></style>
+    <style name="Accent.Ungu" parent=""><item name="kitAccent">#B39AF0</item></style>
 </resources>

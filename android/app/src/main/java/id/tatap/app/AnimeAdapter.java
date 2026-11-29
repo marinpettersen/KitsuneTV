@@ -147,7 +147,7 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             if ("seasonal".equalsIgnoreCase(lane)) {
                 holder.tvSubtitle.setText("Musim ini");
                 holder.tvTitle.setTextColor(0xFFF2F0EC);
-                holder.viewIndicator.setBackgroundColor(0xFFE8A25C);
+                holder.viewIndicator.setBackgroundColor(Palette.accent);
             } else if ("long_running".equalsIgnoreCase(lane)) {
                 holder.tvSubtitle.setText("Tayang panjang");
                 holder.tvTitle.setTextColor(0xFFF2F0EC);
@@ -155,7 +155,7 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             } else {
                 holder.tvSubtitle.setText("");
                 holder.tvTitle.setTextColor(0xFFF2F0EC);
-                holder.viewIndicator.setBackgroundColor(0xFFE8A25C);
+                holder.viewIndicator.setBackgroundColor(Palette.accent);
             }
             return;
         }
@@ -217,7 +217,7 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         } else if (episode > 0) {
             holder.tvBadgeEp.setText("Ep " + episode);
             holder.tvBadgeEp.setBackgroundResource(R.drawable.bg_badge_sub);
-            holder.tvBadgeEp.setTextColor(0xFFE8A25C);
+            holder.tvBadgeEp.setTextColor(Palette.accent);
         } else if ("TAMAT".equalsIgnoreCase(badge) || isFinished) {
             holder.tvBadgeEp.setText("Tamat");
             holder.tvBadgeEp.setBackgroundResource(R.drawable.bg_badge_tamat);

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Hero beranda TV: latar gelap di kiri (tempat teks), gambar terlihat di kanan -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <gradient android:angle="0" android:startColor="#FF101012" android:centerColor="#C8101012" android:centerX="0.42" android:endColor="#00101012" />
+    <gradient android:angle="0" android:startColor="?attr/kitBgRoot" android:centerColor="?attr/kitBgAc8" android:centerX="0.42" android:endColor="?attr/kitBgA00" />
 </shape>

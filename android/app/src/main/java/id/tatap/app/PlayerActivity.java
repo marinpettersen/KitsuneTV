@@ -580,6 +580,7 @@ public class PlayerActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        Palette.apply(this);
         super.onCreate(savedInstanceState);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         boolean isTvOrLandscape = TvFocusHelper.isTv(this) || getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
@@ -5777,9 +5778,9 @@ public class PlayerActivity extends Activity {
         androidx.media3.ui.TimeBar timeBar = playerView.findViewById(androidx.media3.ui.R.id.exo_progress);
         if (timeBar instanceof androidx.media3.ui.DefaultTimeBar) {
             androidx.media3.ui.DefaultTimeBar dtb = (androidx.media3.ui.DefaultTimeBar) timeBar;
-            dtb.setPlayedColor(0xFFE8A25C);
-            dtb.setScrubberColor(0xFFE8A25C);
-            dtb.setBufferedColor(0x66E8A25C);
+            dtb.setPlayedColor(Palette.accent);
+            dtb.setScrubberColor(Palette.accent);
+            dtb.setBufferedColor(Palette.accentAlpha(0x66));
             dtb.setUnplayedColor(0x33FFFFFF);
             dtb.setKeyTimeIncrement(10000);
             dtb.setFocusable(true);
@@ -5789,10 +5790,10 @@ public class PlayerActivity extends Activity {
                 v.animate().cancel();
                 v.animate().scaleY(scaleY).setDuration(120).start();
                 if (hasFocus) {
-                    dtb.setScrubberColor(0xFFE8A25C);
+                    dtb.setScrubberColor(Palette.accent);
                     if (playerView != null) playerView.showController();
                 } else {
-                    dtb.setScrubberColor(0xFFE8A25C);
+                    dtb.setScrubberColor(Palette.accent);
                 }
             });
         }
@@ -5973,7 +5974,7 @@ public class PlayerActivity extends Activity {
             btnExoSub.setFocusable(true);
             btnExoSub.setAlpha(subEnabled ? 1.0f : 0.55f);
             if (btnExoSub instanceof ImageView) {
-                ((ImageView) btnExoSub).setColorFilter(subEnabled ? 0xFFE8A25C : 0xFFFFFFFF);
+                ((ImageView) btnExoSub).setColorFilter(subEnabled ? Palette.accent : 0xFFFFFFFF);
             }
             btnExoSub.setOnClickListener(v -> {
                 HapticHelper.performClick(v);
@@ -6579,12 +6580,12 @@ public class PlayerActivity extends Activity {
             if (itemEp == ep) {
                 // Active playing episode: Apple Blue highlight
                 holder.card.setCardBackgroundColor(0xFF2A2620);
-                holder.card.setStrokeColor(0xFFE8A25C);
+                holder.card.setStrokeColor(Palette.accent);
                 holder.card.setStrokeWidth(dpToPx(1));
-                holder.tvTitle.setTextColor(0xFFE8A25C);
+                holder.tvTitle.setTextColor(Palette.accent);
                 holder.tvBadge.setVisibility(View.VISIBLE);
                 holder.tvBadge.setText("MEMUTAR");
-                holder.tvBadge.setTextColor(0xFFE8A25C);
+                holder.tvBadge.setTextColor(Palette.accent);
             } else if (watchedSet.contains(itemEp)) {
                 // Watched episode
                 holder.card.setCardBackgroundColor(0xFF18181C);
@@ -6596,7 +6597,7 @@ public class PlayerActivity extends Activity {
                 holder.tvBadge.setTextColor(0xFF6FBF8A);
             } else {
                 // Unwatched episode
-                holder.card.setCardBackgroundColor(0xFF1E1E22);
+                holder.card.setCardBackgroundColor(Palette.surfaceElevated);
                 holder.card.setStrokeColor(0xFF2C2C34);
                 holder.card.setStrokeWidth(dpToPx(1));
                 holder.tvTitle.setTextColor(0xFFF5F5F7);
@@ -6655,10 +6656,10 @@ public class PlayerActivity extends Activity {
             boolean isSel = (selectedRange != null && selectedRange.label.equals(r.label));
             if (isSel) {
                 holder.card.setCardBackgroundColor(0xFF2A2620);
-                holder.card.setStrokeColor(0xFFE8A25C);
-                holder.tvLabel.setTextColor(0xFFE8A25C);
+                holder.card.setStrokeColor(Palette.accent);
+                holder.tvLabel.setTextColor(Palette.accent);
             } else {
-                holder.card.setCardBackgroundColor(0xFF1E1E22);
+                holder.card.setCardBackgroundColor(Palette.surfaceElevated);
                 holder.card.setStrokeColor(0xFF2C2C34);
                 holder.tvLabel.setTextColor(0xFFA1A1A6);
             }

@@ -181,6 +181,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        Palette.apply(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
         // Root layout sudah menggambar bg_root penuh layar; windowBackground yang sama
@@ -1006,7 +1007,7 @@ public class MainActivity extends Activity {
         });
 
         if (swipeRefreshLayout != null) {
-            swipeRefreshLayout.setColorSchemeColors(0xFFE8A25C, 0xFF8A5A2E);
+            swipeRefreshLayout.setColorSchemeColors(Palette.accent, 0xFF8A5A2E);
             swipeRefreshLayout.setProgressBackgroundColorSchemeColor(0xFF131315);
             swipeRefreshLayout.setOnRefreshListener(() -> {
                 HapticHelper.performTick(swipeRefreshLayout);
@@ -1433,7 +1434,7 @@ public class MainActivity extends Activity {
         layoutCommandBanner.animate().cancel();
         layoutCommandBanner.setAlpha(1.0f);
         tvCommandOutput.setText(message);
-        tvCommandOutput.setTextColor(isError ? 0xFFE0645C : 0xFFE8A25C);
+        tvCommandOutput.setTextColor(isError ? 0xFFE0645C : Palette.accent);
         layoutCommandBanner.setVisibility(View.VISIBLE);
 
         bannerHandler.removeCallbacks(hideBannerRunnable);
@@ -2209,7 +2210,7 @@ public class MainActivity extends Activity {
                 boolean isEnabled = sp.getBoolean("pref_safemode", true);
                 if (tvBadge != null) {
                     tvBadge.setText(isEnabled ? "Aktif" : "Mati");
-                    tvBadge.setTextColor(isEnabled ? 0xFFE8A25C : 0xFF8E8B86);
+                    tvBadge.setTextColor(isEnabled ? Palette.accent : 0xFF8E8B86);
                 }
                 if (tvDesc != null) {
                     tvDesc.setText(isEnabled
@@ -2246,7 +2247,7 @@ public class MainActivity extends Activity {
                 boolean isEnabled = sp.getBoolean("pref_general_haptic", sp.getBoolean("pref_haptic", true));
                 if (tvBadge != null) {
                     tvBadge.setText(isEnabled ? "Aktif" : "Mati");
-                    tvBadge.setTextColor(isEnabled ? 0xFFE8A25C : 0xFF8E8B86);
+                    tvBadge.setTextColor(isEnabled ? Palette.accent : 0xFF8E8B86);
                 }
                 if (tvDesc != null) {
                     tvDesc.setText("Getaran saat menyentuh tombol. Getar ikut adegan: :haptic scene");
@@ -2278,7 +2279,7 @@ public class MainActivity extends Activity {
                 String mode = TvFocusHelper.homeLayout(this);
                 if (tvBadge != null) {
                     tvBadge.setText(homeLayoutLabel(mode));
-                    tvBadge.setTextColor("klasik".equals(mode) ? 0xFF8E8B86 : 0xFFE8A25C);
+                    tvBadge.setTextColor("klasik".equals(mode) ? 0xFF8E8B86 : Palette.accent);
                 }
             };
             updateUI.run();
@@ -2292,6 +2293,33 @@ public class MainActivity extends Activity {
                 Toast.makeText(this, "Tampilan Beranda: " + homeLayoutLabel(next), Toast.LENGTH_SHORT).show();
             });
         }
+
+        // Mode AMOLED & warna aksen: simpan lalu buat ulang layar agar tema baru dipakai.
+        SharedPreferences themeSp = getSharedPreferences(Palette.PREFS, MODE_PRIVATE);
+        TextView amoledBadge = dialog.findViewById(R.id.tv_amoled_badge);
+        View itemAmoled = dialog.findViewById(R.id.cmd_item_amoled);
+        if (amoledBadge != null) {
+            boolean on = themeSp.getBoolean(Palette.KEY_AMOLED, false);
+            amoledBadge.setText(on ? "Aktif" : "Mati");
+            amoledBadge.setTextColor(on ? Palette.accent : 0xFF8E8B86);
+        }
+        if (itemAmoled != null) itemAmoled.setOnClickListener(v -> {
+            boolean next = !themeSp.getBoolean(Palette.KEY_AMOLED, false);
+            themeSp.edit().putBoolean(Palette.KEY_AMOLED, next).apply();
+            Toast.makeText(this, "Mode AMOLED: " + (next ? "Aktif" : "Mati"), Toast.LENGTH_SHORT).show();
+            dialog.dismiss();
+            recreate();
+        });
+        TextView accentBadge = dialog.findViewById(R.id.tv_accent_badge);
+        View itemAccent = dialog.findViewById(R.id.cmd_item_accent);
+        if (accentBadge != null) accentBadge.setText(Palette.ACCENT_LABELS[Palette.accentIndex(themeSp)]);
+        if (itemAccent != null) itemAccent.setOnClickListener(v -> {
+            int next = (Palette.accentIndex(themeSp) + 1) % Palette.ACCENT_KEYS.length;
+            themeSp.edit().putString(Palette.KEY_ACCENT, Palette.ACCENT_KEYS[next]).apply();
+            Toast.makeText(this, "Warna aksen: " + Palette.ACCENT_LABELS[next], Toast.LENGTH_SHORT).show();
+            dialog.dismiss();
+            recreate();
+        });
 
         View itemSync = dialog.findViewById(R.id.cmd_item_sync);
         if (itemSync != null) {
@@ -3363,7 +3391,7 @@ public class MainActivity extends Activity {
         }
 
         if (btnHeaderHistory != null) {
-            btnHeaderHistory.setTextColor(isRiwayat ? 0xFFE8A25C : 0xFFA3A09A);
+            btnHeaderHistory.setTextColor(isRiwayat ? Palette.accent : 0xFFA3A09A);
         }
     }
 
