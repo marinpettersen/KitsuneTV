@@ -74,5 +74,38 @@ def test_history_rows_carry_duration(monkeypatch):
 
     monkeypatch.setattr(m, "get_progress_map", prog)
     monkeypatch.setattr(m, "get_browse_cache", no_cache)
+
+    async def no_art(rows):
+        return None
+
+    monkeypatch.setattr(m, "_refresh_history_art", no_art)
     rows = asyncio.run(m._enrich_history([{"slug": "a", "episode": 2}, {"slug": "b", "episode": 1}, {"slug": "c", "episode": 1}]))
     assert [r["duration"] for r in rows] == [1440, 0, 0]
+
+
+def test_history_rows_carry_cached_art(monkeypatch):
+    import asyncio, main as m
+
+    async def prog(slugs):
+        return {}
+
+    async def cache(key, ttl=0):
+        return {"banner": "b.jpg", "cover": "xl.jpg"} if key == "art_v1|a" else None
+
+    fetched = []
+
+    async def refresh(rows):
+        fetched.extend(r["slug"] for r in rows)
+
+    monkeypatch.setattr(m, "get_progress_map", prog)
+    monkeypatch.setattr(m, "get_browse_cache", cache)
+    monkeypatch.setattr(m, "_refresh_history_art", refresh)
+
+    async def run():
+        rows = await m._enrich_history([{"slug": "a", "episode": 1}, {"slug": "c", "episode": 1}])
+        await asyncio.sleep(0)
+        return rows
+
+    rows = asyncio.run(run())
+    assert (rows[0]["banner"], rows[0]["poster_hd"]) == ("b.jpg", "xl.jpg")
+    assert "banner" not in rows[1] and fetched == ["c"]

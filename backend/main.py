@@ -4095,11 +4095,47 @@ async def _refresh_history_episodes(slugs):
             pass
 
 
+_HISTORY_ART_TTL = 30 * 24 * 3600
+_history_art_busy = False
+
+
+async def _refresh_history_art(rows):
+    """Ambil banner & cover HD AniList untuk judul riwayat yang belum punya (hero TV).
+    Di latar dan satu per satu; hasil kosong ikut disimpan supaya tidak dicari ulang."""
+    global _history_art_busy
+    if _history_art_busy:
+        return
+    _history_art_busy = True
+    try:
+        loop = asyncio.get_running_loop()
+        for r in rows:
+            slug, title = r.get("slug") or "", r.get("title") or ""
+            if not slug or not title or await get_browse_cache(f"art_v1|{slug}", ttl=_HISTORY_ART_TTL):
+                continue
+            try:
+                info = await loop.run_in_executor(None, al.get_anime_cover_and_banner, title)
+            except Exception:
+                continue
+            await set_browse_cache(f"art_v1|{slug}", {"banner": info.get("banner") or "",
+                                                      "cover": info.get("cover") or ""})
+    finally:
+        _history_art_busy = False
+
+
 async def _enrich_history(rows):
-    """Tambahkan latest_ep (dari cache daftar episode), duration, ep_done, dan new_episode."""
+    """Tambahkan latest_ep (dari cache daftar episode), duration, ep_done, new_episode,
+    serta banner/poster_hd bila sudah ada di cache."""
     prog = await get_progress_map([r.get("slug") for r in rows])
+    missing_art = []
     for r in rows:
         slug = r.get("slug") or ""
+        art = await get_browse_cache(f"art_v1|{slug}", ttl=_HISTORY_ART_TTL) if slug else None
+        if art:
+            r["banner"] = art.get("banner") or ""
+            if art.get("cover"):
+                r["poster_hd"] = art["cover"]
+        elif slug and len(missing_art) < 12:
+            missing_art.append(r)
         ep = int(r.get("episode") or 0)
         cached = await get_browse_cache(f"episodes_v1|{slug}", ttl=14 * 24 * 3600) if slug else None
         latest = _max_episode(cached)
@@ -4110,6 +4146,8 @@ async def _enrich_history(rows):
         r["duration"] = d if d > 1 else 0
         r["ep_done"] = done
         r["new_episode"] = bool(done and latest > ep)
+    if missing_art:
+        asyncio.create_task(_refresh_history_art([dict(r) for r in missing_art]))
     return rows
 
 
