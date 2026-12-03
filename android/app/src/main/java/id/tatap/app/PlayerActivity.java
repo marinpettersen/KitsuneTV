@@ -2045,6 +2045,24 @@ public class PlayerActivity extends Activity {
         return false;
     }
 
+    /** Baris tombol tengah layar (prev / mundur / play / maju / next). */
+    private boolean isCenterRowFocused() {
+        View c = getCurrentFocus();
+        if (c == null) return false;
+        int id = c.getId();
+        return c == btnExoPrev || c == btnExoRew || c == btnExoPlayPause || c == btnExoFfwd || c == btnExoNext
+                || id == androidx.media3.ui.R.id.exo_rew || id == androidx.media3.ui.R.id.exo_rew_with_amount
+                || id == androidx.media3.ui.R.id.exo_ffwd || id == androidx.media3.ui.R.id.exo_ffwd_with_amount;
+    }
+
+    /** Item pertama baris paling bawah (pil nilai, CC, pengaturan, layar penuh). */
+    private View firstBottomRowItem() {
+        for (View v : new View[]{pillQuality, pillSpeed, pillSub, btnExoSub, btnExoPip, btnExoSettings, btnExoFullscreen}) {
+            if (v != null && v.getVisibility() == View.VISIBLE && v.isEnabled()) return v;
+        }
+        return null;
+    }
+
     private boolean isBottomBarFocused() {
         View current = getCurrentFocus();
         if (current == null || current == playerView) return false;
@@ -2457,6 +2475,23 @@ public class PlayerActivity extends Activity {
                         View curFocusUp = getCurrentFocus();
                         View timeBarUp = playerView != null ? playerView.findViewById(androidx.media3.ui.R.id.exo_progress) : null;
 
+                        if (curFocusUp != null && timeBarUp != null && (curFocusUp == timeBarUp || curFocusUp.getId() == androidx.media3.ui.R.id.exo_progress)
+                                && btnExoPlayPause != null && btnExoPlayPause.getVisibility() == View.VISIBLE) {
+                            btnExoPlayPause.requestFocus();
+                            return true;
+                        }
+
+                        if (isCenterRowFocused()) {
+                            if (isSkipVisible && btnSkipOpEd != null) {
+                                btnSkipOpEd.requestFocus();
+                                return true;
+                            }
+                            if (btnPlayerBack != null && btnPlayerBack.getVisibility() == View.VISIBLE) {
+                                btnPlayerBack.requestFocus();
+                                return true;
+                            }
+                        }
+
                         if (curFocusUp != null && timeBarUp != null && (curFocusUp == timeBarUp || curFocusUp.getId() == androidx.media3.ui.R.id.exo_progress)) {
                             if (isSkipVisible && btnSkipOpEd != null) {
                                 btnSkipOpEd.requestFocus();
@@ -2527,18 +2562,36 @@ public class PlayerActivity extends Activity {
                         View curFocusDown = getCurrentFocus();
                         View timeBarDown = playerView != null ? playerView.findViewById(androidx.media3.ui.R.id.exo_progress) : null;
 
+                        // Urutan vertikal di layar: bilah atas -> tombol tengah -> seek bar -> baris bawah.
+                        boolean timeBarShown = timeBarDown != null && timeBarDown.getVisibility() == View.VISIBLE;
                         if (curFocusDown != null && (isSkipFocused || hasFocusOnTopBar || curFocusDown == btnPlayerBack)) {
-                            if (timeBarDown != null && timeBarDown.getVisibility() == View.VISIBLE) {
+                            if (btnExoPlayPause != null && btnExoPlayPause.getVisibility() == View.VISIBLE) {
+                                btnExoPlayPause.requestFocus();
+                                return true;
+                            }
+                            if (timeBarShown) {
                                 timeBarDown.requestFocus();
                                 return true;
                             }
                         }
 
-                        if (curFocusDown != null && timeBarDown != null && (curFocusDown == timeBarDown || curFocusDown.getId() == androidx.media3.ui.R.id.exo_progress)) {
-                            if (btnExoPlayPause != null && btnExoPlayPause.getVisibility() == View.VISIBLE) {
-                                btnExoPlayPause.requestFocus();
+                        if (isCenterRowFocused()) {
+                            if (timeBarShown) {
+                                timeBarDown.requestFocus();
                                 return true;
                             }
+                            View bottom = firstBottomRowItem();
+                            if (bottom != null) bottom.requestFocus();
+                            return true;
+                        }
+
+                        if (curFocusDown != null && timeBarDown != null && (curFocusDown == timeBarDown || curFocusDown.getId() == androidx.media3.ui.R.id.exo_progress)) {
+                            View bottom = firstBottomRowItem();
+                            if (bottom != null) {
+                                bottom.requestFocus();
+                                return true;
+                            }
+                            return true;
                         }
 
                         // Sudah di baris tombol paling bawah: tidak ada apa-apa di bawahnya,
