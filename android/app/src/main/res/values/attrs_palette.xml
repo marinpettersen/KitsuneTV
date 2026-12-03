@@ -5,7 +5,20 @@
     <attr name="kitSurface" format="color" />
     <attr name="kitSurfaceElevated" format="color" />
     <attr name="kitBorder" format="color" />
+    <!-- Kaca tipis di atas hero/latar: putih transparan di tema gelap, gelap transparan di Terang. -->
+    <attr name="kitGlass" format="color" />
+    <attr name="kitGlassStroke" format="color" />
     <attr name="kitAccent" format="color" />
+    <!-- Teks dan warna status (ikut tema: gelap/terang/AMOLED) -->
+    <attr name="kitText" format="color" />
+    <attr name="kitTextSecondary" format="color" />
+    <attr name="kitTextMuted" format="color" />
+    <attr name="kitTextDim" format="color" />
+    <attr name="kitTextHint" format="color" />
+    <attr name="kitSuccess" format="color" />
+    <attr name="kitWarning" format="color" />
+    <attr name="kitDanger" format="color" />
+    <attr name="kitOnAccent" format="color" />
     <!-- Varian transparan latar untuk <gradient> (gradien tidak bisa membaca res/color yang ber-?attr) -->
     <attr name="kitBgA00" format="color" />
     <attr name="kitBgA66" format="color" />

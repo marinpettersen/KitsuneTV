@@ -128,11 +128,11 @@
                         android:drawablePadding="3dp"
                         android:fontFamily="sans-serif-medium"
                         android:gravity="center_vertical"
-                        android:textColor="#D9B25C"
+                        android:textColor="@color/text_warning"
                         android:textSize="12sp"
                         android:visibility="gone"
                         app:drawableStartCompat="@drawable/ic_star_filled"
-                        app:drawableTint="#D9B25C" />
+                        app:drawableTint="?attr/kitWarning" />
 
                     <TextView
                         android:id="@+id/tv_detail_status"
@@ -157,7 +157,7 @@
                     android:fontFamily="sans-serif-medium"
                     android:lineSpacingMultiplier="0.95"
                     android:maxLines="2"
-                    android:textColor="#FFF2F0EC"
+                    android:textColor="@color/text_primary"
                     android:textSize="28sp" />
 
                 <TextView
@@ -167,7 +167,7 @@
                     android:layout_marginTop="6dp"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:textColor="#FFC9C5BD"
+                    android:textColor="@color/text_secondary"
                     android:textSize="13sp"
                     android:visibility="gone" />
 
@@ -177,7 +177,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="Memuat episode..."
-                    android:textColor="#FF9C9890"
+                    android:textColor="@color/text_muted"
                     android:textSize="13sp" />
 
                 <HorizontalScrollView
@@ -211,7 +211,7 @@
                         android:ellipsize="end"
                         android:lineSpacingMultiplier="1.1"
                         android:maxLines="2"
-                        android:textColor="#FFB4B0A8"
+                        android:textColor="@color/text_secondary"
                         android:textSize="13sp" />
 
                     <TextView
@@ -280,7 +280,7 @@
                         app:iconGravity="textStart"
                         app:iconPadding="6dp"
                         app:iconSize="16dp"
-                        app:strokeColor="#33FFFFFF"
+                        app:strokeColor="?attr/kitBorder"
                         app:strokeWidth="1dp" />
 
                     <com.google.android.material.button.MaterialButton
@@ -336,7 +336,7 @@
                 android:layout_marginEnd="12dp"
                 android:fontFamily="sans-serif-medium"
                 android:text="Episode"
-                android:textColor="#FFF2F0EC"
+                android:textColor="@color/text_primary"
                 android:textSize="16sp" />
 
             <Button
@@ -353,7 +353,7 @@
                 android:text="Urut 1 – N"
                 android:textAllCaps="false"
                 android:letterSpacing="0"
-                android:textColor="#FFC9C5BD"
+                android:textColor="@color/text_secondary"
                 android:textSize="12sp"
                 app:cornerRadius="16dp"
                 app:strokeColor="@color/border_soft"

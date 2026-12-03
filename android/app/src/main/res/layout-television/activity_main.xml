@@ -264,7 +264,7 @@
                 android:background="@null"
                 android:drawableStart="@drawable/ic_search"
                 android:drawablePadding="6dp"
-                android:drawableTint="#86868B"
+                android:drawableTint="?attr/kitTextMuted"
                 android:hint="Cari anime..."
                 android:textColorHint="@color/text_hint"
                 android:textColor="@color/text_primary"
@@ -280,7 +280,7 @@
                 android:layout_height="20dp"
                 android:gravity="center"
                 android:drawableStart="@drawable/ic_close"
-                android:drawableTint="#86868B"
+                android:drawableTint="?attr/kitTextMuted"
                 android:padding="3dp"
                 android:visibility="gone"
                 android:clickable="true"
@@ -308,7 +308,7 @@
                 android:nextFocusRight="@+id/btn_toggle_menu"
                 android:padding="8dp"
                 android:src="@drawable/ic_server"
-                app:tint="#6FBF8A"
+                app:tint="?attr/kitSuccess"
                 android:contentDescription="Status Backend Server" />
 
             <TextView
@@ -327,7 +327,7 @@
                 android:gravity="center"
                 android:drawableStart="@drawable/ic_more_vert"
                 android:drawablePadding="4dp"
-                android:drawableTint="#A1A1A6"
+                android:drawableTint="?attr/kitTextMuted"
                 android:text="Menu"
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp"
@@ -376,7 +376,7 @@
                 android:layout_height="26dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:drawableStart="@drawable/ic_close"
-                android:drawableTint="#64748B"
+                android:drawableTint="?attr/kitTextMuted"
                 android:padding="6dp" />
         </LinearLayout>
 
@@ -785,7 +785,7 @@
                         android:fontFamily="sans-serif-medium"
                         android:maxLines="2"
                         android:lineSpacingMultiplier="0.95"
-                        android:textColor="#FFF2F0EC"
+                        android:textColor="@color/text_primary"
                         android:textSize="26sp" />
 
                     <!-- Chip info: skor, musim, episode, format, genre -->
@@ -804,7 +804,7 @@
                         android:ellipsize="end"
                         android:maxLines="2"
                         android:lineSpacingMultiplier="1.1"
-                        android:textColor="#FF9C9890"
+                        android:textColor="@color/text_muted"
                         android:textSize="13sp" />
 
                     <LinearLayout

@@ -325,12 +325,12 @@ final class TvHomeRows {
             TextView c = new TextView(activity);
             if (text.startsWith("★")) {
                 android.text.SpannableString sp = new android.text.SpannableString(text);
-                sp.setSpan(new android.text.style.ForegroundColorSpan(0xFFF2C14E), 0, 1, 0);
+                sp.setSpan(new android.text.style.ForegroundColorSpan(Palette.warning), 0, 1, 0);
                 c.setText(sp);
             } else {
                 c.setText(text);
             }
-            c.setTextColor(0xFFF2F0EC);
+            c.setTextColor(Palette.text);
             c.setTextSize(12);
             c.setSingleLine(true);
             c.setBackgroundResource(R.drawable.bg_hero_chip);

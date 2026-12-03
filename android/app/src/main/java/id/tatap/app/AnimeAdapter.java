@@ -146,15 +146,15 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
 
             if ("seasonal".equalsIgnoreCase(lane)) {
                 holder.tvSubtitle.setText("Musim ini");
-                holder.tvTitle.setTextColor(0xFFF2F0EC);
+                holder.tvTitle.setTextColor(Palette.text);
                 holder.viewIndicator.setBackgroundColor(Palette.accent);
             } else if ("long_running".equalsIgnoreCase(lane)) {
                 holder.tvSubtitle.setText("Tayang panjang");
-                holder.tvTitle.setTextColor(0xFFF2F0EC);
-                holder.viewIndicator.setBackgroundColor(0xFF6B6964);
+                holder.tvTitle.setTextColor(Palette.text);
+                holder.viewIndicator.setBackgroundColor(Palette.textMuted);
             } else {
                 holder.tvSubtitle.setText("");
-                holder.tvTitle.setTextColor(0xFFF2F0EC);
+                holder.tvTitle.setTextColor(Palette.text);
                 holder.viewIndicator.setBackgroundColor(Palette.accent);
             }
             return;

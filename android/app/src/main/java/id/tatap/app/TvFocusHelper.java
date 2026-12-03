@@ -26,7 +26,6 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 
 public class TvFocusHelper {
-    private static final int COLOR_NORMAL_STROKE = Color.parseColor("#2C2C34");
 
     public static boolean isTv(Context context) {
         if (context == null) return false;
@@ -90,7 +89,7 @@ public class TvFocusHelper {
             // Sorot border secara dinamis tanpa mengubah strokeWidth (mencegah requestLayout & outline thrashing)
             if (v instanceof MaterialCardView) {
                 MaterialCardView card = (MaterialCardView) v;
-                card.setStrokeColor(hasFocus ? Palette.accent : COLOR_NORMAL_STROKE);
+                card.setStrokeColor(hasFocus ? Palette.accent : Palette.border);
                 // Cincin tebal sebagai foreground: hanya invalidate, tidak memicu layout ulang.
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && isTv(card.getContext())) {
                     if (card.getTag(R.id.tag_orig_foreground) == null) {
@@ -103,8 +102,8 @@ public class TvFocusHelper {
                 }
             } else if (v instanceof MaterialButton) {
                 MaterialButton btn = (MaterialButton) v;
-                btn.setStrokeColor(ColorStateList.valueOf(hasFocus ? Palette.accent : Color.parseColor("#33FFFFFF")));
-                btn.setBackgroundTintList(ColorStateList.valueOf(hasFocus ? Color.parseColor("#2A2620") : Color.parseColor("#CC1A1A1D")));
+                btn.setStrokeColor(ColorStateList.valueOf(hasFocus ? Palette.accent : Palette.glassStroke));
+                btn.setBackgroundTintList(ColorStateList.valueOf(hasFocus ? Palette.accentAlpha(0x24) : Palette.alpha(Palette.surface, 0xCC)));
             } else if (v instanceof ImageButton
                     || (v != null && (v.getId() == androidx.media3.ui.R.id.exo_rew
                     || v.getId() == androidx.media3.ui.R.id.exo_rew_with_amount
@@ -122,7 +121,7 @@ public class TvFocusHelper {
                 if (hasFocus) {
                     gd.setStroke((int) (2f * density), Palette.accent);
                 } else {
-                    gd.setStroke((int) (1f * density), Color.parseColor("#33302B"));
+                    gd.setStroke((int) (1f * density), Palette.border);
                 }
             }
         });

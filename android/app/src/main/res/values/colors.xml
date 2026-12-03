@@ -2,15 +2,12 @@
 <resources>
     <!-- Latar, permukaan, garis dan aksen kini warna tema: res/color/*.xml + values/themes.xml (Palette.java) -->
 
-    <!-- Semantic Typography Colors -->
-    <color name="text_primary">#F2F0EC</color>
-    <color name="text_secondary">#D6D3CD</color>
-    <color name="text_muted">#8E8B86</color>
-    <color name="text_dim">#6B6964</color>
-    <color name="text_hint">#55534F</color>
-    <color name="text_success">#6FBF8A</color>
-    <color name="text_warning">#D9B25C</color>
-    <color name="text_danger">#E0645C</color>
+    <!-- Warna teks ikut tema: res/color/text_*.xml (?attr/kitText*). -->
+    <!-- Teks & scrim di ATAS GAMBAR (badge poster, judul kartu lanskap, hero/banner gelap) tidak ikut tema. -->
+    <color name="img_text">#F2F0EC</color>
+    <color name="img_text_secondary">#D6D3CD</color>
+    <color name="img_text_muted">#B5B1AA</color>
+    <color name="img_scrim">#B3101012</color>
 
     <!-- Modern Glassmorphism & Translucent Accents -->
     <color name="badge_glass_scrim">#8A000000</color>

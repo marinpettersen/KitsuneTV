@@ -851,13 +851,13 @@ public class MainActivity extends Activity {
     private void updateBackendStatusUI(int state) {
         if (btnStatusPower == null) return;
         if (state == 1) { // Online
-            btnStatusPower.setColorFilter(0xFF6FBF8A, PorterDuff.Mode.SRC_IN);
+            btnStatusPower.setColorFilter(Palette.success, PorterDuff.Mode.SRC_IN);
             btnStatusPower.setBackgroundResource(R.drawable.bg_status_pill);
         } else if (state == 0) { // Checking / Booting
-            btnStatusPower.setColorFilter(0xFFD9B25C, PorterDuff.Mode.SRC_IN);
+            btnStatusPower.setColorFilter(Palette.warning, PorterDuff.Mode.SRC_IN);
             btnStatusPower.setBackgroundResource(R.drawable.bg_status_pill_warn);
         } else { // Offline / Error
-            btnStatusPower.setColorFilter(0xFFE0645C, PorterDuff.Mode.SRC_IN);
+            btnStatusPower.setColorFilter(Palette.danger, PorterDuff.Mode.SRC_IN);
             btnStatusPower.setBackgroundResource(R.drawable.bg_status_pill_err);
         }
     }
@@ -1123,7 +1123,7 @@ public class MainActivity extends Activity {
 
         if (swipeRefreshLayout != null) {
             swipeRefreshLayout.setColorSchemeColors(Palette.accent, 0xFF8A5A2E);
-            swipeRefreshLayout.setProgressBackgroundColorSchemeColor(0xFF131315);
+            swipeRefreshLayout.setProgressBackgroundColorSchemeColor(Palette.surfaceElevated);
             swipeRefreshLayout.setOnRefreshListener(() -> {
                 HapticHelper.performTick(swipeRefreshLayout);
                 tabDataCache.clear();
@@ -1296,7 +1296,7 @@ public class MainActivity extends Activity {
             boolean active = keys[i].equals(currentView);
             chip.setText(labels[i]);
             chip.setBackgroundResource(active ? R.drawable.bg_tab_active : R.drawable.bg_header_button);
-            chip.setTextColor(active ? 0xFFFFFFFF : 0xFF8E8B86);
+            chip.setTextColor(active ? Palette.text : Palette.textMuted);
             if (groupTab != null) {
                 chip.setNextFocusUpId(groupTab.getId());
                 if (i == 0) chip.setNextFocusLeftId(tvTopMenu ? chip.getId() : groupTab.getId());
@@ -1575,7 +1575,7 @@ public class MainActivity extends Activity {
         layoutCommandBanner.animate().cancel();
         layoutCommandBanner.setAlpha(1.0f);
         tvCommandOutput.setText(message);
-        tvCommandOutput.setTextColor(isError ? 0xFFE0645C : Palette.accent);
+        tvCommandOutput.setTextColor(isError ? Palette.danger : Palette.accent);
         layoutCommandBanner.setVisibility(View.VISIBLE);
 
         bannerHandler.removeCallbacks(hideBannerRunnable);
@@ -2184,9 +2184,9 @@ public class MainActivity extends Activity {
                     if (chip == null) continue;
                     boolean selected = values[i].equals(current);
                     chip.setBackgroundResource(selected ? R.drawable.bg_chip_selected : R.drawable.bg_tab_inactive);
-                    chip.setTextColor(selected ? 0xFFFFFFFF : 0xFF8E8B86);
+                    chip.setTextColor(selected ? Palette.text : Palette.textMuted);
                     if (chip.getCompoundDrawables()[0] != null) {
-                        chip.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(selected ? 0xFFFFFFFF : 0xFF8E8B86));
+                        chip.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(selected ? Palette.text : Palette.textMuted));
                     }
                     chip.setOnClickListener(v -> {
                         for (int j = 0; j < ids.length; j++) {
@@ -2194,9 +2194,9 @@ public class MainActivity extends Activity {
                             if (c != null) {
                                 boolean nowSel = (j == idx);
                                 c.setBackgroundResource(nowSel ? R.drawable.bg_chip_selected : R.drawable.bg_tab_inactive);
-                                c.setTextColor(nowSel ? 0xFFFFFFFF : 0xFF8E8B86);
+                                c.setTextColor(nowSel ? Palette.text : Palette.textMuted);
                                 if (c.getCompoundDrawables()[0] != null) {
-                                    c.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(nowSel ? 0xFFFFFFFF : 0xFF8E8B86));
+                                    c.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(nowSel ? Palette.text : Palette.textMuted));
                                 }
                             }
                         }
@@ -2375,7 +2375,7 @@ public class MainActivity extends Activity {
                 boolean isEnabled = sp.getBoolean("pref_safemode", true);
                 if (tvBadge != null) {
                     tvBadge.setText(isEnabled ? "Aktif" : "Mati");
-                    tvBadge.setTextColor(isEnabled ? Palette.accent : 0xFF8E8B86);
+                    tvBadge.setTextColor(isEnabled ? Palette.accent : Palette.textMuted);
                 }
                 if (tvDesc != null) {
                     tvDesc.setText(isEnabled
@@ -2412,7 +2412,7 @@ public class MainActivity extends Activity {
                 boolean isEnabled = sp.getBoolean("pref_general_haptic", sp.getBoolean("pref_haptic", true));
                 if (tvBadge != null) {
                     tvBadge.setText(isEnabled ? "Aktif" : "Mati");
-                    tvBadge.setTextColor(isEnabled ? Palette.accent : 0xFF8E8B86);
+                    tvBadge.setTextColor(isEnabled ? Palette.accent : Palette.textMuted);
                 }
                 if (tvDesc != null) {
                     tvDesc.setText("Getaran saat menyentuh tombol. Getar ikut adegan: :haptic scene");
@@ -2444,7 +2444,7 @@ public class MainActivity extends Activity {
                 String mode = TvFocusHelper.homeLayout(this);
                 if (tvBadge != null) {
                     tvBadge.setText(homeLayoutLabel(mode));
-                    tvBadge.setTextColor("klasik".equals(mode) ? 0xFF8E8B86 : Palette.accent);
+                    tvBadge.setTextColor("klasik".equals(mode) ? Palette.textMuted : Palette.accent);
                 }
             };
             updateUI.run();
@@ -2475,19 +2475,21 @@ public class MainActivity extends Activity {
             });
         }
 
-        // Mode AMOLED & warna aksen: simpan lalu buat ulang layar agar tema baru dipakai.
+        // Tema (Gelap / Terang / AMOLED) & warna aksen: simpan lalu buat ulang layar agar tema baru dipakai.
+        // Terang baru dirancang untuk TV; di HP siklusnya tetap Gelap ↔ AMOLED sampai layar HP menyusul.
         SharedPreferences themeSp = getSharedPreferences(Palette.PREFS, MODE_PRIVATE);
         TextView amoledBadge = dialog.findViewById(R.id.tv_amoled_badge);
         View itemAmoled = dialog.findViewById(R.id.cmd_item_amoled);
         if (amoledBadge != null) {
-            boolean on = themeSp.getBoolean(Palette.KEY_AMOLED, false);
-            amoledBadge.setText(on ? "Aktif" : "Mati");
-            amoledBadge.setTextColor(on ? Palette.accent : 0xFF8E8B86);
+            amoledBadge.setText(Palette.THEME_LABELS[Palette.themeIndex(themeSp)]);
+            amoledBadge.setTextColor(Palette.accent);
         }
         if (itemAmoled != null) itemAmoled.setOnClickListener(v -> {
-            boolean next = !themeSp.getBoolean(Palette.KEY_AMOLED, false);
-            themeSp.edit().putBoolean(Palette.KEY_AMOLED, next).apply();
-            Toast.makeText(this, "Mode AMOLED: " + (next ? "Aktif" : "Mati"), Toast.LENGTH_SHORT).show();
+            int next = (Palette.themeIndex(themeSp) + 1) % Palette.THEME_KEYS.length;
+            if (!TvFocusHelper.isTv(this) && "terang".equals(Palette.THEME_KEYS[next])) next = (next + 1) % Palette.THEME_KEYS.length;
+            themeSp.edit().putString(Palette.KEY_THEME, Palette.THEME_KEYS[next])
+                    .putBoolean(Palette.KEY_AMOLED, "amoled".equals(Palette.THEME_KEYS[next])).apply();
+            Toast.makeText(this, "Tema: " + Palette.THEME_LABELS[next], Toast.LENGTH_SHORT).show();
             dialog.dismiss();
             recreate();
         });
@@ -2748,7 +2750,7 @@ public class MainActivity extends Activity {
 
         TextView title = new TextView(this);
         title.setText(heading);
-        title.setTextColor(0xFFF2F0EC);
+        title.setTextColor(Palette.text);
         title.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.text_title_large));
         box.addView(title);
 
@@ -2759,7 +2761,7 @@ public class MainActivity extends Activity {
 
         TextView info = new TextView(this);
         info.setGravity(Gravity.CENTER);
-        info.setTextColor(0xFFA3A09A);
+        info.setTextColor(Palette.textSecondary);
         info.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.text_caption));
         info.setText("Menyiapkan...");
         info.setMinLines(4);
@@ -2768,7 +2770,7 @@ public class MainActivity extends Activity {
         Button btnCancel = new Button(this);
         btnCancel.setText("Batal");
         btnCancel.setAllCaps(false);
-        btnCancel.setTextColor(0xFFF2F0EC);
+        btnCancel.setTextColor(Palette.text);
         btnCancel.setBackgroundResource(R.drawable.bg_menu_toggle);
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(dpToPx(140), dpToPx(38));
         blp.setMargins(0, dpToPx(14), 0, 0);
@@ -2879,12 +2881,12 @@ public class MainActivity extends Activity {
 
         TextView title = new TextView(this);
         title.setText("Sinkron antar perangkat");
-        title.setTextColor(0xFFF2F0EC);
+        title.setTextColor(Palette.text);
         title.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.text_title_large));
         box.addView(title);
 
         TextView status = new TextView(this);
-        status.setTextColor(0xFFA3A09A);
+        status.setTextColor(Palette.textSecondary);
         status.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.text_caption));
         status.setText("Memeriksa...");
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -2898,7 +2900,7 @@ public class MainActivity extends Activity {
         qr.setVisibility(View.GONE);
         row.addView(qr, new LinearLayout.LayoutParams(dpToPx(120), dpToPx(120)));
         TextView code = new TextView(this);
-        code.setTextColor(0xFFF2F0EC);
+        code.setTextColor(Palette.text);
         code.setTypeface(android.graphics.Typeface.MONOSPACE);
         code.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.text_body_large));
         code.setTextIsSelectable(!tv);
@@ -2909,8 +2911,8 @@ public class MainActivity extends Activity {
 
         EditText input = new EditText(this);
         input.setHint("Tempel kode dari perangkat lain");
-        input.setHintTextColor(0xFF5A6578);
-        input.setTextColor(0xFFF2F0EC);
+        input.setHintTextColor(Palette.textHint);
+        input.setTextColor(Palette.text);
         input.setSingleLine(true);
         input.setBackgroundResource(R.drawable.bg_input_field);
         input.setPadding(dpToPx(10), 0, dpToPx(10), 0);
@@ -2923,7 +2925,7 @@ public class MainActivity extends Activity {
             Button b = new Button(this);
             b.setText(label);
             b.setAllCaps(false);
-            b.setTextColor(0xFFF2F0EC);
+            b.setTextColor(Palette.text);
             b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
             b.setBackgroundResource(R.drawable.bg_menu_toggle);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(38));
@@ -3490,7 +3492,7 @@ public class MainActivity extends Activity {
             tab.setText(getTabTitleString(tab));
             tab.setGravity(Gravity.CENTER);
             tab.setPadding(dpToPx(14), 0, dpToPx(14), 0);
-            tab.setTextColor(active ? 0xFFFFFFFF : 0xFFA1A1A6);
+            tab.setTextColor(active ? Palette.text : Palette.textMuted);
             return;
         }
         boolean isVerticalSidebar = (layoutTabsContainer != null && layoutTabsContainer.getOrientation() == LinearLayout.VERTICAL);
@@ -3500,7 +3502,7 @@ public class MainActivity extends Activity {
         } else {
             tab.setBackgroundResource(active ? R.drawable.bg_tab_active : R.drawable.bg_tab_inactive);
         }
-        int color = active ? 0xFFFFFFFF : 0xFFA1A1A6;
+        int color = active ? Palette.text : Palette.textMuted;
         tab.setTextColor(color);
         if (TvFocusHelper.isTv(this) && !isVerticalSidebar) {
             updateTvTabSpannable(tab, active);
@@ -3555,7 +3557,7 @@ public class MainActivity extends Activity {
         if (icon == null) return;
 
         icon = DrawableCompat.wrap(icon.mutate());
-        int tint = active ? 0xFFFFFFFF : 0xFF8E8B86;
+        int tint = active ? Palette.text : Palette.textMuted;
         DrawableCompat.setTint(icon, tint);
 
         int iconSize = dpToPx(16);
@@ -3607,7 +3609,7 @@ public class MainActivity extends Activity {
         }
 
         if (btnHeaderHistory != null) {
-            btnHeaderHistory.setTextColor(isRiwayat ? Palette.accent : 0xFFA3A09A);
+            btnHeaderHistory.setTextColor(isRiwayat ? Palette.accent : Palette.textSecondary);
         }
     }
 
@@ -3631,7 +3633,7 @@ public class MainActivity extends Activity {
             if (chip == null) continue;
             boolean isActive = keys[i].equalsIgnoreCase(activeKey);
             chip.setBackgroundResource(isActive ? R.drawable.bg_tab_active : R.drawable.bg_header_button);
-            chip.setTextColor(isActive ? 0xFFFFFFFF : 0xFF8E8B86);
+            chip.setTextColor(isActive ? Palette.text : Palette.textMuted);
             if (isActive) activeChip = chip;
         }
 
@@ -4397,6 +4399,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        Palette.load(this);
         if (isFirstResume) {
             isFirstResume = false;
             return;
