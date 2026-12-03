@@ -6214,6 +6214,11 @@ public class PlayerActivity extends Activity {
             Toast.makeText(this, "Otomatis Lewati OP/ED: " + (newAutoSkip ? "Aktif" : "Mati"), Toast.LENGTH_SHORT).show();
         });
 
+        if (TvFocusHelper.isTv(this)) {
+            showPlayerSettingsSheetTv(qLabel, spdLabel, subLabel, offsetLabel, autoSkipLabel, sp, autoSkip);
+            return;
+        }
+
         String[] menuArray = menuList.toArray(new String[0]);
         builder.setItems(menuArray, (dialog, which) -> {
             if (which >= 0 && which < actionList.size()) {
@@ -6245,6 +6250,129 @@ public class PlayerActivity extends Activity {
             }
         });
         TvFocusHelper.applyDialogTvFocus(builder.show());
+    }
+
+    /**
+     * Sheet pengaturan versi TV (desain baru): panel kanan, baris berikon dengan nilai mono, lalu
+     * toggle "Putar via ani.pm" (= Menu → Sumber ani.pm, berlaku untuk pemutaran berikutnya) dan
+     * aksi "Pindah ke ani.pm sekarang". HP tetap memakai daftar AlertDialog.
+     */
+    private void showPlayerSettingsSheetTv(String qLabel, String spdLabel, String subLabel, String offsetLabel,
+                                           String autoSkipLabel, SharedPreferences sp, boolean autoSkip) {
+        final Dialog d = new Dialog(this);
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        d.setContentView(R.layout.dialog_player_settings_tv);
+        if (d.getWindow() != null) {
+            d.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
+            d.getWindow().setGravity(android.view.Gravity.END);
+            d.getWindow().setLayout(dpToPx(380), ViewGroup.LayoutParams.MATCH_PARENT);
+            d.getWindow().setDimAmount(0.4f);
+        }
+        TextView sub = d.findViewById(R.id.tv_ps_subtitle);
+        if (sub != null) sub.setText("Ep " + ep + " · " + activeStreamMode.toUpperCase() + " · " + qLabel);
+        LinearLayout rows = d.findViewById(R.id.layout_ps_rows);
+
+        if (hasNextEpisode()) addSheetRow(d, rows, R.drawable.ic_skip_next, "Episode berikutnya", "Ep " + getNextEpisodeNumber(), false, this::playNextEpisode);
+        if (hasPrevEpisode()) addSheetRow(d, rows, R.drawable.ic_replay_10, "Episode sebelumnya", "Ep " + getPrevEpisodeNumber(), false, this::playPrevEpisode);
+        addSheetRow(d, rows, R.drawable.ic_tab_catalog, "Kualitas", qLabel, true, this::showQualitySelectorDialog);
+        addSheetRow(d, rows, R.drawable.ic_forward_10, "Kecepatan", spdLabel, true, this::showSpeedSelectorDialog);
+        addSheetRow(d, rows, R.drawable.ic_info, "Subtitle", subLabel, true, this::showSubtitleSelectorDialog);
+        addSheetRow(d, rows, R.drawable.ic_tab_genre, "Gaya subtitle", "", true, this::showSubtitleStyleDialog);
+        addSheetRow(d, rows, R.drawable.ic_tab_schedule, "Sinkron subtitle", offsetLabel, true, this::showSubtitleOffsetPicker);
+        addSheetRow(d, rows, R.drawable.ic_pip, "Rasio layar", getAspectLabel(), false, this::cycleAspectRatio);
+        addSheetRow(d, rows, R.drawable.ic_skip_next, "Lewati OP/ED otomatis", autoSkipLabel, false, () -> {
+            boolean n = !autoSkip;
+            sp.edit().putBoolean("auto_skip_op_ed", n).apply();
+            autoSkipOpEd = n;
+            Toast.makeText(this, "Otomatis Lewati OP/ED: " + (n ? "Aktif" : "Mati"), Toast.LENGTH_SHORT).show();
+        });
+
+        View div = new View(this);
+        div.setBackgroundColor(Palette.border);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(1));
+        dlp.setMargins(0, dpToPx(8), 0, dpToPx(8));
+        rows.addView(div, dlp);
+
+        boolean anipmOn = sp.getBoolean("pref_source_anipm", false);
+        View toggle = addSheetRow(d, rows, R.drawable.ic_server, "Putar via ani.pm", anipmOn ? "Aktif" : "Mati", false, null);
+        TextView desc = new TextView(this);
+        desc.setText("Sama dengan Menu → Sumber ani.pm. Berlaku mulai pemutaran berikutnya.");
+        desc.setTextColor(Palette.textMuted);
+        desc.setTextSize(12);
+        desc.setPadding(dpToPx(42), 0, dpToPx(12), dpToPx(6));
+        rows.addView(desc);
+        toggle.setOnClickListener(v -> {
+            boolean n = !sp.getBoolean("pref_source_anipm", false);
+            sp.edit().putBoolean("pref_source_anipm", n).apply();
+            TextView val = v.findViewWithTag("ps_value");
+            if (val != null) {
+                val.setText(n ? "Aktif" : "Mati");
+                val.setTextColor(n ? Palette.accent : Palette.textSecondary);
+            }
+        });
+        TextView tv = toggle.findViewWithTag("ps_value");
+        if (tv != null && anipmOn) tv.setTextColor(Palette.accent);
+        addSheetRow(d, rows, R.drawable.ic_play, "Pindah ke ani.pm sekarang", "", false, () -> openAnipm(ANIPM_MANUAL));
+
+        d.setOnDismissListener(dialog -> {
+            if (isNavigatingToSubDialog) {
+                isNavigatingToSubDialog = false;
+                return;
+            }
+            if (playerView != null) {
+                playerView.showController();
+                if (btnExoSettings != null && btnExoSettings.getVisibility() == View.VISIBLE) btnExoSettings.requestFocus();
+            }
+        });
+        d.show();
+        if (rows.getChildCount() > 0) rows.getChildAt(0).requestFocus();
+    }
+
+    /** Satu baris sheet: ikon, label, nilai mono di kanan, chevron bila membuka sub-dialog. */
+    private View addSheetRow(Dialog d, LinearLayout rows, int icon, String label, String value, boolean opensSub, Runnable action) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        row.setPadding(dpToPx(12), 0, dpToPx(12), 0);
+        row.setBackgroundResource(R.drawable.bg_tv_sidebar_item);
+        row.setFocusable(true);
+        row.setClickable(true);
+        ImageView ic = new ImageView(this);
+        ic.setImageResource(icon);
+        ic.setColorFilter(Palette.textMuted);
+        row.addView(ic, new LinearLayout.LayoutParams(dpToPx(18), dpToPx(18)));
+        TextView l = new TextView(this);
+        l.setText(label);
+        l.setTextColor(Palette.text);
+        l.setTextSize(14);
+        l.setSingleLine(true);
+        l.setPadding(dpToPx(12), 0, dpToPx(8), 0);
+        row.addView(l, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView v = new TextView(this);
+        v.setTag("ps_value");
+        v.setText(value);
+        v.setTextColor(Palette.textSecondary);
+        v.setTextSize(12);
+        v.setTypeface(android.graphics.Typeface.MONOSPACE);
+        v.setSingleLine(true);
+        row.addView(v);
+        if (opensSub) {
+            TextView ch = new TextView(this);
+            ch.setText("›");
+            ch.setTextColor(Palette.textMuted);
+            ch.setTextSize(16);
+            ch.setPadding(dpToPx(8), 0, 0, 0);
+            row.addView(ch);
+        }
+        if (action != null) row.setOnClickListener(x -> {
+            if (opensSub) isNavigatingToSubDialog = true;
+            d.dismiss();
+            action.run();
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(44));
+        lp.bottomMargin = dpToPx(2);
+        rows.addView(row, lp);
+        return row;
     }
 
     private String getAspectLabel() {
