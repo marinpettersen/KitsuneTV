@@ -6206,7 +6206,7 @@ function renderSourceUI(){
   var badgeTxt = cur.anipmPref ? "ANI.PM (EMBED) ⇄" : isOtaku ? "OTAKUDESU (SUB INDO) ⇄" : (isAnichan ? "ANICHAN (FAILOVER) ⇄" : "HIANIME ⇄");
   var shortLabel = cur.anipmPref ? "ani.pm" : isOtaku ? "Otakudesu" : (isAnichan ? "AniChan" : "HiAnime");
   var sideVal = $("sidebar-src-val");
-  if(sideVal) sideVal.textContent = shortLabel.toUpperCase();
+  if(sideVal) sideVal.textContent = shortLabel.toLowerCase();
   var sb = $("sb-source");
   if(sb){
     sb.textContent = txt;
@@ -6519,8 +6519,9 @@ function initSidebar(){
   // Sidebar Controls
   var sVal = $("sidebar-src-val");
   if(sVal){
-    sVal.textContent = (cur.source || "hianime").toUpperCase();
+    sVal.textContent = (cur.source || "hianime").toLowerCase();
   }
+  refreshSidebarValues();
 
   var scf = $("sidebar-catalog-filter");
   if(scf) scf.addEventListener("click", function(){
@@ -6546,8 +6547,6 @@ function initSidebar(){
   if(stt) stt.addEventListener("click", function(){
     var t = TatapTheme.toggle();
     toast(t === "light" ? "Mode Terang Aktif" : "Mode Gelap Aktif", 1200);
-    var lbl = $("sidebar-theme-label");
-    if(lbl) lbl.textContent = t === "light" ? "Mode Gelap" : "Mode Terang";
   });
 
   var sup = $("sidebar-update");
@@ -6976,11 +6975,41 @@ function closeAiSettingsModal(){
 window.openAiSettingsModal = openAiSettingsModal;
 window.closeAiSettingsModal = closeAiSettingsModal;
 
+/** Nilai kecil (mono) di kanan item sidebar; kosong = disembunyikan. */
+function setSidebarVal(id, txt){
+  var el = $(id);
+  if(!el) return;
+  el.textContent = txt || "";
+  el.hidden = !txt;
+}
+
+/** Isi nilai sidebar yang butuh backend: mode AI Fansub, status sinkron, status backend. */
+function refreshSidebarValues(){
+  var host = $("sidebar-backend-host"), box = $("sidebar-backend");
+  if(host) host.textContent = "backend " + (location.host || "127.0.0.1:8767");
+  setSidebarVal("sidebar-theme-val", (localStorage.getItem("tatap_theme") || "dark") === "light" ? "on" : "off");
+  if(window.Tatap && window.Tatap.ping){
+    window.Tatap.ping().then(function(r){
+      if(box) box.classList.toggle("down", !(r && r.success !== false));
+    }).catch(function(){ if(box) box.classList.add("down"); });
+  }
+  if(window.Tatap && window.Tatap.getSettings){
+    window.Tatap.getSettings().then(function(r){
+      var d = (r && r.success && r.data) || {};
+      setSidebarVal("sidebar-ai-val", d.translate_apikey ? "byok" : "gratis");
+    }).catch(function(){});
+  }
+  fetch("/api/sync").then(function(x){ return x.json(); }).then(function(r){
+    if(r && r.success) renderSyncStatus(r.data);
+  }).catch(function(){});
+}
+
 function checkForUpdate(manualTrigger){
   if(manualTrigger) toast("Memeriksa update ke GitHub…", 2000);
   window.Tatap.checkUpdate(!!manualTrigger).then(function(res){
     if(res && res.success && res.data){
       var d = res.data;
+      setSidebarVal("sidebar-update-val", d.has_update ? "baru" : "ok");
       if(d.has_update){
         openUpdateModal(d);
         toast("Pembaruan KitsuneTV v" + d.latest_version + " tersedia!", 4000);
@@ -7048,10 +7077,7 @@ var TatapTheme = (function(){
     var drawerBadge = $("drawer-theme-badge");
     if(drawerBadge) drawerBadge.textContent = isLight ? "Terang" : "Gelap";
 
-    var sidebarIcon = $("sidebar-theme-icon");
-    if(sidebarIcon) sidebarIcon.innerHTML = '<use href="#icon-' + (isLight ? 'moon' : 'sun') + '"/>';
-    var sidebarLabel = $("sidebar-theme-label");
-    if(sidebarLabel) sidebarLabel.textContent = isLight ? "Mode Gelap" : "Mode Terang";
+    setSidebarVal("sidebar-theme-val", isLight ? "on" : "off");
 
     var metaTheme = document.querySelector('meta[name="theme-color"]');
     if(metaTheme) metaTheme.setAttribute("content", isLight ? "#f5f5f7" : "#07080a");
@@ -7830,6 +7856,7 @@ function init(){
         $("ai-status-prov").textContent = "Belum Disetel";
         $("ai-status-prov").className = "badge-status ongoing";
       }
+      setSidebarVal("sidebar-ai-val", "gratis");
       toast("API Key AI berhasil dihapus", 2000);
     });
   });
@@ -7850,6 +7877,7 @@ function init(){
     };
 
     window.Tatap.setSetting(payload).then(function(){
+      setSidebarVal("sidebar-ai-val", key ? "byok" : "gratis");
       toast("Pengaturan AI Fansub berhasil disimpan!", 2500);
       closeAiSettingsModal();
       if(!$("player-modal").classList.contains("hidden") && cur.subLang === "Indonesian (AI)"){
@@ -8096,6 +8124,7 @@ init();
 // ---- Sinkron antar perangkat (/api/sync, Supabase di belakang backend) ----
 function renderSyncStatus(d){
   d = d || {};
+  setSidebarVal("sidebar-sync-val", !d.configured ? "" : !d.enabled ? "off" : d.last_error ? "!" : "on");
   var st = $("sync-status"), code = $("sync-code"), ai = $("sync-ai-toggle");
   if(code) code.value = d.code || "";
   if(ai){ ai.checked = !!d.ai; ai.disabled = !d.enabled; }

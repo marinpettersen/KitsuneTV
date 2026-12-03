@@ -16,6 +16,7 @@
   --specular-inset:inset 0 1px 0 rgba(255,255,255,0.08);
   --text:#f2f0ec;
   --text-muted:#8e8b86;
+  --text-secondary:#d6d3cd;
   --text-faint:#55534f;
   --ok:#6fbf8a;
   --err:#e0645c;
@@ -75,6 +76,7 @@
   --specular-inset:inset 0 1px 0 rgba(255,255,255,0.85);
   --text:#1d1d1f;
   --text-muted:#6e6e73;
+  --text-secondary:#3a3a3e;
   --text-faint:#86868b;
   --accent:#0071e3;
   --accent-deep:#005bb5;
@@ -3484,7 +3486,7 @@ body.is-webfs-locked {
   min-width: 220px;
   max-width: 220px;
   height: 100vh;
-  background: var(--bg-elevated);
+  background: var(--surface);
   border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
@@ -3595,18 +3597,18 @@ body.is-webfs-locked {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 12px;
+  padding: 0 6px 0 16px;
   border-bottom: 1px solid var(--border-soft);
   flex-shrink: 0;
   height: 52px;
   box-sizing: border-box;
-  gap: 8px;
+  gap: 4px;
 }
 
 .sidebar-brand {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   cursor: pointer;
   min-width: 0;
   overflow: hidden;
@@ -3627,28 +3629,30 @@ body.is-webfs-locked {
 .brand-text-wrap {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 5px;
   overflow: hidden;
   white-space: nowrap;
 }
 
 .brand-name {
-  font-size: 13.5px;
-  font-weight: 800;
-  letter-spacing: 1.4px;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0;
   color: var(--text);
   line-height: 1;
 }
 
 .brand-ver {
-  font-size: 9.5px;
-  font-weight: 700;
-  color: var(--accent);
-  background: var(--accent-soft);
-  border: 1px solid rgba(232,162,92, 0.25);
-  border-radius: 4px;
-  padding: 1.5px 5.5px;
-  line-height: 1;
+  font-size: 11px;
+  font-weight: 400;
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  padding: 1px 5px;
+  line-height: 1.3;
+  flex-shrink: 0;
 }
 
 .app-sidebar.collapsed .brand-text-wrap {
@@ -3724,14 +3728,14 @@ body.is-webfs-locked {
 .sidebar-search-btn {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   width: 100%;
-  height: 36px;
-  padding: 0 10px;
+  height: 32px;
+  padding: 0 6px 0 10px;
   border-radius: 8px;
-  background: var(--surface);
+  background: var(--bg);
   border: 1px solid var(--border);
-  color: var(--text-muted);
+  color: var(--text-faint);
   cursor: pointer;
   transition: background-color 0.08s ease, color 0.08s ease, border-color 0.08s ease;
   box-sizing: border-box;
@@ -3752,15 +3756,15 @@ body.is-webfs-locked {
 }
 
 .sidebar-search-btn .ui-icon {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
   flex-shrink: 0;
-  color: var(--accent);
+  color: var(--text-muted);
 }
 
 .sidebar-search-label {
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 400;
   flex: 1 1 auto;
   text-align: left;
   white-space: nowrap;
@@ -3769,14 +3773,14 @@ body.is-webfs-locked {
 }
 
 .sidebar-search-kbd {
-  font-size: 9.5px;
+  font-size: 11px;
   font-family: var(--font-mono);
-  font-weight: 700;
-  padding: 1.5px 5px;
+  font-weight: 500;
+  padding: 2px 6px;
   border-radius: 4px;
   background: var(--surface-hover);
   border: 1px solid var(--border);
-  color: var(--text-muted);
+  color: var(--text-secondary);
   flex-shrink: 0;
 }
 
@@ -3813,10 +3817,10 @@ body.is-webfs-locked {
 }
 
 .sidebar-section-title {
-  font-size: 9.5px;
-  font-weight: 800;
-  letter-spacing: 1.2px;
-  color: var(--text-faint);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--text-muted);
   text-transform:none;
   padding: 4px 10px;
   user-select: none;
@@ -3842,18 +3846,18 @@ body.is-webfs-locked {
 .sidebar-nav-item {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
   width: 100%;
-  height: 36px;
-  min-height: 36px;
-  max-height: 36px;
+  height: 32px;
+  min-height: 32px;
+  max-height: 32px;
   padding: 0 10px;
   border-radius: 8px;
   background: transparent;
   border: 1px solid transparent;
-  color: var(--text-muted);
-  font-size: 12.5px;
-  font-weight: 600;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 400;
   cursor: pointer;
   text-align: left;
   transition: background-color 0.08s ease, color 0.08s ease, border-color 0.08s ease;
@@ -3880,10 +3884,10 @@ body.is-webfs-locked {
 }
 
 .sidebar-nav-item.active {
-  background: var(--accent-soft) !important;
-  border-color: rgba(232,162,92, 0.35) !important;
-  color: var(--accent) !important;
-  font-weight: 700 !important;
+  background: var(--surface-hover) !important;
+  border-color: transparent !important;
+  color: var(--text) !important;
+  font-weight: 500 !important;
 }
 
 .sidebar-nav-item.active .ui-icon {
@@ -3899,7 +3903,7 @@ body.is-webfs-locked {
 }
 
 .sidebar-nav-label {
-  font-size: 12px;
+  font-size: 13px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -3907,16 +3911,39 @@ body.is-webfs-locked {
   line-height: 1;
 }
 
-#sidebar-src-val {
-  font-size: 10px;
-  font-weight: 800;
-  background: var(--surface-hover);
+/* Nilai kecil di kanan item sidebar (Figma "Web/Nav item" value). */
+.sidebar-nav-val {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--text-muted);
   border: 1px solid var(--border);
-  border-radius: 4px;
-  padding: 1px 5px;
-  color: var(--accent);
-  letter-spacing: 0.3px;
+  border-radius: var(--r-pill);
+  padding: 1px 6px;
 }
+.sidebar-nav-val[hidden],
+.app-sidebar.collapsed .sidebar-nav-val,
+.app-sidebar.collapsed .sidebar-backend {
+  display: none !important;
+}
+.sidebar-backend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+.sidebar-backend-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+.sidebar-backend.down .sidebar-backend-dot { background: var(--err); }
 
 .app-sidebar.collapsed .sidebar-nav-label {
   display: none !important;

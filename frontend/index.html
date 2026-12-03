@@ -9,7 +9,7 @@
     document.documentElement.setAttribute("data-theme", t);
   })();
 </script>
-<link rel="stylesheet" href="/css/style.css?v=2.12.7.21">
+<link rel="stylesheet" href="/css/style.css?v=2.12.8.3">
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
 <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png">
 <link rel="apple-touch-icon" href="/assets/icon-512.png">
@@ -52,6 +52,22 @@
       <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
     </symbol>
     <!-- Moon / Dark Mode -->
+    <!-- Ikon sidebar web (lucide): compass, bookmark, server, refresh, download -->
+    <symbol id="icon-compass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36 6.36-2.12z"/>
+    </symbol>
+    <symbol id="icon-bookmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>
+    </symbol>
+    <symbol id="icon-server" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><path d="M6 6h.01M6 18h.01"/>
+    </symbol>
+    <symbol id="icon-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>
+    </symbol>
+    <symbol id="icon-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>
+    </symbol>
     <symbol id="icon-moon" viewBox="0 0 24 24">
       <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
     </symbol>
@@ -342,7 +358,7 @@
         </svg>
         <div class="brand-text-wrap">
           <span class="brand-name">KitsuneTV</span>
-          <span class="brand-ver">v2.12.7</span>
+          <span class="brand-ver">v2.12.8</span>
         </div>
       </div>
       <button type="button" class="sidebar-toggle-btn" id="btn-toggle-sidebar" title="Perkecil / Perluas Sidebar (⌘B)" aria-label="Toggle Sidebar">
@@ -355,7 +371,7 @@
     <div class="sidebar-search-box">
       <button type="button" class="sidebar-search-btn" id="sidebar-search-btn" title="Cari Anime &amp; Perintah (⌘K)">
         <svg class="ui-icon"><use href="#icon-search"/></svg>
-        <span class="sidebar-search-label">Cari anime...</span>
+        <span class="sidebar-search-label">Cari anime</span>
         <kbd class="sidebar-search-kbd">⌘K</kbd>
       </button>
     </div>
@@ -370,15 +386,15 @@
             <span class="sidebar-nav-label">Beranda</span>
           </button>
           <button class="sidebar-nav-item nav-tab-btn" data-view="terbaru" id="sidebar-tab-terbaru" title="Jadwal rilis">
-            <svg class="ui-icon"><use href="#icon-zap"/></svg>
+            <svg class="ui-icon"><use href="#icon-calendar"/></svg>
             <span class="sidebar-nav-label">Jadwal</span>
           </button>
           <button class="sidebar-nav-item nav-tab-btn" data-view="musim" id="sidebar-tab-musim" title="Jelajah: musim ini, masih tayang, semua, genre">
-            <svg class="ui-icon"><use href="#icon-grid"/></svg>
+            <svg class="ui-icon"><use href="#icon-compass"/></svg>
             <span class="sidebar-nav-label">Jelajah</span>
           </button>
           <button class="sidebar-nav-item nav-tab-btn" data-view="riwayat" id="sidebar-tab-riwayat" title="Koleksi: riwayat dan favorit">
-            <svg class="ui-icon"><use href="#icon-star"/></svg>
+            <svg class="ui-icon"><use href="#icon-bookmark"/></svg>
             <span class="sidebar-nav-label">Koleksi</span>
           </button>
         </div>
@@ -387,39 +403,46 @@
       <div class="sidebar-divider" aria-hidden="true"></div>
 
       <div class="sidebar-section">
-        <div class="sidebar-section-title">KONTROL &amp; FILTER</div>
+        <div class="sidebar-section-title">Kontrol &amp; filter</div>
         <div class="sidebar-nav-list">
           <button class="sidebar-nav-item" id="sidebar-catalog-filter" title="Filter Status, Urutan, dan Tahun (:filter)">
             <svg class="ui-icon"><use href="#icon-filter"/></svg>
-            <span class="sidebar-nav-label">Filter Katalog</span>
+            <span class="sidebar-nav-label">Filter katalog</span>
           </button>
           <button class="sidebar-nav-item" id="sidebar-switch-source" title="Ganti Sumber Provider Stream (:switch)">
-            <svg class="ui-icon"><use href="#icon-switch"/></svg>
-            <span class="sidebar-nav-label">Sumber: <b id="sidebar-src-val">HiAnime</b></span>
+            <svg class="ui-icon"><use href="#icon-server"/></svg>
+            <span class="sidebar-nav-label">Sumber</span>
+            <span class="sidebar-nav-val" id="sidebar-src-val">hianime</span>
           </button>
           <button class="sidebar-nav-item" id="sidebar-ai-fansub" title="Pengaturan AI Fansub BYOK LLM (:ai)">
             <svg class="ui-icon"><use href="#icon-cpu"/></svg>
             <span class="sidebar-nav-label">AI Fansub</span>
+            <span class="sidebar-nav-val" id="sidebar-ai-val"></span>
           </button>
           <button class="sidebar-nav-item" id="sidebar-sync" title="Sinkron riwayat dan favorit antar perangkat">
-            <svg class="ui-icon"><use href="#icon-switch"/></svg>
+            <svg class="ui-icon"><use href="#icon-refresh"/></svg>
             <span class="sidebar-nav-label">Sinkron</span>
+            <span class="sidebar-nav-val" id="sidebar-sync-val"></span>
           </button>
           <button class="sidebar-nav-item" id="sidebar-toggle-theme" title="Ganti Mode Gelap / Terang (:tema)">
-            <svg class="ui-icon" id="sidebar-theme-icon"><use href="#icon-sun"/></svg>
-            <span class="sidebar-nav-label" id="sidebar-theme-label">Mode Terang</span>
+            <svg class="ui-icon" id="sidebar-theme-icon"><use href="#icon-moon"/></svg>
+            <span class="sidebar-nav-label">Mode terang</span>
+            <span class="sidebar-nav-val" id="sidebar-theme-val">off</span>
           </button>
           <button class="sidebar-nav-item" id="sidebar-update" title="Periksa Pembaruan Aplikasi (:update)">
-            <svg class="ui-icon"><use href="#icon-update"/></svg>
-            <span class="sidebar-nav-label">Cek Update</span>
+            <svg class="ui-icon"><use href="#icon-download"/></svg>
+            <span class="sidebar-nav-label">Cek update</span>
+            <span class="sidebar-nav-val" id="sidebar-update-val"></span>
           </button>
           <button class="sidebar-nav-item" id="sidebar-help" title="Daftar Perintah Terminal &amp; Shortcut (:bantuan)">
-            <svg class="ui-icon"><use href="#icon-help"/></svg>
+            <svg class="ui-icon"><use href="#icon-info"/></svg>
             <span class="sidebar-nav-label">Bantuan</span>
+            <span class="sidebar-nav-val">?</span>
           </button>
         </div>
       </div>
     </div>
+    <div class="sidebar-backend" id="sidebar-backend"><i class="sidebar-backend-dot"></i><span id="sidebar-backend-host">backend 127.0.0.1:8767</span></div>
   </aside>
 
   <!-- MAIN APP CONTAINER -->
@@ -1516,6 +1539,6 @@
 <script src="/js/vendor/hls.min.js?v=2.12.7.8"></script>
 <script src="/js/api.js?v=2.12.7.12"></script>
 <script src="/js/term.js?v=2.12.7.13"></script>
-<script src="/js/app.js?v=2.12.7.21"></script>
+<script src="/js/app.js?v=2.12.8.1"></script>
 </body>
 </html>
