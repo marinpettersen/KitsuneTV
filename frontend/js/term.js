@@ -1709,20 +1709,20 @@ var Tui = (function () {
           nxt = "hianime";
         }else if(target === "anichan" || target === "ani"){
           nxt = "anichan";
+        }else if(target === "anipm" || target === "ani.pm"){
+          nxt = "anipm";
         }else if(!target){
-          if(curSrc === "hianime") nxt = "otakudesu";
-          else if(curSrc === "otakudesu") nxt = "anichan";
-          else nxt = "hianime";
+          nxt = "";
         }else{
-          log("usage: :switch [hianime|otaku|anichan]","err");
+          log("usage: :switch [hianime|otaku|anichan|anipm]","err");
           break;
         }
         if(window.App && window.App.switchSource){
           var resSrc = window.App.switchSource(nxt);
-          var srcLabel = resSrc === "otakudesu" ? "Otakudesu (Sub Indo)" : (resSrc === "anichan" ? "AniChan (Failover Stream)" : "HiAnime");
+          var srcLabel = resSrc === "anipm" ? "ani.pm (embed)" : resSrc === "otakudesu" ? "Otakudesu (Sub Indo)" : (resSrc === "anichan" ? "AniChan (Failover Stream)" : "HiAnime");
           log("sumber streaming beralih ke: " + srcLabel, "ok");
         }else{
-          if(window.Tatap && window.Tatap.setSetting){
+          if(nxt && nxt !== "anipm" && window.Tatap && window.Tatap.setSetting){
             window.Tatap.setSetting({ preferred_source: nxt }).catch(function(){});
           }
           log("sumber streaming default: " + nxt, "ok");

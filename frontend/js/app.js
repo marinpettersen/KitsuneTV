@@ -1743,6 +1743,17 @@ function openPlayer(ep, resumeTime, forceRefresh){
   $("pm-status").textContent=forceRefresh ? "memulihkan ep "+ep+" (failover)..." : "resolving ep "+ep+"...";
   updatePrevNext();
   var t0=Date.now();
+  if(cur.anipmPref && !forceRefresh && !cur.anipmSkip){
+    // Sumber dipilih ani.pm: langsung embed; bila judul tidak ada di ani.pm, lanjut ke sumber biasa.
+    $("pm-status").textContent="memuat ani.pm...";
+    startAnipm(ep, resumeTime || 0, token, true).then(function(ok){
+      if(ok || cur.playToken !== token) return;
+      toast("ani.pm tidak tersedia, memakai sumber "+(cur.source||"hianime"), 3500);
+      cur.anipmSkip = true;
+      try{ openPlayer(ep, resumeTime || 0); } finally { cur.anipmSkip = false; }
+    });
+    return;
+  }
   var src=cur.source||"";
   window.Tatap.resolve(cur.slug,ep,cur.mode,cur.quality,src,forceRefresh,cur.title).then(function(r){
     if(cur.playToken !== token || cur.slug !== reqSlug || $("player-modal").classList.contains("hidden")) return;
@@ -2536,7 +2547,7 @@ function startAnipm(ep, start, token, manual){
     if(!ok) return false;
     $("pm-spinner").classList.add("hidden");
     $("pm-status").textContent = "";
-    $("pm-meta").textContent = "ep "+ep+" · "+cur.mode.toUpperCase()+" · ani.pm (cadangan)";
+    $("pm-meta").textContent = "ep "+ep+" · "+cur.mode.toUpperCase()+" · ani.pm"+(manual ? "" : " (cadangan)");
     toast(manual ? "Memutar lewat ani.pm" : "Semua sumber gagal · memutar cadangan ani.pm", 4000);
     if(cur.mode !== "dub") _anipmIndoSubs(ep, token);
     return true;
@@ -6189,11 +6200,13 @@ function setTranslate(on){
 
 function renderSourceUI(){
   var s = cur.source || "hianime";
-  var isOtaku = (s === "otakudesu");
-  var isAnichan = (s === "anichan");
-  var txt = isOtaku ? "src: otakudesu (sub indo) ⇄" : (isAnichan ? "src: anichan (failover) ⇄" : "src: hianime ⇄");
-  var badgeTxt = isOtaku ? "OTAKUDESU (SUB INDO) ⇄" : (isAnichan ? "ANICHAN (FAILOVER) ⇄" : "HIANIME ⇄");
-  var shortLabel = isOtaku ? "Otakudesu" : (isAnichan ? "AniChan" : "HiAnime");
+  var isOtaku = (s === "otakudesu") && !cur.anipmPref;
+  var isAnichan = (s === "anichan") && !cur.anipmPref;
+  var txt = cur.anipmPref ? "src: ani.pm (embed) ⇄" : isOtaku ? "src: otakudesu (sub indo) ⇄" : (isAnichan ? "src: anichan (failover) ⇄" : "src: hianime ⇄");
+  var badgeTxt = cur.anipmPref ? "ANI.PM (EMBED) ⇄" : isOtaku ? "OTAKUDESU (SUB INDO) ⇄" : (isAnichan ? "ANICHAN (FAILOVER) ⇄" : "HIANIME ⇄");
+  var shortLabel = cur.anipmPref ? "ani.pm" : isOtaku ? "Otakudesu" : (isAnichan ? "AniChan" : "HiAnime");
+  var sideVal = $("sidebar-src-val");
+  if(sideVal) sideVal.textContent = shortLabel.toUpperCase();
   var sb = $("sb-source");
   if(sb){
     sb.textContent = txt;
@@ -6215,16 +6228,24 @@ function switchSource(targetSource){
   var curTime = (v && !isNaN(v.currentTime)) ? v.currentTime : 0;
   var nextSource = targetSource;
   if(!nextSource){
-    if(cur.source === "hianime") nextSource = "otakudesu";
+    if(cur.anipmPref) nextSource = "hianime";
+    else if(cur.source === "hianime") nextSource = "otakudesu";
     else if(cur.source === "otakudesu") nextSource = "anichan";
+    else if(cur.source === "anichan") nextSource = "anipm";
     else nextSource = "hianime";
   }
-  cur.source = nextSource;
-  renderSourceUI();
-  if(window.Tatap && window.Tatap.setSetting){
-    window.Tatap.setSetting({ preferred_source: nextSource }).catch(function(){});
+  // ani.pm hanya pilihan pemutar di browser ini: preferred_source di backend (katalog, pencarian,
+  // failover) tetap sumber stream terakhir, karena backend tidak mengenal "anipm".
+  cur.anipmPref = (nextSource === "anipm");
+  try{ localStorage.setItem("kitsune_src_anipm", cur.anipmPref ? "1" : "0"); }catch(_){}
+  if(!cur.anipmPref){
+    cur.source = nextSource;
+    if(window.Tatap && window.Tatap.setSetting){
+      window.Tatap.setSetting({ preferred_source: nextSource }).catch(function(){});
+    }
   }
-  var label = nextSource === "otakudesu" ? "Otakudesu (Sub Indo)" : (nextSource === "anichan" ? "AniChan (Failover)" : "HiAnime");
+  renderSourceUI();
+  var label = cur.anipmPref ? "ani.pm (embed)" : nextSource === "otakudesu" ? "Otakudesu (Sub Indo)" : (nextSource === "anichan" ? "AniChan (Failover)" : "HiAnime");
   toast("Sumber: " + label);
   if(!$("player-modal").classList.contains("hidden") && cur.ep){
     openPlayer(cur.ep, curTime);
@@ -6513,9 +6534,7 @@ function initSidebar(){
 
   var sss = $("sidebar-switch-source");
   if(sss) sss.addEventListener("click", function(){
-    var src = switchSource();
-    var sVal = $("sidebar-src-val");
-    if(sVal) sVal.textContent = (src || "HiAnime").toUpperCase();
+    switchSource();
   });
 
   var saf = $("sidebar-ai-fansub");
@@ -7368,6 +7387,8 @@ function init(){
   if(tmSrc) tmSrc.addEventListener("click",function(){switchSource();});
   // Muat preferensi subtitle dari server (sub_lang). Kalau server gagal,
   // fallback ke default 'English' yang sudah di-set di var cur.
+  try{ cur.anipmPref = localStorage.getItem("kitsune_src_anipm") === "1"; }catch(_){}
+  renderSourceUI();
   if(window.Tatap&&window.Tatap.getSettings){
     window.Tatap.getSettings().then(function(r){
       if(r&&r.success&&r.data){
