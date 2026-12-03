@@ -315,6 +315,7 @@ public class PlayerActivity extends Activity {
     private boolean hasAutoRetriedStream = false;
     private int consecutiveRecoveryAttempts = 0;
     private static final int MAX_RECOVERY_ATTEMPTS = 2;
+    private boolean anipmLaunched = false;
     private int currentResolveLoadId = 0;
 
     private boolean isHlsStream(String url) {
@@ -3298,15 +3299,13 @@ public class PlayerActivity extends Activity {
                     } else {
                         runOnUiThread(() -> {
                             if (resolveId != currentResolveLoadId) return;
-                            if (layoutBuffering != null) layoutBuffering.setVisibility(View.GONE);
-                            Toast.makeText(this, "URL stream video tidak ditemukan untuk episode ini", Toast.LENGTH_LONG).show();
+                            openAnipmFallback();
                         });
                     }
                 } else {
                     runOnUiThread(() -> {
                         if (resolveId != currentResolveLoadId) return;
-                        if (layoutBuffering != null) layoutBuffering.setVisibility(View.GONE);
-                        Toast.makeText(this, "Gagal resolve: " + res.optString("error"), Toast.LENGTH_LONG).show();
+                        openAnipmFallback();
                     });
                 }
             } catch (Exception e) {
@@ -3331,11 +3330,29 @@ public class PlayerActivity extends Activity {
                         resolveAndPlayStream(resolveId, true);
                         return;
                     }
-                    if (layoutBuffering != null) layoutBuffering.setVisibility(View.GONE);
-                    Toast.makeText(this, "Error streaming: " + (msg.isEmpty() ? "Koneksi timeout" : msg), Toast.LENGTH_SHORT).show();
+                    openAnipmFallback();
                 });
             }
         }).start();
+    }
+
+    // Semua sumber gagal: putar embed ani.pm (AnipmActivity) sebagai cadangan terakhir.
+    // Player ini ditutup agar Kembali dari ani.pm langsung ke halaman detail.
+    private void openAnipmFallback() {
+        if (anipmLaunched || isFinishing()) return;
+        anipmLaunched = true;
+        if (layoutBuffering != null) layoutBuffering.setVisibility(View.GONE);
+        long savedMs = getSharedPreferences("tatap_player_prefs", Context.MODE_PRIVATE)
+                .getLong("prog_" + slug + "_" + ep, 0);
+        Toast.makeText(this, "Semua sumber gagal · memutar cadangan ani.pm", Toast.LENGTH_LONG).show();
+        android.content.Intent it = new android.content.Intent(this, AnipmActivity.class);
+        it.putExtra("slug", slug);
+        it.putExtra("title", title);
+        it.putExtra("ep", ep);
+        it.putExtra("mode", (requestMode != null && !requestMode.isEmpty()) ? requestMode : "sub");
+        if (savedMs > 0) it.putExtra("t", (int) (savedMs / 1000));
+        startActivity(it);
+        finish();
     }
 
     private void applyCurrentStream() {
@@ -5582,7 +5599,8 @@ public class PlayerActivity extends Activity {
     }
 
     private void recordWatchProgress(boolean force) {
-        if (player == null || slug == null || slug.isEmpty()) return;
+        // Setelah pindah ke ani.pm, posisi ExoPlayer (0) tidak boleh menimpa progres.
+        if (anipmLaunched || player == null || slug == null || slug.isEmpty()) return;
         long now = System.currentTimeMillis();
         if (!force && (now - lastProgressSaveMs < 5000)) return;
         lastProgressSaveMs = now;

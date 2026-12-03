@@ -1962,6 +1962,12 @@ async def anipm_embed(slug: str = Query(""), title: str = Query(""), ep: int = Q
     except Exception as e:
         return fail(str(e))
 
+@app.get("/api/anipm/player")
+async def anipm_player():
+    """Halaman pemutar ani.pm mandiri untuk WebView Android/TV (parameter dibaca oleh JS-nya)."""
+    return Response(content=anipm.PLAYER_HTML, media_type="text/html; charset=utf-8",
+                    headers={"Cache-Control": "no-store"})
+
 @app.get("/api/stream/resolve")
 @app.get("/api/episode")
 async def resolve(slug: str = Query(""), ep: int = Query(1), mode: str = Query("sub"), q: str = Query("best"), source: str = Query(""), force: bool = Query(False), refresh: bool = Query(False), title: str = Query(""), mal_id: str = Query(""), anilist_id: str = Query("")):
