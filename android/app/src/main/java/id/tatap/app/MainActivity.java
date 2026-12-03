@@ -1393,7 +1393,8 @@ public class MainActivity extends Activity {
         tvBottomScrim = new View(this);
         tvBottomScrim.setBackground(new android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP,
-                new int[]{Palette.bgRoot, Palette.alpha(Palette.bgRoot, 0)}));
+                // Separuh bawah pekat (di belakang pil & petunjuk), separuh atas memudar ke poster.
+                new int[]{Palette.bgRoot, Palette.bgRoot, Palette.alpha(Palette.bgRoot, 0)}));
         stage.addView(tvBottomScrim, stage.indexOfChild(bar),
                 new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(84), Gravity.BOTTOM));
 
