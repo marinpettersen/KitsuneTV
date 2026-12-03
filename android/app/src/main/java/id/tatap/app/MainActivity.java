@@ -2365,6 +2365,11 @@ public class MainActivity extends Activity {
                     String pref = new JSONObject(sb.toString()).optJSONObject("data").optString("preferred_source", "hianime");
                     runOnUiThread(() -> {
                         currentPreferredSource = pref;
+                        View srcBadge = dialog.getWindow() != null
+                                ? dialog.getWindow().getDecorView().findViewWithTag("tv_src_badge") : null;
+                        if (srcBadge instanceof TextView) {
+                            ((TextView) srcBadge).setText(sourceLabel(isAnipmSourcePreferred() ? "anipm" : pref));
+                        }
                         srcDesc.setText("Sekarang: " + sourceLabel(isAnipmSourcePreferred() ? "anipm" : pref)
                                 + " · urutan HiAnime → Otakudesu → AniChan → ani.pm");
                     });
@@ -2561,8 +2566,154 @@ public class MainActivity extends Activity {
                 TvFocusHelper.attachFocusScale(item, 1.05f, 4f);
             }
         }
+        if (TvFocusHelper.isTv(this)) restyleTvMenu(dialog);
 
         dialog.show();
+    }
+
+    /**
+     * Menu versi TV (desain baru): grup Tampilan / Sumber streaming / Lainnya, baris berikon dengan
+     * nilai berupa pil mono di kanan, dan rantai urutan sumber. Perintah terminal (":season" dll.),
+     * deskripsi panjang, dan item yang sudah ada di tempat lain (Musim, Reset filter, Log, Getaran,
+     * Ping = status di menu atas) tidak ditampilkan. Layout HP tidak diubah.
+     */
+    private void restyleTvMenu(Dialog dialog) {
+        ViewGroup list = dialog.findViewById(R.id.layout_menu_items);
+        if (list == null) return;
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setLayout(Math.min(dpToPx(600),
+                    (int) (getResources().getDisplayMetrics().widthPixels * 0.80f)), ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+        TextView subtitle = dialog.findViewById(R.id.tv_menu_subtitle);
+        if (subtitle != null) {
+            String ver = "";
+            try {
+                ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionName.replace("-tv", "");
+            } catch (Exception ignored) {}
+            subtitle.setText("KitsuneTV " + ver);
+            subtitle.setTypeface(android.graphics.Typeface.MONOSPACE);
+        }
+
+        // {id item, ikon} per grup, urut sesuai desain.
+        int[][] tampilan = {{R.id.cmd_item_amoled, R.drawable.ic_tab_season}, {R.id.cmd_item_accent, R.drawable.ic_star_outline},
+                {R.id.cmd_item_tvlayout, R.drawable.ic_tab_home}, {R.id.cmd_item_tvmenu, R.drawable.ic_tab_catalog}};
+        int[][] sumber = {{R.id.cmd_item_source, R.drawable.ic_server}};
+        int[][] lainnya = {{R.id.cmd_item_ai, R.drawable.ic_info}, {R.id.cmd_item_sync, R.drawable.ic_tab_history},
+                {R.id.cmd_item_update, R.drawable.ic_update}, {R.id.cmd_item_safemode, R.drawable.ic_lock}};
+        java.util.Map<Integer, View> items = new java.util.HashMap<>();
+        for (int[][] g : new int[][][]{tampilan, sumber, lainnya}) {
+            for (int[] it : g) {
+                View v = dialog.findViewById(it[0]);
+                if (v != null) items.put(it[0], v);
+            }
+        }
+        list.removeAllViews();
+        addTvMenuGroup(list, "Tampilan", tampilan, items, true);
+        addTvMenuGroup(list, "Sumber streaming", sumber, items, false);
+
+        // Nilai sumber aktif sebagai pil, lalu rantai urutan fallback.
+        View src = items.get(R.id.cmd_item_source);
+        if (src instanceof ViewGroup && ((ViewGroup) src).getChildAt(0) instanceof ViewGroup) {
+            TextView badge = new TextView(this);
+            badge.setTag("tv_src_badge");
+            badge.setText(sourceLabel(isAnipmSourcePreferred() ? "anipm" : currentPreferredSource));
+            styleTvMenuPill(badge, Palette.accent);
+            ((ViewGroup) ((ViewGroup) src).getChildAt(0)).addView(badge);
+        }
+        LinearLayout chain = new LinearLayout(this);
+        chain.setOrientation(LinearLayout.HORIZONTAL);
+        chain.setGravity(Gravity.CENTER_VERTICAL);
+        chain.setPadding(dpToPx(12), dpToPx(4), dpToPx(12), dpToPx(8));
+        TextView chainLabel = new TextView(this);
+        chainLabel.setText("Urutan sumber");
+        chainLabel.setTextColor(Palette.textMuted);
+        chainLabel.setTextSize(12);
+        chainLabel.setPadding(0, 0, dpToPx(12), 0);
+        chain.addView(chainLabel);
+        String[] order = {"HiAnime", "Otakudesu", "AniChan", "ani.pm"};
+        for (int i = 0; i < order.length; i++) {
+            if (i > 0) {
+                TextView arrow = new TextView(this);
+                arrow.setText("→");
+                arrow.setTextColor(Palette.textHint);
+                arrow.setPadding(dpToPx(6), 0, dpToPx(6), 0);
+                chain.addView(arrow);
+            }
+            TextView p = new TextView(this);
+            p.setText(order[i]);
+            styleTvMenuPill(p, Palette.textSecondary);
+            chain.addView(p);
+        }
+        list.addView(chain);
+
+        addTvMenuGroup(list, "Lainnya", lainnya, items, false);
+
+        // Titik warna di pil aksen.
+        TextView accentBadge = dialog.findViewById(R.id.tv_accent_badge);
+        if (accentBadge != null) {
+            android.text.SpannableString sp = new android.text.SpannableString("● " + accentBadge.getText());
+            sp.setSpan(new android.text.style.ForegroundColorSpan(Palette.accent), 0, 1, 0);
+            accentBadge.setText(sp);
+        }
+        View first = items.get(R.id.cmd_item_amoled);
+        if (first != null) first.requestFocus();
+    }
+
+    private void addTvMenuGroup(ViewGroup list, String title, int[][] group, java.util.Map<Integer, View> items, boolean firstGroup) {
+        TextView h = new TextView(this);
+        h.setText(title);
+        h.setTextColor(Palette.textMuted);
+        h.setTextSize(12);
+        h.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+        h.setPadding(dpToPx(4), firstGroup ? 0 : dpToPx(12), 0, dpToPx(6));
+        list.addView(h);
+        java.util.Set<Integer> badgeIds = new java.util.HashSet<>(java.util.Arrays.asList(
+                R.id.tv_amoled_badge, R.id.tv_accent_badge, R.id.tv_tvlayout_badge, R.id.tv_tvmenu_badge, R.id.tv_safemode_badge));
+        for (int[] it : group) {
+            View item = items.get(it[0]);
+            if (item == null) continue;
+            item.setPadding(dpToPx(12), dpToPx(8), dpToPx(12), dpToPx(8));
+            List<TextView> tvs = new ArrayList<>();
+            collectTextViews(item, tvs);
+            for (int i = 0; i < tvs.size(); i++) {
+                TextView t = tvs.get(i);
+                if (i == 0) {
+                    // Label + ikon garis di kiri.
+                    android.graphics.drawable.Drawable d = androidx.core.content.ContextCompat.getDrawable(this, it[1]);
+                    if (d != null) {
+                        d = d.mutate();
+                        d.setBounds(0, 0, dpToPx(18), dpToPx(18));
+                        d.setTint(Palette.textMuted);
+                        t.setCompoundDrawablesRelative(d, null, null, null);
+                        t.setCompoundDrawablePadding(dpToPx(12));
+                    }
+                    t.setGravity(Gravity.CENTER_VERTICAL);
+                } else if (badgeIds.contains(t.getId())) {
+                    styleTvMenuPill(t, t.getCurrentTextColor());
+                } else {
+                    t.setVisibility(View.GONE); // perintah ":xxx" dan deskripsi
+                }
+            }
+            list.addView(item);
+        }
+    }
+
+    private static void collectTextViews(View v, List<TextView> out) {
+        if (v instanceof TextView) {
+            out.add((TextView) v);
+        } else if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) collectTextViews(g.getChildAt(i), out);
+        }
+    }
+
+    private void styleTvMenuPill(TextView t, int color) {
+        t.setBackgroundResource(R.drawable.bg_menu_value_pill);
+        t.setTypeface(android.graphics.Typeface.MONOSPACE);
+        t.setTextSize(12);
+        t.setTextColor(color);
+        t.setPadding(dpToPx(8), dpToPx(2), dpToPx(8), dpToPx(2));
+        t.setVisibility(View.VISIBLE);
     }
 
     private void checkForUpdates(boolean manualTrigger) {
