@@ -156,7 +156,10 @@ final class TvHomeRows {
 
         rv.getViewTreeObserver().addOnGlobalFocusChangeListener((oldFocus, newFocus) -> {
             int[] pos = positionOf(newFocus);
+            if (isHeroButton(newFocus)) setHeroCollapsed(false);
             if (pos != null) {
+                // Hero ikut tergulir: menyingkir saat fokus turun melewati baris pertama.
+                setHeroCollapsed(pos[0] > 0);
                 lastRow = pos[0];
                 lastCol = pos[1];
                 // Tunggu remote berhenti sebentar supaya gambar hero tidak dimuat tiap tekan tombol.
@@ -228,6 +231,7 @@ final class TvHomeRows {
     void setHeroEnabled(boolean on) {
         if (home == rv) return;
         heroEnabled = on;
+        heroCollapsed = false;
         ViewGroup g = (ViewGroup) home;
         for (int i = 0; i < g.getChildCount(); i++) {
             View c = g.getChildAt(i);
@@ -239,6 +243,23 @@ final class TvHomeRows {
         rv.setLayoutParams(lp);
         heroItem = null;
         if (on) showHeroFromFocus();
+    }
+
+    private boolean heroCollapsed = false;
+
+    /** Sembunyikan hero dan naikkan baris ke atas (true), atau kembalikan hero (false). */
+    private void setHeroCollapsed(boolean collapsed) {
+        if (home == rv || !heroEnabled || collapsed == heroCollapsed) return;
+        heroCollapsed = collapsed;
+        ViewGroup g = (ViewGroup) home;
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View c = g.getChildAt(i);
+            if (c != rv) c.setVisibility(collapsed ? View.INVISIBLE : View.VISIBLE);
+        }
+        ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) rv.getLayoutParams();
+        if (rowsTopMargin < 0) rowsTopMargin = lp.topMargin;
+        lp.topMargin = collapsed ? 0 : rowsTopMargin;
+        rv.setLayoutParams(lp);
     }
 
     private boolean isHeroButton(View v) {
