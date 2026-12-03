@@ -261,6 +261,8 @@ public class PlayerActivity extends Activity {
     private View btnScreenUnlock;
     private boolean isScreenLocked = false;
     private boolean isNavigatingToSubDialog = false;
+    /** TV: label episode & pil nilai (Kualitas / Kecepatan / Subtitle) di bar bawah kontrol. */
+    private TextView tvBarEpisode, pillQuality, pillSpeed, pillSub;
     private final Runnable hideUnlockButtonRunnable = () -> {
         if (btnScreenUnlock != null && isScreenLocked) {
             btnScreenUnlock.animate()
@@ -2062,7 +2064,7 @@ public class PlayerActivity extends Activity {
         List<View> buttons = new ArrayList<>();
         View[] candidates = new View[]{
                 btnExoPrev, btnExoRew, btnExoPlayPause, btnExoFfwd,
-                btnExoNext, btnExoSub, btnExoPip, btnExoSettings, btnExoFullscreen
+                btnExoNext, pillQuality, pillSpeed, pillSub, btnExoSub, btnExoPip, btnExoSettings, btnExoFullscreen
         };
         for (View v : candidates) {
             if (v != null && v.getVisibility() == View.VISIBLE && v.isEnabled()) {
@@ -3638,6 +3640,7 @@ public class PlayerActivity extends Activity {
     }
 
     private void updateSubStatusText(boolean isLoaded) {
+        refreshTvBarExtras();
         if (btnPortraitSub != null) {
             if (!subEnabled || activeSubUrl == null || activeSubUrl.isEmpty()) {
                 btnPortraitSub.setText("Sub: OFF");
@@ -5828,6 +5831,7 @@ public class PlayerActivity extends Activity {
         if (exoBottomBar != null) {
             exoBottomBar.setBackgroundResource(R.drawable.bg_player_bottom_scrim);
         }
+        ensureTvBarExtras();
 
         View posView = playerView.findViewById(androidx.media3.ui.R.id.exo_position);
         if (posView instanceof TextView) {
@@ -6076,6 +6080,86 @@ public class PlayerActivity extends Activity {
             btnExoFullscreen.setEnabled(true);
             btnExoFullscreen.setClickable(true);
             btnExoFullscreen.setFocusable(true);
+        }
+    }
+
+    /** TV saja: tambahkan "Episode N dari M" di samping waktu dan pil nilai di kiri tombol CC. */
+    private void ensureTvBarExtras() {
+        if (playerView == null || !TvFocusHelper.isTv(this)) return;
+        if (pillSub == null) {
+            View time = playerView.findViewById(androidx.media3.ui.R.id.exo_time);
+            if (time instanceof LinearLayout) {
+                tvBarEpisode = new TextView(this);
+                tvBarEpisode.setTextColor(0xFFA1A1A6);
+                tvBarEpisode.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+                tvBarEpisode.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+                tvBarEpisode.setPadding(dpToPx(12), 0, 0, 0);
+                ((LinearLayout) time).addView(tvBarEpisode);
+            }
+            View basic = playerView.findViewById(androidx.media3.ui.R.id.exo_basic_controls);
+            if (basic instanceof LinearLayout) {
+                LinearLayout bc = (LinearLayout) basic;
+                pillQuality = makeBarPill(v -> showQualitySelectorDialog());
+                pillSpeed = makeBarPill(v -> showSpeedSelectorDialog());
+                pillSub = makeBarPill(v -> showSubtitleSelectorDialog());
+                bc.addView(pillQuality, 0);
+                bc.addView(pillSpeed, 1);
+                bc.addView(pillSub, 2);
+            }
+        }
+        refreshTvBarExtras();
+    }
+
+    private TextView makeBarPill(View.OnClickListener click) {
+        TextView t = new TextView(this);
+        t.setId(View.generateViewId());
+        t.setTypeface(Typeface.MONOSPACE);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        t.setGravity(Gravity.CENTER);
+        t.setMinWidth(dpToPx(56));
+        t.setPadding(dpToPx(12), 0, dpToPx(12), 0);
+        float r = dpToPx(16);
+        GradientDrawable on = new GradientDrawable();
+        on.setCornerRadius(r);
+        on.setColor(0xFFF2F0EC);
+        GradientDrawable off = new GradientDrawable();
+        off.setCornerRadius(r);
+        off.setColor(0x14FFFFFF);
+        off.setStroke(dpToPx(1), 0x33FFFFFF);
+        android.graphics.drawable.StateListDrawable bg = new android.graphics.drawable.StateListDrawable();
+        bg.addState(new int[]{android.R.attr.state_focused}, on);
+        bg.addState(new int[]{}, off);
+        t.setBackground(bg);
+        t.setTextColor(new android.content.res.ColorStateList(
+                new int[][]{{android.R.attr.state_focused}, {}},
+                new int[]{0xFF101012, 0xFFF2F0EC}));
+        t.setFocusable(true);
+        t.setClickable(true);
+        t.setOnClickListener(click);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dpToPx(32));
+        lp.gravity = Gravity.CENTER_VERTICAL;
+        lp.setMarginEnd(dpToPx(8));
+        t.setLayoutParams(lp);
+        return t;
+    }
+
+    private void refreshTvBarExtras() {
+        if (tvBarEpisode != null) {
+            int total = episodeList != null ? episodeList.size() : 0;
+            tvBarEpisode.setText(total > 1 ? "·  Episode " + ep + " dari " + total : "·  Episode " + ep);
+        }
+        if (pillQuality != null) {
+            String q = activeQuality == null || activeQuality.isEmpty() || "best".equalsIgnoreCase(activeQuality)
+                    || "auto".equalsIgnoreCase(activeQuality) ? "Auto" : activeQuality.toLowerCase(java.util.Locale.ROOT);
+            pillQuality.setText(q);
+        }
+        if (pillSpeed != null) pillSpeed.setText(formatSpeedLabel(currentPlaybackSpeed));
+        if (pillSub != null) {
+            boolean on = subEnabled && activeSubUrl != null && !activeSubUrl.isEmpty();
+            String lang = "custom".equals(activeSubLang) ? "Kustom"
+                    : activeSubLang != null ? activeSubLang.toUpperCase(java.util.Locale.ROOT) : "ID";
+            pillSub.setText(on ? "Sub " + lang : "Sub off");
         }
     }
 
