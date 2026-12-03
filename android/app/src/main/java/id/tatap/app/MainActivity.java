@@ -73,6 +73,9 @@ public class MainActivity extends Activity {
     private TextView tvLoadingLabel;
     private TextView tvSectionTitle, tvItemCount, tvPageIndicator;
     private ImageView btnStatusPower;
+    private TextView tvStatusPing;
+    /** Latensi ping terakhir ke backend lokal (ms), -1 = belum diukur. */
+    private volatile long lastPingMs = -1;
     private RecyclerView rvGrid;
     private AnimeAdapter adapter;
     private SwipeRefreshLayout swipeRefreshLayout;
@@ -217,6 +220,7 @@ public class MainActivity extends Activity {
         tvSectionTitle = findViewById(R.id.tv_section_title);
         tvItemCount = findViewById(R.id.tv_item_count);
         btnStatusPower = findViewById(R.id.btn_status_power);
+        tvStatusPing = findViewById(R.id.tv_status_ping);
         tvLoadingLabel = findViewById(R.id.tv_loading_label);
         tvPageIndicator = findViewById(R.id.tv_page_indicator);
         rvGrid = findViewById(R.id.rv_anime_grid);
@@ -849,6 +853,7 @@ public class MainActivity extends Activity {
      * @param state 1 = Online (Hijau), 0 = Checking / Booting (Kuning), 2 = Offline / Error (Merah)
      */
     private void updateBackendStatusUI(int state) {
+        updateStatusPingLabel(state);
         if (btnStatusPower == null) return;
         if (state == 1) { // Online
             btnStatusPower.setColorFilter(Palette.success, PorterDuff.Mode.SRC_IN);
@@ -860,6 +865,22 @@ public class MainActivity extends Activity {
             btnStatusPower.setColorFilter(Palette.danger, PorterDuff.Mode.SRC_IN);
             btnStatusPower.setBackgroundResource(R.drawable.bg_status_pill_err);
         }
+    }
+
+    /** Label "● lokal · 12 ms" di menu atas TV; titiknya berwarna sesuai status. */
+    private void updateStatusPingLabel(int state) {
+        if (tvStatusPing == null) return;
+        if (!tvTopMenu) {
+            tvStatusPing.setVisibility(View.GONE);
+            return;
+        }
+        String label = state == 1 ? (lastPingMs >= 0 ? "lokal · " + lastPingMs + " ms" : "lokal")
+                : state == 0 ? "memeriksa" : "offline";
+        android.text.SpannableString sp = new android.text.SpannableString("● " + label);
+        int dot = state == 1 ? Palette.success : state == 0 ? Palette.warning : Palette.danger;
+        sp.setSpan(new android.text.style.ForegroundColorSpan(dot), 0, 1, 0);
+        tvStatusPing.setText(sp);
+        tvStatusPing.setVisibility(View.VISIBLE);
     }
 
     private void showLoadingState(String message) {
@@ -3455,6 +3476,7 @@ public class MainActivity extends Activity {
                 conn.disconnect();
                 runOnUiThread(() -> {
                     if (code == 200) {
+                        lastPingMs = elapsed;
                         updateBackendStatusUI(1);
                         showCommandOutput("> tatap$ [PONG] Backend ONLINE (127.0.0.1:8767 OK, " + elapsed + "ms)", false);
                     } else {
@@ -3734,12 +3756,14 @@ public class MainActivity extends Activity {
     private void waitForServerAndLoadCatalog(final int attempt) {
         new Thread(() -> {
             boolean ready = false;
+            long t0 = System.currentTimeMillis();
             try {
                 HttpURLConnection conn = (HttpURLConnection) new URL("http://127.0.0.1:8767/api/ping").openConnection();
                 conn.setConnectTimeout(800);
                 conn.setReadTimeout(800);
                 ready = (conn.getResponseCode() == 200);
                 conn.disconnect();
+                if (ready) lastPingMs = System.currentTimeMillis() - t0;
             } catch (Exception ignored) {}
 
             final boolean isReady = ready;

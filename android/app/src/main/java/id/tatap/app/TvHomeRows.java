@@ -252,7 +252,6 @@ final class TvHomeRows {
         if (heroItem != null && slug.equals(slugOf(heroItem))) return;
         heroItem = item;
 
-        heroKicker.setText(row.title);
         heroTitle.setText(item.optString("title", ""));
         renderChips(item);
         String syn = item.optString("synopsis", "").replaceAll("<[^>]*>", "").trim();
@@ -267,6 +266,16 @@ final class TvHomeRows {
         heroPlay.setText(heroNewEp > 0 ? "Tonton · Ep " + heroNewEp + " (baru)"
                 : ep > 0 ? "Lanjutkan · Ep " + ep : "Tonton");
         heroResumeEp = ep;
+        // Kicker = nama baris; episode baru diberi penanda hijau "● Ep N baru".
+        if (heroNewEp > 0) {
+            String badge = "Ep " + heroNewEp + " baru";
+            android.text.SpannableString k = new android.text.SpannableString(row.title + "   ● " + badge);
+            int at = row.title.length() + 3;
+            k.setSpan(new android.text.style.ForegroundColorSpan(Palette.success), at, k.length(), 0);
+            heroKicker.setText(k);
+        } else {
+            heroKicker.setText(row.title);
+        }
 
         // Banner landscape AniList bila ada; poster resolusi tinggi sebagai cadangan.
         String banner = item.optString("banner", "");
@@ -594,7 +603,12 @@ final class TvHomeRows {
             return;
         }
         row.adapter.setData(list);
-        if (idx >= 0) return;
+        if (idx >= 0) {
+            // Baris sudah tampil: perbarui jumlah judul tanpa rebind (fokus tidak terganggu).
+            RecyclerView.ViewHolder vh = rv.findViewHolderForAdapterPosition(idx);
+            if (vh instanceof RowHolder) bindCount((RowHolder) vh, row);
+            return;
+        }
         // Sisipkan sesuai urutan ROWS.
         int insertAt = 0;
         for (Row r : rows) {
@@ -870,6 +884,7 @@ final class TvHomeRows {
             Row r = shown.get(position);
             h.row = r;
             h.title.setText(r.title);
+            bindCount(h, r);
             h.applyMode();
             if (h.items.getAdapter() != r.adapter) h.items.swapAdapter(r.adapter, false);
             if (r.scrollState != null) {
@@ -891,14 +906,21 @@ final class TvHomeRows {
         }
     }
 
+    private static void bindCount(RowHolder h, Row r) {
+        if (h.count == null) return;
+        int n = r.items.size();
+        h.count.setText(n >= MAX_ITEMS_PER_ROW ? n + "+ judul" : n + " judul");
+    }
+
     private final class RowHolder extends RecyclerView.ViewHolder {
-        final TextView title;
+        final TextView title, count;
         final RecyclerView items;
         Row row;
 
         RowHolder(@NonNull View v) {
             super(v);
             title = v.findViewById(R.id.tv_home_row_title);
+            count = v.findViewById(R.id.tv_home_row_count);
             items = v.findViewById(R.id.rv_home_row_items);
             LinearLayoutManager lm = new LinearLayoutManager(v.getContext(), LinearLayoutManager.HORIZONTAL, false) {
                 @Override

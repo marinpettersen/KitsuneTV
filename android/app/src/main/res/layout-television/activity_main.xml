@@ -296,6 +296,18 @@
             android:orientation="horizontal"
             android:gravity="center_vertical">
 
+            <!-- Status backend + latensi ping, mis. "● lokal · 12 ms" (hanya di menu atas). -->
+            <TextView
+                android:id="@+id/tv_status_ping"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:text="● lokal"
+                android:textColor="@color/text_muted"
+                android:textSize="12sp"
+                android:fontFamily="monospace"
+                android:singleLine="true" />
+
             <ImageView
                 android:id="@+id/btn_status_power"
                 android:layout_width="36dp"
@@ -821,7 +833,7 @@
                             android:background="@drawable/bg_hero_play"
                             android:drawableStart="@drawable/ic_play"
                             android:drawablePadding="8dp"
-                            android:drawableTint="@color/hero_button_fg"
+                            android:drawableTint="@color/hero_play_fg"
                             android:focusable="true"
                             android:clickable="true"
                             android:fontFamily="sans-serif-medium"
@@ -829,7 +841,7 @@
                             android:paddingStart="16dp"
                             android:paddingEnd="20dp"
                             android:text="Tonton"
-                            android:textColor="@color/hero_button_fg"
+                            android:textColor="@color/hero_play_fg"
                             android:textSize="14sp" />
 
                         <ImageView
