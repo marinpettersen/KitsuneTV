@@ -419,7 +419,8 @@ public class PlayerActivity extends Activity {
     }
 
     private void renderUpNextCountdown() {
-        if (tvUpNextCountdown != null) tvUpNextCountdown.setText("Diputar dalam " + upNextSecondsLeft + " d");
+        // Kartu versi TV (punya bar hitung mundur) memakai format ringkas mono; HP tetap "detik".
+        if (tvUpNextCountdown != null) tvUpNextCountdown.setText("Diputar dalam " + upNextSecondsLeft + (pbUpNext != null ? " d" : " detik"));
         if (pbUpNext != null) pbUpNext.setProgress(Math.max(0, upNextSecondsLeft));
     }
 
@@ -767,6 +768,11 @@ public class PlayerActivity extends Activity {
             // Desain TV: info status & jam memakai huruf mono.
             if (tvSubStatus != null) tvSubStatus.setTypeface(android.graphics.Typeface.MONOSPACE);
             if (tvPlayerClock != null) tvPlayerClock.setTypeface(android.graphics.Typeface.MONOSPACE);
+            // Tombol Lewati OP/ED berbentuk pil di TV.
+            View skip = findViewById(R.id.btn_skip_op_ed);
+            if (skip instanceof com.google.android.material.button.MaterialButton) {
+                ((com.google.android.material.button.MaterialButton) skip).setCornerRadius(dpToPx(19));
+            }
         }
         tvPlayerEndsAt = findViewById(R.id.tv_player_ends_at);
         layoutUpNext = findViewById(R.id.layout_up_next);

@@ -212,7 +212,7 @@
         android:backgroundTint="@color/hud_background"
         app:strokeColor="@color/text_accent"
         app:strokeWidth="1.5dp"
-        app:cornerRadius="19dp"
+        app:cornerRadius="4dp"
         app:icon="@drawable/ic_skip_next"
         app:iconTint="@color/text_accent"
         app:iconPadding="5dp"
@@ -228,127 +228,8 @@
         android:nextFocusUp="@+id/btn_sub_selector"
         android:visibility="gone" />
 
-    <!-- Kartu "Berikutnya": thumbnail, episode, judul, hitung mundur + bar, Putar sekarang / Batal -->
-    <LinearLayout
-        android:id="@+id/layout_up_next"
-        android:layout_width="340dp"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|end"
-        android:layout_marginEnd="32dp"
-        android:layout_marginBottom="72dp"
-        android:background="@drawable/bg_up_next"
-        android:elevation="26dp"
-        android:orientation="vertical"
-        android:padding="16dp"
-        android:visibility="gone">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <ImageView
-                android:id="@+id/iv_up_next_thumb"
-                android:layout_width="96dp"
-                android:layout_height="54dp"
-                android:background="@color/bg_surface_elevated"
-                android:contentDescription="Episode berikutnya"
-                android:scaleType="centerCrop" />
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Berikutnya"
-                    android:textColor="@color/text_accent"
-                    android:textSize="12sp"
-                    android:fontFamily="sans-serif-medium" />
-
-                <TextView
-                    android:id="@+id/tv_up_next_title"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:textColor="@color/text_primary"
-                    android:textSize="17sp"
-                    android:fontFamily="sans-serif-medium" />
-
-                <TextView
-                    android:id="@+id/tv_up_next_meta"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:singleLine="true"
-                    android:textColor="@color/text_muted"
-                    android:textSize="12sp" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/tv_up_next_countdown"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:fontFamily="monospace"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
-
-        <ProgressBar
-            android:id="@+id/pb_up_next"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="match_parent"
-            android:layout_height="3dp"
-            android:layout_marginTop="6dp"
-            android:max="10"
-            android:progress="10"
-            android:progressTint="@color/text_accent"
-            android:progressBackgroundTint="@color/border_soft" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:orientation="horizontal">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_up_next_play"
-                android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_weight="1"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:text="Putar sekarang"
-                android:textAllCaps="false"
-                android:textSize="13sp"
-                android:letterSpacing="0"
-                android:textColor="@color/hero_play_fg"
-                app:backgroundTint="@color/up_next_play_bg"
-                app:cornerRadius="20dp"
-                android:focusable="true" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_up_next_cancel"
-                android:layout_width="wrap_content"
-                android:layout_height="40dp"
-                android:layout_marginStart="8dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:text="Batal"
-                android:textAllCaps="false"
-                android:textSize="13sp"
-                android:letterSpacing="0"
-                android:textColor="@color/hero_button_fg"
-                app:backgroundTint="@color/up_next_cancel_bg"
-                app:cornerRadius="20dp"
-                android:focusable="true" />
-        </LinearLayout>
-    </LinearLayout>
+    <!-- Kartu "Berikutnya" (versi TV di layout-television/include_up_next.xml) -->
+    <include layout="@layout/include_up_next" />
 
     <!-- Layar jeda: judul, episode & sinopsis saat video dijeda tanpa kontrol -->
     <LinearLayout
