@@ -1027,6 +1027,7 @@ async def seasonal(which: str = Query("", pattern="^(now|prev|airing)$|^$"),
                 hit["total_pages"] = page + 1
             if "total" not in hit:
                 _set_total(hit, await _season_total(season_name, season_year, status_in))
+            _season_pages(hit, page)
             return ok(hit)
 
         page_data = await loop.run_in_executor(
@@ -1147,10 +1148,20 @@ async def seasonal(which: str = Query("", pattern="^(now|prev|airing)$|^$"),
         }
         # `total` = hitungan upstream seluruh halaman (total_items hanya halaman ini).
         _set_total(result, hi_total or await _season_total(season_name, season_year, status_in))
+        _season_pages(result, page)
         await set_browse_cache(key, result)
         return ok(result)
     except Exception as e:
         return fail(str(e))
+
+
+def _season_pages(payload: dict, page: int):
+    # pageInfo.lastPage AniList over-report untuk filter musim; pakai jumlah judul asli (25 per halaman).
+    # Item tanpa anilist_id berasal dari fallback HiAnime, yang punya paging sendiri.
+    total, items = payload.get("total"), payload.get("items")
+    if total and not (items and "anilist_id" not in items[0]):
+        payload["total_pages"] = (total + 24) // 25
+        payload["has_next"] = page < payload["total_pages"]
 
 
 async def _season_total(season_name, season_year, status_in):

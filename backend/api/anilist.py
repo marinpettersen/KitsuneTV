@@ -32,7 +32,7 @@ QUERY = """
 query ($season: MediaSeason, $year: Int, $page: Int, $perPage: Int, $statusIn: [MediaStatus]) {
   Page(page: $page, perPage: $perPage) {
     pageInfo { total perPage currentPage lastPage hasNextPage }
-    media(season: $season, seasonYear: $year, status_in: $statusIn, type: ANIME, sort: POPULARITY_DESC) {
+    media(season: $season, seasonYear: $year, status_in: $statusIn, type: ANIME, isAdult: false, sort: POPULARITY_DESC) {
       id
       idMal
       status
