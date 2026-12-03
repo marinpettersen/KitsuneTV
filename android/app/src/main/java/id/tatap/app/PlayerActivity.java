@@ -3051,6 +3051,10 @@ public class PlayerActivity extends Activity {
     }
 
     private void resolveAndPlayStream(final int resolveId, final boolean forceRefresh) {
+        if (!forceRefresh && isAnipmPreferred()) {
+            runOnUiThread(() -> openAnipm(ANIPM_PREFERRED));
+            return;
+        }
         runOnUiThread(() -> {
             if (layoutBuffering != null) {
                 layoutBuffering.setVisibility(View.VISIBLE);
@@ -3339,11 +3343,22 @@ public class PlayerActivity extends Activity {
     // Semua sumber gagal: putar embed ani.pm (AnipmActivity) sebagai cadangan terakhir.
     // Player ini ditutup agar Kembali dari ani.pm langsung ke halaman detail.
     private void openAnipmFallback() {
-        openAnipm(false);
+        openAnipm(ANIPM_FALLBACK);
     }
 
-    // manual = dipilih dari menu Pengaturan Pemutar: lanjut dari posisi yang sedang diputar.
-    private void openAnipm(boolean manual) {
+    private static final int ANIPM_FALLBACK = 0, ANIPM_MANUAL = 1, ANIPM_PREFERRED = 2;
+
+    // Sumber di Menu = ani.pm (pilihan lokal), kecuali player ini dibuka ulang karena judulnya tidak ada di ani.pm.
+    private boolean isAnipmPreferred() {
+        return !getIntent().getBooleanExtra("skip_anipm", false)
+                && getSharedPreferences("tatap_player_prefs", Context.MODE_PRIVATE).getBoolean("pref_source_anipm", false);
+    }
+
+    // ANIPM_MANUAL = dipilih dari Pengaturan Pemutar: lanjut dari posisi yang sedang diputar.
+    // ANIPM_PREFERRED = Sumber di Menu disetel ke ani.pm: episode langsung dibuka di ani.pm, dan
+    // bila judulnya tidak ada di sana, AnipmActivity membuka player ini lagi dengan skip_anipm.
+    private void openAnipm(int how) {
+        boolean manual = how == ANIPM_MANUAL;
         if (anipmLaunched || isFinishing()) return;
         if (manual) recordWatchProgress(true);
         anipmLaunched = true;
@@ -3352,13 +3367,19 @@ public class PlayerActivity extends Activity {
                 .getLong("prog_" + slug + "_" + ep, 0);
         if (manual && player != null && player.getCurrentPosition() > 0) savedMs = player.getCurrentPosition();
         if (player != null) player.pause();
-        Toast.makeText(this, manual ? "Memutar lewat ani.pm" : "Semua sumber gagal · memutar cadangan ani.pm", Toast.LENGTH_LONG).show();
+        Toast.makeText(this, how == ANIPM_FALLBACK ? "Semua sumber gagal · memutar cadangan ani.pm"
+                : "Memutar lewat ani.pm", Toast.LENGTH_LONG).show();
         android.content.Intent it = new android.content.Intent(this, AnipmActivity.class);
         it.putExtra("slug", slug);
         it.putExtra("title", title);
         it.putExtra("ep", ep);
         it.putExtra("mode", (requestMode != null && !requestMode.isEmpty()) ? requestMode : "sub");
         if (savedMs > 0) it.putExtra("t", (int) (savedMs / 1000));
+        if (how == ANIPM_PREFERRED && getIntent().getExtras() != null) {
+            Bundle back = new Bundle(getIntent().getExtras());
+            back.putInt("ep", ep);
+            it.putExtra("player_extras", back);
+        }
         startActivity(it);
         finish();
     }
@@ -5654,7 +5675,8 @@ public class PlayerActivity extends Activity {
     }
 
     private void checkAndPromptResume() {
-        if (hasPromptedResume || slug == null || slug.isEmpty()) return;
+        // Halaman ani.pm melanjutkan posisi sendiri; jangan munculkan dialog tepat sebelum player ditutup.
+        if (hasPromptedResume || slug == null || slug.isEmpty() || isAnipmPreferred()) return;
         hasPromptedResume = true;
 
         long localSavedMs = 0;
@@ -6174,7 +6196,7 @@ public class PlayerActivity extends Activity {
         actionList.add(this::showSubtitleOffsetPicker);
 
         menuList.add("Server: putar via ani.pm (cadangan)");
-        actionList.add(() -> openAnipm(true));
+        actionList.add(() -> openAnipm(ANIPM_MANUAL));
 
         menuList.add("Skala Layar / Rasio Aspek (" + getAspectLabel() + ")");
         actionList.add(this::cycleAspectRatio);

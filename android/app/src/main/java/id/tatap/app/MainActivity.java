@@ -2326,6 +2326,30 @@ public class MainActivity extends Activity {
             dialog.dismiss();
             switchDefaultSource("");
         });
+        TextView srcDesc = dialog.findViewById(R.id.tv_source_desc);
+        if (srcDesc != null) {
+            srcDesc.setText("Sekarang: " + sourceLabel(isAnipmSourcePreferred() ? "anipm" : currentPreferredSource)
+                    + " · urutan HiAnime → Otakudesu → AniChan → ani.pm");
+            // Sumber tersimpan di backend, agar siklus mulai dari posisi yang benar.
+            new Thread(() -> {
+                try {
+                    HttpURLConnection conn = (HttpURLConnection) new URL("http://127.0.0.1:8767/api/settings").openConnection();
+                    conn.setConnectTimeout(2000);
+                    conn.setReadTimeout(3000);
+                    BufferedReader r = new BufferedReader(new InputStreamReader(conn.getInputStream()));
+                    StringBuilder sb = new StringBuilder();
+                    String line;
+                    while ((line = r.readLine()) != null) sb.append(line);
+                    r.close();
+                    String pref = new JSONObject(sb.toString()).optJSONObject("data").optString("preferred_source", "hianime");
+                    runOnUiThread(() -> {
+                        currentPreferredSource = pref;
+                        srcDesc.setText("Sekarang: " + sourceLabel(isAnipmSourcePreferred() ? "anipm" : pref)
+                                + " · urutan HiAnime → Otakudesu → AniChan → ani.pm");
+                    });
+                } catch (Exception ignored) {}
+            }).start();
+        }
 
         dialog.findViewById(R.id.cmd_item_ping).setOnClickListener(v -> {
             dialog.dismiss();
@@ -3351,19 +3375,44 @@ public class MainActivity extends Activity {
         dialog.show();
     }
 
+    private boolean isAnipmSourcePreferred() {
+        return getSharedPreferences("tatap_player_prefs", MODE_PRIVATE).getBoolean("pref_source_anipm", false);
+    }
+
+    private static String sourceLabel(String src) {
+        if ("anipm".equals(src)) return "ani.pm (embed)";
+        if ("otakudesu".equals(src)) return "Otakudesu (Sub Indo)";
+        if ("anichan".equals(src)) return "AniChan (Sub Indo)";
+        return "HiAnime (Multi-Sub)";
+    }
+
     private void switchDefaultSource(String target) {
         String s = target != null ? target.toLowerCase().trim() : "";
         final String newSrc;
+        boolean anipmNow = isAnipmSourcePreferred();
         if (s.isEmpty()) {
-            if ("hianime".equals(currentPreferredSource)) newSrc = "otakudesu";
+            if (anipmNow) newSrc = "hianime";
+            else if ("hianime".equals(currentPreferredSource)) newSrc = "otakudesu";
             else if ("otakudesu".equals(currentPreferredSource)) newSrc = "anichan";
+            else if ("anichan".equals(currentPreferredSource)) newSrc = "anipm";
             else newSrc = "hianime";
+        } else if (s.contains("anipm") || s.contains("ani.pm")) {
+            newSrc = "anipm";
         } else if (s.contains("otaku")) {
             newSrc = "otakudesu";
         } else if (s.contains("anichan") || s.equals("ani")) {
             newSrc = "anichan";
         } else {
             newSrc = "hianime";
+        }
+        // ani.pm hanya pilihan pemutar di perangkat ini; preferred_source backend (katalog,
+        // pencarian, failover) tetap sumber stream terakhir karena backend tidak mengenal "anipm".
+        getSharedPreferences("tatap_player_prefs", MODE_PRIVATE).edit()
+                .putBoolean("pref_source_anipm", "anipm".equals(newSrc)).apply();
+        if ("anipm".equals(newSrc)) {
+            showCommandOutput("> tatap$ [OK] Sumber diubah ke ani.pm (embed). Judul yang tidak ada di ani.pm memakai "
+                    + sourceLabel(currentPreferredSource), false);
+            return;
         }
         currentPreferredSource = newSrc;
 
@@ -3380,10 +3429,7 @@ public class MainActivity extends Activity {
                 conn.getOutputStream().write(body.toString().getBytes("UTF-8"));
                 conn.getInputStream().close();
                 runOnUiThread(() -> {
-                    String label;
-                    if ("otakudesu".equals(newSrc)) label = "Otakudesu (Sub Indo)";
-                    else if ("anichan".equals(newSrc)) label = "AniChan (Sub Indo)";
-                    else label = "HiAnime (Multi-Sub)";
+                    String label = sourceLabel(newSrc);
                     showCommandOutput("> tatap$ [OK] Sumber default berhasil diubah ke " + label, false);
                     tabDataCache.clear();
                     fetchData();

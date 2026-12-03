@@ -148,10 +148,11 @@
                 </LinearLayout>
 
                 <TextView
+                    android:id="@+id/tv_source_desc"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="HiAnime (banyak subtitle) atau Otakudesu (sub Indo)"
+                    android:text="HiAnime, Otakudesu, AniChan atau ani.pm (embed)"
                     android:textColor="@color/text_muted"
                     android:textSize="@dimen/text_caption"
                     android:fontFamily="sans-serif" />

@@ -2,6 +2,7 @@ package id.tatap.app;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
@@ -102,8 +103,20 @@ public class AnipmActivity extends Activity {
 
         @JavascriptInterface
         public void onFail(String msg) {
-            runOnUiThread(() -> Toast.makeText(AnipmActivity.this,
-                    "ani.pm juga gagal: " + msg, Toast.LENGTH_LONG).show());
+            runOnUiThread(() -> {
+                Bundle back = getIntent().getBundleExtra("player_extras");
+                if (back != null) {
+                    // Sumber = ani.pm tapi judul tidak ada di sana: kembali ke player biasa.
+                    Toast.makeText(AnipmActivity.this, "ani.pm tidak tersedia, memakai sumber biasa", Toast.LENGTH_LONG).show();
+                    Intent p = new Intent(AnipmActivity.this, PlayerActivity.class);
+                    p.putExtras(back);
+                    p.putExtra("skip_anipm", true);
+                    startActivity(p);
+                    finish();
+                    return;
+                }
+                Toast.makeText(AnipmActivity.this, "ani.pm juga gagal: " + msg, Toast.LENGTH_LONG).show();
+            });
         }
 
         @JavascriptInterface
