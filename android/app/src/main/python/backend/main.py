@@ -1561,14 +1561,15 @@ async def browse_ep(
         key = "browse|" + _json.dumps(params, sort_keys=True) + f"|page={c_page}"
         hit = await get_browse_cache(key)
         if hit:
-            hit["cached"] = True
-            _set_total(hit, await _hi_total(params, hit))
-            return ok(hit)
-        loop = asyncio.get_running_loop()
-        res = await loop.run_in_executor(None, lambda: hi.browse(params, c_page))
-        await set_browse_cache(key, res)
-        res["cached"] = False
+            res = hit
+            res["cached"] = True
+        else:
+            loop = asyncio.get_running_loop()
+            res = await loop.run_in_executor(None, lambda: hi.browse(params, c_page))
+            await set_browse_cache(key, res)
+            res["cached"] = False
         _set_total(res, await _hi_total(params, res))
+        # filter setelah cache: cache disimpan tanpa filter agar safe_mode=0 tetap utuh
         if safe_mode_int == 1 and res and res.get("items"):
             adult_tags = ("ecchi", "erotica", "magical-sex-shift")
             res["items"] = [
