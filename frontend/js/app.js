@@ -1800,7 +1800,9 @@ function openPlayer(ep, resumeTime, forceRefresh){
     cur.source=r.data.source||"hianime";
     var picked=r.data.picked||(r.data.variants&&r.data.variants[0])||{q:"HD",url:r.data.master||""};
     var srvText=r.data.server||"";
-    $("pm-meta").innerHTML="ep "+ep+" · "+cur.mode.toUpperCase()+" · "+picked.q+" · <button id='pm-source-btn' class='server-badge' title='Klik untuk switch sumber' style='background:none;border:1px solid rgba(255,255,255,0.25);color:var(--accent);cursor:pointer;border-radius:4px;padding:1px 6px;font:inherit;'>"+esc(srvText)+" ⇄</button>"+(r.data.cached?" · cached":" · "+(Date.now()-t0)+"ms");
+    $("pm-meta").innerHTML="ep "+ep+" · "+cur.mode.toUpperCase()+" · "+picked.q+" · <button id='pm-source-btn' class='server-badge' title='Klik untuk switch sumber' style='background:none;border:1px solid rgba(255,255,255,0.25);color:var(--accent);cursor:pointer;border-radius:4px;padding:1px 6px;font:inherit;'>"+esc(srvText)+" ⇄</button> <button id='pm-anipm-btn' class='server-badge' title='Putar lewat embed ani.pm' style='background:none;border:1px solid rgba(255,255,255,0.25);color:inherit;cursor:pointer;border-radius:4px;padding:1px 6px;font:inherit;'>ani.pm</button>"+(r.data.cached?" · cached":" · "+(Date.now()-t0)+"ms");
+    var apBtn=$("pm-anipm-btn");
+    if(apBtn) apBtn.onclick=playViaAnipm;
     var srvBtn=$("pm-source-btn");
     if(srvBtn){
       srvBtn.onclick=function(){
@@ -2527,7 +2529,7 @@ function _anipmLoad(ep, sub, start, token){
   }).catch(function(){ return false; });
 }
 
-function startAnipm(ep, start, token){
+function startAnipm(ep, start, token, manual){
   cur.cues = [];
   clearOverlay();
   return _anipmLoad(ep, "id", start, token).then(function(ok){
@@ -2535,9 +2537,27 @@ function startAnipm(ep, start, token){
     $("pm-spinner").classList.add("hidden");
     $("pm-status").textContent = "";
     $("pm-meta").textContent = "ep "+ep+" · "+cur.mode.toUpperCase()+" · ani.pm (cadangan)";
-    toast("Semua sumber gagal · memutar cadangan ani.pm", 4000);
+    toast(manual ? "Memutar lewat ani.pm" : "Semua sumber gagal · memutar cadangan ani.pm", 4000);
     if(cur.mode !== "dub") _anipmIndoSubs(ep, token);
     return true;
+  });
+}
+
+// Pilihan manual dari menu server: pindah ke ani.pm di posisi yang sama.
+function playViaAnipm(){
+  // onClick dan listener `mounted` Artplayer bisa sama-sama terpanggil: cegah muat ganda.
+  if(!cur.slug || !cur.ep || cur.anipm || playViaAnipm.busy) return;
+  playViaAnipm.busy = true;
+  var start = (window.art && !isNaN(window.art.currentTime)) ? window.art.currentTime : 0;
+  recordWatchProgress(true);
+  if(window.art && window.art.setting) window.art.setting.show = false;
+  var token = cur.playToken;
+  $("pm-status").textContent = "memuat ani.pm...";
+  startAnipm(cur.ep, start, token, true).then(function(ok){
+    playViaAnipm.busy = false;
+    if(cur.playToken !== token) return;
+    $("pm-status").textContent = "";
+    if(!ok) toast("ani.pm tidak tersedia untuk judul ini", 4000);
   });
 }
 
@@ -4043,6 +4063,16 @@ function playUrl(url,referrer,sub,subRef,resumeTime,token){
             switchQ(item.html);
             if(window.art && window.art.notice) window.art.notice.show = "Resolusi: " + item.html;
             return item.html;
+          }
+        },
+        {
+          name: "anipm-manual",
+          width: 260,
+          html: "Server: putar via ani.pm",
+          tooltip: "Cadangan",
+          onClick: function(){ playViaAnipm(); return ""; },
+          mounted: function($item){
+            if($item) $item.addEventListener("click", function(e){ e.stopPropagation(); playViaAnipm(); });
           }
         },
         {

@@ -3339,12 +3339,20 @@ public class PlayerActivity extends Activity {
     // Semua sumber gagal: putar embed ani.pm (AnipmActivity) sebagai cadangan terakhir.
     // Player ini ditutup agar Kembali dari ani.pm langsung ke halaman detail.
     private void openAnipmFallback() {
+        openAnipm(false);
+    }
+
+    // manual = dipilih dari menu Pengaturan Pemutar: lanjut dari posisi yang sedang diputar.
+    private void openAnipm(boolean manual) {
         if (anipmLaunched || isFinishing()) return;
+        if (manual) recordWatchProgress(true);
         anipmLaunched = true;
         if (layoutBuffering != null) layoutBuffering.setVisibility(View.GONE);
         long savedMs = getSharedPreferences("tatap_player_prefs", Context.MODE_PRIVATE)
                 .getLong("prog_" + slug + "_" + ep, 0);
-        Toast.makeText(this, "Semua sumber gagal · memutar cadangan ani.pm", Toast.LENGTH_LONG).show();
+        if (manual && player != null && player.getCurrentPosition() > 0) savedMs = player.getCurrentPosition();
+        if (player != null) player.pause();
+        Toast.makeText(this, manual ? "Memutar lewat ani.pm" : "Semua sumber gagal · memutar cadangan ani.pm", Toast.LENGTH_LONG).show();
         android.content.Intent it = new android.content.Intent(this, AnipmActivity.class);
         it.putExtra("slug", slug);
         it.putExtra("title", title);
@@ -6164,6 +6172,9 @@ public class PlayerActivity extends Activity {
 
         menuList.add("Sinkronisasi Waktu Subtitle (Offset: " + offsetLabel + ")");
         actionList.add(this::showSubtitleOffsetPicker);
+
+        menuList.add("Server: putar via ani.pm (cadangan)");
+        actionList.add(() -> openAnipm(true));
 
         menuList.add("Skala Layar / Rasio Aspek (" + getAspectLabel() + ")");
         actionList.add(this::cycleAspectRatio);
