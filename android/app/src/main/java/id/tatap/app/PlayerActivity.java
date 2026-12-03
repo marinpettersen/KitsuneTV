@@ -263,6 +263,7 @@ public class PlayerActivity extends Activity {
     private boolean isNavigatingToSubDialog = false;
     /** TV: label episode & pil nilai (Kualitas / Kecepatan / Subtitle) di bar bawah kontrol. */
     private TextView tvBarEpisode, pillQuality, pillSpeed, pillSub;
+    private String opEdMarkerKey = "";
     private final Runnable hideUnlockButtonRunnable = () -> {
         if (btnScreenUnlock != null && isScreenLocked) {
             btnScreenUnlock.animate()
@@ -576,6 +577,7 @@ public class PlayerActivity extends Activity {
                                 if (updated && player != null) {
                                     checkSkipTimes(player.getCurrentPosition());
                                 }
+                                if (updated) updateOpEdMarkers();
                             });
                         }
                     }
@@ -6110,6 +6112,26 @@ public class PlayerActivity extends Activity {
         refreshTvBarExtras();
     }
 
+    /** TV: tanda awal/akhir OP dan ED di seek bar (memakai penanda ad bawaan DefaultTimeBar). */
+    private void updateOpEdMarkers() {
+        if (playerView == null || !TvFocusHelper.isTv(this)) return;
+        List<Long> t = new ArrayList<>();
+        if (introEndMs > introStartMs) { t.add(introStartMs); t.add(introEndMs); }
+        if (outroEndMs > outroStartMs) { t.add(outroStartMs); t.add(outroEndMs); }
+        String key = t.toString();
+        if (key.equals(opEdMarkerKey)) return;
+        opEdMarkerKey = key;
+        View tb = playerView.findViewById(androidx.media3.ui.R.id.exo_progress);
+        if (tb instanceof androidx.media3.ui.DefaultTimeBar) {
+            ((androidx.media3.ui.DefaultTimeBar) tb).setAdMarkerColor(Palette.warning);
+            ((androidx.media3.ui.DefaultTimeBar) tb).setPlayedAdMarkerColor(Palette.alpha(Palette.warning, 0x99));
+        }
+        long[] times = new long[t.size()];
+        boolean[] played = new boolean[t.size()];
+        for (int i = 0; i < times.length; i++) times[i] = t.get(i);
+        playerView.setExtraAdGroupMarkers(times, played);
+    }
+
     private TextView makeBarPill(View.OnClickListener click) {
         TextView t = new TextView(this);
         t.setId(View.generateViewId());
@@ -6161,6 +6183,7 @@ public class PlayerActivity extends Activity {
                     : activeSubLang != null ? activeSubLang.toUpperCase(java.util.Locale.ROOT) : "ID";
             pillSub.setText(on ? "Sub " + lang : "Sub off");
         }
+        updateOpEdMarkers();
     }
 
     private void setupBottomBarFocusChain() {
