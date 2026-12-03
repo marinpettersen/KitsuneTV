@@ -343,30 +343,7 @@ public class PlayerActivity extends Activity {
     private final Runnable subtitleSyncRunnable = new Runnable() {
         @Override
         public void run() {
-            if (player != null && subEnabled) {
-                long pos = player.getCurrentPosition();
-                SubtitleCue active = findActiveCue(pos);
-                if (active != null) {
-                    if (tvSubtitles.getVisibility() != View.VISIBLE || !active.text.equals(lastSubtitleText)) {
-                        lastSubtitleText = active.text;
-                        tvSubtitles.setText(active.text);
-                        tvSubtitles.setVisibility(View.VISIBLE);
-                        tvSubtitles.bringToFront();
-                    }
-                } else {
-                    if (tvSubtitles.getVisibility() == View.VISIBLE) {
-                        lastSubtitleText = "";
-                        tvSubtitles.setText("");
-                        tvSubtitles.setVisibility(View.GONE);
-                    }
-                }
-            } else {
-                if (tvSubtitles != null && tvSubtitles.getVisibility() == View.VISIBLE) {
-                    lastSubtitleText = "";
-                    tvSubtitles.setText("");
-                    tvSubtitles.setVisibility(View.GONE);
-                }
-            }
+            refreshSubtitleText();
 
             if (player != null) {
                 checkSkipTimes(player.getCurrentPosition());
@@ -380,6 +357,29 @@ public class PlayerActivity extends Activity {
             }
         }
     };
+
+    /** Teks contoh selama sheet Gaya subtitle terbuka (TV), dipakai bila tidak ada cue aktif. */
+    private String subPreviewText;
+    private TextView subPreviewChip;
+
+    /** Tampilkan cue aktif (atau teks pratinjau), sembunyikan bila tidak ada. */
+    private void refreshSubtitleText() {
+        if (tvSubtitles == null) return;
+        SubtitleCue active = player != null && subEnabled ? findActiveCue(player.getCurrentPosition()) : null;
+        String show = active != null ? active.text : subPreviewText;
+        if (show != null) {
+            if (tvSubtitles.getVisibility() != View.VISIBLE || !show.equals(lastSubtitleText)) {
+                lastSubtitleText = show;
+                tvSubtitles.setText(show);
+                tvSubtitles.setVisibility(View.VISIBLE);
+                tvSubtitles.bringToFront();
+            }
+        } else if (tvSubtitles.getVisibility() == View.VISIBLE) {
+            lastSubtitleText = "";
+            tvSubtitles.setText("");
+            tvSubtitles.setVisibility(View.GONE);
+        }
+    }
 
     private final Runnable upNextTick = new Runnable() {
         @Override
@@ -6916,9 +6916,43 @@ public class PlayerActivity extends Activity {
             Toast.makeText(this, "Tampilan & offset subtitle direset ke default", Toast.LENGTH_SHORT).show();
             showSubtitleStyleDialog();
         }).replace());
-        showTvSheet("Gaya subtitle", "Perubahan langsung terlihat di video", items, this::showSubtitleStyleDialog,
-                380, new String[]{"OK", "Ubah", "Back", "Kembali"});
+        previewSubtitleStyle(showTvSheet("Gaya subtitle", "Perubahan langsung terlihat di video", items,
+                this::showSubtitleStyleDialog, 380, new String[]{"OK", "Ubah", "Back", "Kembali"}));
     }
+
+    /** Selama sheet gaya terbuka: teks contoh di video (bila tidak ada cue) + chip "Pratinjau langsung". */
+    private void previewSubtitleStyle(TvSheet s) {
+        subPreviewText = "Kita sudah berjalan sejauh ini.\nSedikit lagi tidak akan terasa jauh.";
+        if (subPreviewChip == null) {
+            TextView c = new TextView(this);
+            c.setText("Pratinjau langsung");
+            c.setTextSize(12);
+            c.setTextColor(Palette.text);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(Palette.alpha(Palette.bgRoot, 0xCC));
+            bg.setCornerRadius(dpToPx(12));
+            c.setBackground(bg);
+            c.setPadding(dpToPx(10), dpToPx(4), dpToPx(10), dpToPx(4));
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START);
+            lp.setMargins(dpToPx(24), dpToPx(20), 0, 0);
+            ((FrameLayout) findViewById(android.R.id.content)).addView(c, lp);
+            subPreviewChip = c;
+        }
+        subPreviewChip.setVisibility(View.VISIBLE);
+        subPreviewChip.bringToFront();        refreshSubtitleText();
+        subPreviewOwner = s;
+        // OnDismiss Dialog berjalan async: bila sheet gaya berikutnya sudah terbuka, ia pemilik baru.
+        s.onClose = () -> {
+            if (subPreviewOwner != s) return;
+            subPreviewOwner = null;
+            subPreviewText = null;
+            subPreviewChip.setVisibility(View.GONE);
+            refreshSubtitleText();
+        };
+    }
+
+    private TvSheet subPreviewOwner;
 
     private static final String[] STYLE_POS_V = {"low", "mid", "high"};
     private static final String[] STYLE_POS_L = {"Bawah · 22dp", "Sedang · 36dp", "Tinggi · 54dp"};
@@ -6947,7 +6981,7 @@ public class PlayerActivity extends Activity {
                 applySubtitleStyle();
             }).thenBack());
         }
-        showTvSheet(title, subtitle, items, () -> showStyleOptionSheetTv(title, subtitle, key, def, values, labels));
+        previewSubtitleStyle(showTvSheet(title, subtitle, items, () -> showStyleOptionSheetTv(title, subtitle, key, def, values, labels)));
     }
 
     // ----- Pemilih TV: Sinkron subtitle -----
@@ -7102,11 +7136,81 @@ public class PlayerActivity extends Activity {
         input.setBackgroundResource(R.drawable.bg_tv_input);
         input.setPadding(dpToPx(14), dpToPx(12), dpToPx(14), dpToPx(12));
         c.addView(input, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        // Blok "Atau kirim dari HP": QR ke server LAN sekali pakai (PhoneSetupServer), URL masuk ke kolom.
+        LinearLayout phone = new LinearLayout(this);
+        phone.setOrientation(LinearLayout.HORIZONTAL);
+        phone.setGravity(Gravity.CENTER_VERTICAL);
+        GradientDrawable pbg = new GradientDrawable();
+        pbg.setColor(Palette.surface);
+        pbg.setCornerRadius(dpToPx(10));
+        phone.setBackground(pbg);
+        phone.setPadding(dpToPx(12), dpToPx(10), dpToPx(14), dpToPx(10));
+        ImageView qr = new ImageView(this);
+        qr.setVisibility(View.GONE);
+        phone.addView(qr, new LinearLayout.LayoutParams(dpToPx(80), dpToPx(80)));
+        LinearLayout pcol = new LinearLayout(this);
+        pcol.setOrientation(LinearLayout.VERTICAL);
+        pcol.setPadding(dpToPx(14), 0, 0, 0);
+        pcol.addView(tvDialogText("Atau kirim dari HP", 14, Palette.text, true));
+        TextView pinfo = tvDialogText("Menyiapkan QR…", 12, Palette.textMuted, false);
+        pinfo.setPadding(0, dpToPx(2), 0, 0);
+        pcol.addView(pinfo);
+        phone.addView(pcol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        plp.setMargins(0, dpToPx(12), 0, 0);
+        c.addView(phone, plp);
+
         LinearLayout btns = new LinearLayout(this);
         btns.setOrientation(LinearLayout.HORIZONTAL);
         btns.setPadding(0, dpToPx(18), 0, 0);
         c.addView(btns);
         TvSheet s = openTvCenterDialog(c, 600, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        final View[] loadBtn = new View[1];
+        PhoneSetupServer srv = new PhoneSetupServer("URL subtitle",
+                "Tempel URL subtitle (.srt, .ass, atau .vtt) untuk Ep " + ep + ", lalu kirim.",
+                new PhoneSetupServer.Listener() {
+                    @Override
+                    public String onKey(String value) {
+                        if (!value.matches("(?i)https?://.+")) return "bukan URL http(s)";
+                        runOnUiThread(() -> {
+                            if (!s.isShowing()) return;
+                            input.setText(value);
+                            ((android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE))
+                                    .hideSoftInputFromWindow(input.getWindowToken(), 0);
+                            qr.setVisibility(View.GONE); // server sekali pakai sudah berhenti
+                            pinfo.setText("URL diterima dari HP. Tekan Muat subtitle.");
+                            if (loadBtn[0] != null) loadBtn[0].requestFocus();
+                        });
+                        return null;
+                    }
+
+                    @Override
+                    public void onStopped() {
+                        runOnUiThread(() -> {
+                            if (s.isShowing() && input.getText().length() == 0) {
+                                qr.setVisibility(View.GONE);
+                                pinfo.setText("Waktu QR habis. Buka lagi dialog ini untuk QR baru.");
+                            }
+                        });
+                    }
+                });
+        s.onClose = srv::stop;
+        new Thread(() -> {
+            String u;
+            try { u = srv.start(); } catch (Exception e) { u = null; }
+            final android.graphics.Bitmap bmp = u != null ? MainActivity.qrBitmap(u, dpToPx(80)) : null;
+            runOnUiThread(() -> {
+                if (!s.isShowing()) { srv.stop(); return; }
+                if (bmp == null) {
+                    pinfo.setText("TV belum terhubung ke Wi-Fi/LAN, jadi QR tidak tersedia.");
+                    return;
+                }
+                qr.setImageBitmap(bmp);
+                qr.setVisibility(View.VISIBLE);
+                pinfo.setText("Pindai QR, tempel URL di HP, lalu tekan Kirim. URL langsung muncul di sini.");
+            });
+        }, "sub-url-qr").start();
         Runnable load = () -> {
             String url = input.getText().toString().trim();
             if (url.isEmpty()) {
@@ -7116,11 +7220,14 @@ public class PlayerActivity extends Activity {
             s.dismiss();
             loadCustomSubtitleFromUrl(url);
         };
-        btns.addView(makeTvButton("Muat subtitle", true, load), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dpToPx(44)));
+        loadBtn[0] = makeTvButton("Muat subtitle", true, load);
+        btns.addView(loadBtn[0], new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dpToPx(44)));
         LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dpToPx(44));
         glp.setMarginStart(dpToPx(10));
         btns.addView(makeTvButton("Batal", false, s::back), glp);
         input.setOnEditorActionListener((v, id, ev) -> { load.run(); return true; });
+        // Keyboard baru muncul saat kolom ditekan OK, agar QR dan tombol tidak tertutup.
+        if (s.getWindow() != null) s.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
         s.show();
         input.requestFocus();
     }

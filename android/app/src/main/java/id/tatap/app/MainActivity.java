@@ -3547,7 +3547,7 @@ public class MainActivity extends Activity {
         run.accept(null);
     }
 
-    private static android.graphics.Bitmap qrBitmap(String text, int size) {
+    static android.graphics.Bitmap qrBitmap(String text, int size) {
         try {
             com.google.zxing.common.BitMatrix m = new com.google.zxing.qrcode.QRCodeWriter()
                     .encode(text, com.google.zxing.BarcodeFormat.QR_CODE, size, size,
