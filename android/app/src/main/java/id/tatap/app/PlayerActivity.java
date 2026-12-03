@@ -154,7 +154,9 @@ public class PlayerActivity extends Activity {
     private TextView tvPlayerTitle, tvSubStatus;
     private TextView tvPlayerClock, tvPlayerEndsAt;
     private View layoutUpNext;
-    private TextView tvUpNextTitle, tvUpNextCountdown;
+    private TextView tvUpNextTitle, tvUpNextCountdown, tvUpNextMeta;
+    private ProgressBar pbUpNext;
+    private ImageView ivUpNextThumb;
     private Button btnUpNextPlay;
     /** Detik tersisa hitung mundur kartu Berikutnya; -1 bila kartu tidak aktif. */
     private int upNextSecondsLeft = -1;
@@ -404,6 +406,8 @@ public class PlayerActivity extends Activity {
         if (!inOutro && dur - posMs > 25_000) return;
         upNextSecondsLeft = 10;
         if (tvUpNextTitle != null) tvUpNextTitle.setText("Episode " + getNextEpisodeNumber());
+        if (tvUpNextMeta != null) tvUpNextMeta.setText(title != null ? title : "");
+        if (ivUpNextThumb != null && poster != null && !poster.isEmpty()) ImageLoader.load(poster, ivUpNextThumb, 192, 108);
         renderUpNextCountdown();
         if (btnSkipOpEd != null) btnSkipOpEd.setVisibility(View.GONE);
         layoutUpNext.setAlpha(0f);
@@ -415,7 +419,8 @@ public class PlayerActivity extends Activity {
     }
 
     private void renderUpNextCountdown() {
-        if (tvUpNextCountdown != null) tvUpNextCountdown.setText("Diputar dalam " + upNextSecondsLeft + " detik");
+        if (tvUpNextCountdown != null) tvUpNextCountdown.setText("Diputar dalam " + upNextSecondsLeft + " d");
+        if (pbUpNext != null) pbUpNext.setProgress(Math.max(0, upNextSecondsLeft));
     }
 
     private void hideUpNext() {
@@ -758,10 +763,18 @@ public class PlayerActivity extends Activity {
         tvSubStatus = findViewById(R.id.tv_sub_status);
         btnPlayerBack = findViewById(R.id.btn_player_back);
         tvPlayerClock = findViewById(R.id.tv_player_clock);
+        if (TvFocusHelper.isTv(this)) {
+            // Desain TV: info status & jam memakai huruf mono.
+            if (tvSubStatus != null) tvSubStatus.setTypeface(android.graphics.Typeface.MONOSPACE);
+            if (tvPlayerClock != null) tvPlayerClock.setTypeface(android.graphics.Typeface.MONOSPACE);
+        }
         tvPlayerEndsAt = findViewById(R.id.tv_player_ends_at);
         layoutUpNext = findViewById(R.id.layout_up_next);
         tvUpNextTitle = findViewById(R.id.tv_up_next_title);
         tvUpNextCountdown = findViewById(R.id.tv_up_next_countdown);
+        tvUpNextMeta = findViewById(R.id.tv_up_next_meta);
+        pbUpNext = findViewById(R.id.pb_up_next);
+        ivUpNextThumb = findViewById(R.id.iv_up_next_thumb);
         btnUpNextPlay = findViewById(R.id.btn_up_next_play);
         if (btnUpNextPlay != null) btnUpNextPlay.setOnClickListener(v -> { hideUpNext(); playNextEpisode(); });
         View btnUpNextCancel = findViewById(R.id.btn_up_next_cancel);
