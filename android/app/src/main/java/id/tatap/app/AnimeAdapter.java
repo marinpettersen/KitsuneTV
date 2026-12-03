@@ -92,6 +92,21 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
 
     public void setBrowseStyle(boolean on) { browseStyle = on; }
 
+    // Gaya kartu beranda Klasik TV (desain KitsuneTV): hanya chip episode di poster, judul satu baris,
+    // dan untuk riwayat meta mono "sisa mm:ss" + garis progres tontonan. Dinyalakan TvHomeRows.
+    private boolean klasikStyle = false;
+
+    /** @return true bila nilainya berubah (pemanggil perlu menggambar ulang). */
+    public boolean setKlasikStyle(boolean on) {
+        if (klasikStyle == on) return false;
+        klasikStyle = on;
+        return true;
+    }
+
+    private static String mmss(long sec) {
+        return String.format(Locale.US, "%d:%02d", sec / 60, sec % 60);
+    }
+
     private static String browseMeta(double score, String type, String eps, String epsCounter, String year) {
         StringBuilder m = new StringBuilder("★ ").append(score > 0 ? String.format(Locale.US, "%.1f", score) : "—");
         if (!type.isEmpty()) m.append(" · ").append(type.toUpperCase(Locale.ROOT));
@@ -325,10 +340,20 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         holder.tvMeta.setText(metaStr.length() > 0 ? metaStr.toString() : "KitsuneTV");
         applyBrowseStyle(holder, browseStyle && playedAt.isEmpty() && scheduleTime.isEmpty()
                 ? browseMeta(score, type, eps, epsCounter, item.optString("year", "")) : null);
+        if (klasikStyle) {
+            applyKlasikStyle(holder, item);
+        } else if (compactWidthPx > 0) {
+            holder.tvMeta.setVisibility(View.GONE);
+        }
 
         // TV: cover extraLarge AniList bila ada (±460 px), cover "large" (±230 px) terlalu kecil untuk layar besar.
+        // Riwayat hanya menyimpan cover "medium" (±100 px): naikkan ke "large" agar tidak buram di TV.
         String posterHd = item.optString("poster_hd", "");
-        ImageLoader.load(TvFocusHelper.isTv(context) && !posterHd.isEmpty() ? posterHd : poster, holder.ivPoster);
+        if (TvFocusHelper.isTv(context)) {
+            if (!posterHd.isEmpty()) poster = posterHd;
+            else poster = poster.replace("/cover/medium/", "/cover/large/").replace("/cover/small/", "/cover/large/");
+        }
+        ImageLoader.load(poster, holder.ivPoster);
 
         String synopsis = item.optString("synopsis", "");
         String studio = item.optString("studio", "");
@@ -357,6 +382,39 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             HapticHelper.performClick(v);
             context.startActivity(detailIntent(context, item));
         });
+    }
+
+    /** Kartu Klasik TV. Dipanggil setelah applyBrowseStyle(null), jadi hanya menimpa yang berbeda. */
+    private void applyKlasikStyle(AnimeViewHolder h, JSONObject item) {
+        h.tvBadgeType.setVisibility(View.GONE);
+        h.tvBadgeScore.setVisibility(View.GONE);
+        h.tvTitle.setMaxLines(1);
+        ViewGroup.LayoutParams lp = h.tvTitle.getLayoutParams();
+        if (lp.height != ViewGroup.LayoutParams.WRAP_CONTENT) {
+            lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+            h.tvTitle.setLayoutParams(lp);
+        }
+        // Riwayat: progress (detik) dari /api/history, duration bila backend menyertakannya.
+        long pos = item.optLong("progress", 0);
+        long dur = item.optLong("duration", 0);
+        String meta = null;
+        if (pos > 0 && dur > pos) {
+            meta = "sisa " + mmss(dur - pos);
+            if (h.pbEpProgress != null) {
+                h.pbEpProgress.setProgress((int) (1000L * pos / dur));
+                h.pbEpProgress.setVisibility(View.VISIBLE);
+            }
+        } else if (pos > 0) {
+            meta = "di " + mmss(pos);
+        }
+        if (meta == null) {
+            h.tvMeta.setVisibility(View.GONE);
+            return;
+        }
+        h.tvMeta.setVisibility(View.VISIBLE);
+        h.tvMeta.setText(meta);
+        h.tvMeta.setTypeface(android.graphics.Typeface.MONOSPACE);
+        h.tvMeta.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
     }
 
     /** browseMeta != null: gaya Jelajah TV; null: kembalikan kartu biasa (holder bisa didaur ulang). */

@@ -181,7 +181,11 @@ final class TvHomeRows {
     /** "modern" (hero + baris), "grid" (hero + kisi poster) atau "klasik" (baris tanpa hero). */
     void setLayoutMode(String mode) {
         boolean g = "grid".equals(mode);
-        setHeroEnabled(!"klasik".equals(mode));
+        boolean klasik = "klasik".equals(mode);
+        setHeroEnabled(!klasik);
+        for (Row r : rows) {
+            if (r.adapter.setKlasikStyle(klasik)) r.adapter.notifyDataSetChanged();
+        }
         if (g == grid) return;
         grid = g;
         for (Row r : rows) r.scrollState = null;

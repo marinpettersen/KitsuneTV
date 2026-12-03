@@ -186,7 +186,11 @@ public class ImageLoader {
         byte[] data;
         try {
             conn.connect();
-            if (conn.getResponseCode() != 200) return null;
+            if (conn.getResponseCode() != 200) {
+                // Cover "large" AniList tidak ada untuk sebagian judul baru (404): pakai "medium".
+                return urlString.contains("/cover/large/")
+                        ? fetchBytes(ctx, urlString.replace("/cover/large/", "/cover/medium/")) : null;
+            }
             try (InputStream input = conn.getInputStream()) {
                 data = readFully(input);
             }

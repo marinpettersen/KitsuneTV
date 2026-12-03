@@ -496,7 +496,7 @@ public class MainActivity extends Activity {
         // 2. Quick Search Box
         if (layoutSearchBox != null && etSearch != null) {
             if (expand) {
-                etSearch.setHint("Cari anime...");
+                etSearch.setHint("Cari");
                 layoutSearchBox.setPadding(dpToPx(10), 0, dpToPx(10), 0);
                 etSearch.setPadding(0, 0, 0, 0);
                 etSearch.setCompoundDrawablePadding(dpToPx(6));
@@ -536,25 +536,31 @@ public class MainActivity extends Activity {
         // 4. Bottom Controls (Server Status & Menu)
         if (layoutTvBottomControls != null && btnStatusPower != null && btnToggleMenu != null) {
             if (expand) {
-                layoutTvBottomControls.setOrientation(LinearLayout.HORIZONTAL);
-                layoutTvBottomControls.setGravity(Gravity.CENTER_VERTICAL);
+                // Desain KitsuneTV: baris "≡ Menu" seperti tab, lalu teks status "● backend lokal · 12 ms".
+                layoutTvBottomControls.setOrientation(LinearLayout.VERTICAL);
+                layoutTvBottomControls.setGravity(Gravity.START);
+                btnStatusPower.setVisibility(View.GONE);
 
-                LinearLayout.LayoutParams lpPower = new LinearLayout.LayoutParams(dpToPx(36), dpToPx(36));
-                btnStatusPower.setLayoutParams(lpPower);
-                btnStatusPower.setPadding(dpToPx(8), dpToPx(8), dpToPx(8), dpToPx(8));
-
-                LinearLayout.LayoutParams lpMenu = new LinearLayout.LayoutParams(0, dpToPx(36), 1.0f);
-                lpMenu.setMarginStart(dpToPx(8));
+                LinearLayout.LayoutParams lpMenu = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(38));
                 btnToggleMenu.setLayoutParams(lpMenu);
                 btnToggleMenu.setText("Menu");
-                btnToggleMenu.setGravity(Gravity.CENTER);
-                btnToggleMenu.setPadding(0, 0, 0, 0);
-                btnToggleMenu.setCompoundDrawablePadding(dpToPx(4));
+                btnToggleMenu.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+                btnToggleMenu.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+                btnToggleMenu.setPadding(dpToPx(10), 0, dpToPx(10), 0);
+                btnToggleMenu.setCompoundDrawablePadding(dpToPx(8));
 
+                if (tvStatusPing != null) {
+                    LinearLayout.LayoutParams lpPing = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                    lpPing.topMargin = dpToPx(8);
+                    lpPing.setMarginStart(dpToPx(10));
+                    tvStatusPing.setLayoutParams(lpPing);
+                    tvStatusPing.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+                }
                 wireTvBottomFocus();
             } else {
                 layoutTvBottomControls.setOrientation(LinearLayout.VERTICAL);
                 layoutTvBottomControls.setGravity(Gravity.CENTER_HORIZONTAL);
+                btnStatusPower.setVisibility(View.VISIBLE);
 
                 LinearLayout.LayoutParams lpPower = new LinearLayout.LayoutParams(dpToPx(38), dpToPx(38));
                 lpPower.gravity = Gravity.CENTER_HORIZONTAL;
@@ -573,16 +579,29 @@ public class MainActivity extends Activity {
 
                 wireTvBottomFocus();
             }
+            updateStatusPingLabel(lastBackendState);
         }
     }
 
+    private int lastVisibleTabId() {
+        int last = R.id.btn_toggle_menu;
+        for (TextView t : navTabs()) if (t != null && t.getVisibility() == View.VISIBLE) last = t.getId();
+        return last;
+    }
+
     /** Tombol status backend dan Menu di bawah sidebar TV: kanan/bawah dari status selalu ke Menu,
-     *  kiri/atas dari Menu kembali ke status, atas dari status ke tab terakhir yang terlihat. */
+     *  kiri/atas dari Menu kembali ke status, atas dari status ke baris Cari. */
     private void wireTvBottomFocus() {
         if (btnStatusPower == null || btnToggleMenu == null) return;
-        TextView[] tabs = navTabs();
-        int lastTab = R.id.btn_status_power;
-        for (TextView t : tabs) if (t != null && t.getVisibility() == View.VISIBLE) lastTab = t.getId();
+        if (btnStatusPower.getVisibility() != View.VISIBLE) {
+            // Sidebar terbuka: tombol status disembunyikan, Menu langsung di bawah baris Cari.
+            btnToggleMenu.setNextFocusUpId(R.id.layout_search_box);
+            btnToggleMenu.setNextFocusLeftId(R.id.btn_toggle_menu);
+            btnToggleMenu.setNextFocusRightId(R.id.rv_anime_grid);
+            btnToggleMenu.setNextFocusDownId(R.id.btn_toggle_menu);
+            return;
+        }
+        int lastTab = layoutSearchBox != null ? R.id.layout_search_box : lastVisibleTabId();
         btnStatusPower.setNextFocusUpId(lastTab);
         btnStatusPower.setNextFocusLeftId(R.id.btn_status_power);
         btnStatusPower.setNextFocusRightId(R.id.btn_toggle_menu);
@@ -613,14 +632,15 @@ public class MainActivity extends Activity {
                     tab.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
                     tab.setNextFocusRightId(R.id.rv_anime_grid);
                     tab.setNextFocusLeftId(tab.getId());
-                    tab.setNextFocusUpId(i == 0 ? R.id.layout_search_box : tvTabs[i - 1].getId());
-                    tab.setNextFocusDownId(i == tvTabs.length - 1 ? R.id.btn_status_power : tvTabs[i + 1].getId());
+                    tab.setNextFocusUpId(i == 0 ? tab.getId() : tvTabs[i - 1].getId());
+                    tab.setNextFocusDownId(i == tvTabs.length - 1 ? R.id.layout_search_box : tvTabs[i + 1].getId());
                 }
             }
 
+            // Baris "Cari" ada di bawah tab terakhir, lalu turun ke Menu.
             if (layoutSearchBox != null) {
-                layoutSearchBox.setNextFocusUpId(R.id.layout_search_box);
-                layoutSearchBox.setNextFocusDownId(btnTabBeranda != null ? R.id.btn_tab_beranda : R.id.btn_tab_musim);
+                layoutSearchBox.setNextFocusUpId(lastVisibleTabId());
+                layoutSearchBox.setNextFocusDownId(R.id.btn_toggle_menu);
                 layoutSearchBox.setNextFocusRightId(R.id.rv_anime_grid);
                 layoutSearchBox.setNextFocusLeftId(R.id.layout_search_box);
             }
@@ -768,16 +788,9 @@ public class MainActivity extends Activity {
             brand.setLayoutParams(lp);
             brand.setPadding(dpToPx(6), 0, dpToPx(6), 0);
         }
-        View search = findViewById(R.id.layout_search_box);
-        if (search != null && search.getParent() == bar) {
-            bar.removeView(search);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(36));
-            lp.bottomMargin = dpToPx(12);
-            bar.addView(search, brand != null ? bar.indexOfChild(brand) + 1 : 0, lp);
-        }
         View tabsScroll = findViewById(R.id.layout_tabs_segmented);
         if (tabsScroll != null) {
-            tabsScroll.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            tabsScroll.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
         LinearLayout tabs = findViewById(R.id.layout_tabs_container);
         if (tabs != null) {
@@ -785,10 +798,38 @@ public class MainActivity extends Activity {
             tabs.setGravity(Gravity.TOP | Gravity.START);
             tabs.setLayoutParams(new android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
+        // Desain KitsuneTV: pencarian jadi baris "Cari" biasa tepat di bawah tab terakhir. Diletakkan di
+        // bilah (bukan di dalam HorizontalScrollView tab) lalu diikuti spacer, supaya saat keyboard
+        // memperkecil jendela yang menyusut spacer-nya dan baris Cari tetap terlihat.
+        View search = findViewById(R.id.layout_search_box);
+        if (search != null && tabsScroll != null && search.getParent() == bar) {
+            bar.removeView(search);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(38));
+            lp.setMargins(0, dpToPx(2), 0, dpToPx(2));
+            int at = bar.indexOfChild(tabsScroll) + 1;
+            bar.addView(search, at, lp);
+            bar.addView(new View(this), at + 1, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            search.setBackgroundResource(R.drawable.bg_tv_sidebar_item);
+            TextView et = findViewById(R.id.et_search);
+            if (et != null) {
+                et.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+                et.setHintTextColor(Palette.textMuted);
+            }
+        }
         View bottom = findViewById(R.id.layout_tv_bottom_controls);
         if (bottom != null) {
             bottom.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             bottom.setPadding(0, dpToPx(8), 0, 0);
+            // Baris status "● backend lokal · 12 ms" di paling bawah, di bawah Menu.
+            View ping = findViewById(R.id.tv_status_ping);
+            if (ping != null && ping.getParent() == bottom) {
+                ((LinearLayout) bottom).removeView(ping);
+                ((LinearLayout) bottom).addView(ping);
+            }
+        }
+        if (btnToggleMenu != null) {
+            btnToggleMenu.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_menu_lines, 0, 0, 0);
+            btnToggleMenu.setBackgroundResource(R.drawable.bg_tv_sidebar_item);
         }
 
         // Garis pemisah tipis + area konten di kanan, mengisi sisa lebar.
@@ -874,15 +915,20 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Label "● lokal · 12 ms" di menu atas TV; titiknya berwarna sesuai status. */
+    private int lastBackendState = 0;
+
+    /** Label "● lokal · 12 ms" di menu atas TV (sidebar terbuka: "● backend lokal · 12 ms"); titiknya berwarna sesuai status. */
     private void updateStatusPingLabel(int state) {
+        lastBackendState = state;
         if (tvStatusPing == null) return;
-        if (!tvTopMenu) {
+        boolean sidebar = !tvTopMenu && TvFocusHelper.isTv(this) && layoutTvSidebar != null;
+        if (!tvTopMenu && !(sidebar && isTvSidebarExpanded)) {
             tvStatusPing.setVisibility(View.GONE);
             return;
         }
         String label = state == 1 ? (lastPingMs >= 0 ? "lokal · " + lastPingMs + " ms" : "lokal")
                 : state == 0 ? "memeriksa" : "offline";
+        if (sidebar) label = "backend " + label;
         android.text.SpannableString sp = new android.text.SpannableString("● " + label);
         int dot = state == 1 ? Palette.success : state == 0 ? Palette.warning : Palette.danger;
         sp.setSpan(new android.text.style.ForegroundColorSpan(dot), 0, 1, 0);
@@ -3899,7 +3945,8 @@ public class MainActivity extends Activity {
         } else {
             tab.setBackgroundResource(active ? R.drawable.bg_tab_active : R.drawable.bg_tab_inactive);
         }
-        int color = active ? Palette.text : Palette.textMuted;
+        // Sidebar TV (desain KitsuneTV): tab aktif berupa pil aksen dengan teks & ikon aksen.
+        int color = active ? (isVerticalSidebar && TvFocusHelper.isTv(this) ? Palette.accent : Palette.text) : Palette.textMuted;
         tab.setTextColor(color);
         if (TvFocusHelper.isTv(this) && !isVerticalSidebar) {
             updateTvTabSpannable(tab, active);
