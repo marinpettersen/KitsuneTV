@@ -460,9 +460,12 @@ public class DetailActivity extends Activity {
     }
 
     private static void applyTvPillColors(com.google.android.material.button.MaterialButton b, boolean focused) {
-        // Fokus = pil terbalik (warna teks sebagai latar), tak terfokus = kaca tipis; ikut tema.
-        int fg = focused ? Palette.bgRoot : Palette.text;
-        b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(focused ? Palette.text : Palette.glassStroke));
+        // Fokus = pil terbalik (warna teks sebagai latar). Tak terfokus: tombol putar = aksen solid,
+        // tombol lain (Favorit/Trailer) = surface. Semua ikut tema.
+        boolean primary = b.getId() == R.id.btn_quick_play;
+        int fg = focused ? Palette.bgRoot : primary ? Palette.onAccent : Palette.text;
+        int bg = focused ? Palette.text : primary ? Palette.accent : Palette.surfaceElevated;
+        b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(bg));
         b.setStrokeWidth(0);
         b.setTextColor(fg);
         b.setIconTint(android.content.res.ColorStateList.valueOf(fg));
@@ -549,6 +552,23 @@ public class DetailActivity extends Activity {
         int n;
         while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
         return bo.toByteArray();
+    }
+
+    /** Ringkasan di header episode TV: legenda + "N / M ditonton". */
+    private void updateWatchedSummary() {
+        if (!newTvLayout) return;
+        TextView sum = findViewById(R.id.tv_ep_watched_summary);
+        TextView legend = findViewById(R.id.tv_ep_legend);
+        if (sum == null) return;
+        int total = originalEpisodes.size(), watched = 0;
+        for (int ep : originalEpisodes) if (isEpisodeWatched(ep)) watched++;
+        sum.setText(total > 0 ? watched + " / " + total + " ditonton" : "");
+        if (legend != null) {
+            android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder("✓ Ditonton    ▬ Sedang ditonton");
+            int dash = b.toString().indexOf('▬');
+            b.setSpan(new android.text.style.ForegroundColorSpan(Palette.accent), dash, dash + 1, 0);
+            legend.setText(total > 0 ? b : "");
+        }
     }
 
     private boolean isEpisodeWatched(int ep) {
@@ -917,8 +937,9 @@ public class DetailActivity extends Activity {
                             TextView chip = new TextView(this);
                             chip.setText(genreName);
                             chip.setTextColor(Palette.textSecondary);
-                            chip.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 10.5f);
-                            chip.setBackgroundResource(R.drawable.bg_detail_genre_chip);
+                            chip.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, newTvLayout ? 12f : 10.5f);
+                            // TV: chip bergaris tanpa isi (fokus diberi garis aksen oleh TvFocusHelper).
+                            chip.setBackgroundResource(newTvLayout ? R.drawable.bg_hero_chip : R.drawable.bg_detail_genre_chip);
                             int padH = (int) (8 * getResources().getDisplayMetrics().density);
                             int padV = (int) (4 * getResources().getDisplayMetrics().density);
                             chip.setPadding(padH, padV, padH, padV);
@@ -995,6 +1016,8 @@ public class DetailActivity extends Activity {
         if (rvEpisodeRanges == null) return;
         if (list != null && list.size() > 100) {
             rvEpisodeRanges.setVisibility(View.VISIBLE);
+            View sp = findViewById(R.id.space_ep_header);
+            if (sp != null) sp.setVisibility(View.GONE);
             List<EpisodeRange> ranges = new ArrayList<>();
             int total = list.size();
             int step = 100;
@@ -1020,6 +1043,8 @@ public class DetailActivity extends Activity {
             }
         } else {
             rvEpisodeRanges.setVisibility(View.GONE);
+            View sp = findViewById(R.id.space_ep_header);
+            if (sp != null) sp.setVisibility(View.VISIBLE);
             activeRange = null;
         }
         updateTvFocusChains();
@@ -1061,6 +1086,7 @@ public class DetailActivity extends Activity {
             for (int ep : episodes) {
                 if (isEpisodeWatched(ep)) cachedWatchedSet.add(ep);
             }
+            updateWatchedSummary();
             notifyDataSetChanged();
         }
 
@@ -1099,18 +1125,7 @@ public class DetailActivity extends Activity {
                 holder.tvBadge.setVisibility(View.GONE);
             }
 
-            if (tvLayout) {
-                // Ubin TV punya ruang untuk status tonton.
-                if (ep == cachedLastPlayedEp) {
-                    holder.tvBadge.setText("Terakhir ditonton");
-                    holder.tvBadge.setTextColor(Palette.accent);
-                    holder.tvBadge.setVisibility(View.VISIBLE);
-                } else if (cachedWatchedSet.contains(ep)) {
-                    holder.tvBadge.setText("Sudah ditonton");
-                    holder.tvBadge.setTextColor(Palette.textMuted);
-                    holder.tvBadge.setVisibility(View.VISIBLE);
-                }
-            }
+            if (tvLayout) bindTvEpisodeState(holder, ep);
 
             holder.itemView.setOnClickListener(v -> {
                 HapticHelper.performClick(v);
@@ -1127,16 +1142,50 @@ public class DetailActivity extends Activity {
             return episodes.size();
         }
 
+        /**
+         * Ubin TV: ditonton = redup + ✓ di pojok; sedang ditonton = garis progres aksen di bawah
+         * (posisi dari pref Player prog_/dur_); fokus diberi bingkai aksen oleh TvFocusHelper.
+         */
+        private void bindTvEpisodeState(EpisodeViewHolder h, int ep) {
+            boolean watched = cachedWatchedSet.contains(ep);
+            boolean current = ep == cachedLastPlayedEp && !watched;
+            h.tvBadge.setVisibility(View.GONE);
+            h.card.setCardBackgroundColor(watched ? Palette.surface : Palette.surfaceElevated);
+            h.card.setStrokeColor(Palette.border);
+            h.tvTitle.setTypeface(android.graphics.Typeface.MONOSPACE);
+            h.tvTitle.setTextColor(watched ? Palette.textMuted : current ? Palette.accent : Palette.text);
+            h.tvTitle.setAlpha(watched ? 0.7f : 1f);
+            if (h.check != null) h.check.setVisibility(watched ? View.VISIBLE : View.GONE);
+            if (h.progress == null) return;
+            if (!current) {
+                h.progress.setVisibility(View.GONE);
+                return;
+            }
+            SharedPreferences sp = getSharedPreferences("tatap_player_prefs", Context.MODE_PRIVATE);
+            long pos = sp.getLong("prog_" + slug + "_" + ep, 0), dur = sp.getLong("dur_" + slug + "_" + ep, 0);
+            // Tanpa durasi tersimpan, tampilkan garis penuh sebagai penanda "sedang ditonton".
+            float f = dur > 0 ? Math.max(0.05f, Math.min(1f, pos / (float) dur)) : 1f;
+            ((LinearLayout.LayoutParams) h.progressFill.getLayoutParams()).weight = f;
+            ((LinearLayout.LayoutParams) h.progressRest.getLayoutParams()).weight = 1f - f;
+            h.progress.requestLayout();
+            h.progress.setVisibility(View.VISIBLE);
+        }
+
         class EpisodeViewHolder extends RecyclerView.ViewHolder {
             MaterialCardView card;
             TextView tvTitle;
             TextView tvBadge;
+            View check, progress, progressFill, progressRest;
 
             public EpisodeViewHolder(@NonNull View itemView) {
                 super(itemView);
                 card = itemView.findViewById(R.id.card_episode);
                 tvTitle = itemView.findViewById(R.id.tv_ep_title);
                 tvBadge = itemView.findViewById(R.id.tv_ep_status_badge);
+                check = itemView.findViewById(R.id.iv_ep_check);
+                progress = itemView.findViewById(R.id.layout_ep_progress);
+                progressFill = itemView.findViewById(R.id.v_ep_progress_fill);
+                progressRest = itemView.findViewById(R.id.v_ep_progress_rest);
                 if (tvLayout) TvFocusHelper.attachCardFocus(card);
                 else TvFocusHelper.attachFocusScale(itemView, 1.08f, 6f);
             }

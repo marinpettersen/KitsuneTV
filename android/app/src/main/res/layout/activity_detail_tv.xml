@@ -368,6 +368,32 @@
                 android:clipToPadding="false"
                 android:orientation="horizontal"
                 android:visibility="gone" />
+
+            <!-- Pengisi saat pilihan rentang tidak tampil, supaya ringkasan tetap di kanan. -->
+            <Space
+                android:id="@+id/space_ep_header"
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <!-- Legenda + ringkasan, mis. "✓ Ditonton  ▬ Sedang ditonton   57 / 170 ditonton" -->
+            <TextView
+                android:id="@+id/tv_ep_legend"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="16dp"
+                android:textColor="@color/text_muted"
+                android:textSize="12sp"
+                android:singleLine="true" />
+
+            <TextView
+                android:id="@+id/tv_ep_watched_summary"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="monospace"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp"
+                android:singleLine="true" />
         </LinearLayout>
 
         <!-- Baris episode horizontal (ubin landscape) -->
