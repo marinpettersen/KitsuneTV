@@ -1509,7 +1509,10 @@ function recordWatchProgress(force){
   _lastProgressSaveTime = now;
   var curPos = 0;
   var dur = 0;
-  if(window.art && typeof window.art.currentTime === "number" && !isNaN(window.art.currentTime)){
+  if(cur.anipm){
+    curPos = Math.floor(cur.anipm.time || 0);
+    dur = Math.floor(cur.anipm.duration || 0);
+  } else if(window.art && typeof window.art.currentTime === "number" && !isNaN(window.art.currentTime)){
     curPos = Math.floor(window.art.currentTime || 0);
     dur = Math.floor(window.art.duration || 0);
   } else {
@@ -1696,6 +1699,7 @@ function openPlayer(ep, resumeTime, forceRefresh){
     return;
   }
 
+  stopAnipm();
   cur.ep=ep;
   cur.intro=null;
   cur.outro=null;
@@ -1748,10 +1752,16 @@ function openPlayer(ep, resumeTime, forceRefresh){
         setTimeout(function(){ openPlayer(ep, resumeTime, true); }, 400);
         return;
       }
-      $("pm-spinner").classList.add("hidden");
-      $("pm-status").innerHTML="ERROR: "+esc(r && r.error ? r.error : "gagal resolve stream")+" · <button id='pm-retry-btn' class='server-badge' style='background:rgba(255,255,255,0.1);border:1px solid var(--accent);color:var(--accent);cursor:pointer;border-radius:4px;padding:2px 8px;font:inherit;'>Coba Lagi ↻</button>";
-      var rb=$("pm-retry-btn"); if(rb) rb.onclick=function(){ openPlayer(ep, resumeTime, true); };
-      toast("Gagal resolve stream: "+(r && r.error ? r.error : "unknown"));
+      var failMsg = r && r.error ? r.error : "gagal resolve stream";
+      var showFail = function(){
+        $("pm-spinner").classList.add("hidden");
+        $("pm-status").innerHTML="ERROR: "+esc(failMsg)+" · <button id='pm-retry-btn' class='server-badge' style='background:rgba(255,255,255,0.1);border:1px solid var(--accent);color:var(--accent);cursor:pointer;border-radius:4px;padding:2px 8px;font:inherit;'>Coba Lagi ↻</button>";
+        var rb=$("pm-retry-btn"); if(rb) rb.onclick=function(){ openPlayer(ep, resumeTime, true); };
+        toast("Gagal resolve stream: "+failMsg);
+      };
+      // Semua sumber gagal: coba embed ani.pm sebagai cadangan terakhir.
+      $("pm-status").textContent="semua sumber gagal, mencoba cadangan ani.pm...";
+      startAnipm(ep, resumeTime || 0, token).then(function(ok){ if(!ok && cur.playToken === token) showFail(); });
       return;
     }
     cur.res=r.data;
@@ -2461,6 +2471,102 @@ function renderSubtitles(subtitles, activeUrl){
   syncArtplayerSubtitles(subtitles, activeUrl);
 }
 
+// ---------------------------------------------------------------- ani.pm (cadangan terakhir)
+// Player ani.pm dipasang sebagai iframe di atas stage. Jam pemutarannya datang lewat postMessage
+// ({channel:'megacloud', event:'time', time, duration}) dan dipakai untuk progres tontonan serta
+// overlay subtitle Indonesia milik kita (AnimeTosho/OpenSubtitles) bila ada.
+function _anipmOnMessage(e){
+  var a = cur.anipm;
+  if(!a || e.origin !== a.origin || !a.frame || e.source !== a.frame.contentWindow) return;
+  var d = e.data;
+  if(typeof d === "string"){ try{ d = JSON.parse(d); }catch(_){ return; } }
+  if(!d || d.channel !== "megacloud") return;
+  if(typeof d.time === "number") a.time = d.time;
+  if(typeof d.duration === "number" && d.duration > 0) a.duration = d.duration;
+  paintCue();
+  recordWatchProgress(d.event === "complete");
+}
+window.addEventListener("message", _anipmOnMessage);
+
+function stopAnipm(){
+  var a = cur.anipm;
+  if(!a) return;
+  cur.anipm = null;
+  if(a.frame && a.frame.parentNode) a.frame.parentNode.removeChild(a.frame);
+  if(a.bar && a.bar.parentNode) a.bar.parentNode.removeChild(a.bar);
+  var stage = document.querySelector(".ambient-stage");
+  if(stage) stage.classList.remove("anipm-mode");
+}
+
+function _anipmLoad(ep, sub, start, token){
+  return window.Tatap.anipmEmbed(cur.slug, cur.title, ep, cur.mode, sub, start).then(function(r){
+    if(cur.playToken !== token || !r || !r.success || !r.data || !r.data.url) return false;
+    var stage = document.querySelector(".ambient-stage");
+    if(!stage) return false;
+    if(window.art && typeof window.art.pause === "function"){ try{ window.art.pause(); }catch(_){} }
+    var a = cur.anipm || {time: start || 0, duration: 0};
+    if(!a.frame){
+      a.frame = document.createElement("iframe");
+      a.frame.id = "pm-anipm";
+      a.frame.setAttribute("allow", "autoplay; fullscreen; encrypted-media; picture-in-picture");
+      a.frame.setAttribute("allowfullscreen", "");
+      a.frame.setAttribute("referrerpolicy", "origin");
+      stage.appendChild(a.frame);
+      a.bar = document.createElement("div");
+      a.bar.className = "anipm-bar";
+      a.bar.innerHTML = "<span>"+esc(cur.title || "")+" · Ep "+esc(String(ep))+" · ani.pm (cadangan)</span><button type='button'>✕ Tutup</button>";
+      a.bar.querySelector("button").onclick = function(){ closePlayer(); };
+      stage.appendChild(a.bar);
+    }
+    a.origin = r.data.origin;
+    a.sub = sub;
+    a.frame.src = r.data.url;
+    cur.anipm = a;
+    stage.classList.add("anipm-mode");
+    return true;
+  }).catch(function(){ return false; });
+}
+
+function startAnipm(ep, start, token){
+  cur.cues = [];
+  clearOverlay();
+  return _anipmLoad(ep, "id", start, token).then(function(ok){
+    if(!ok) return false;
+    $("pm-spinner").classList.add("hidden");
+    $("pm-status").textContent = "";
+    $("pm-meta").textContent = "ep "+ep+" · "+cur.mode.toUpperCase()+" · ani.pm (cadangan)";
+    toast("Semua sumber gagal · memutar cadangan ani.pm", 4000);
+    if(cur.mode !== "dub") _anipmIndoSubs(ep, token);
+    return true;
+  });
+}
+
+// Subtitle Indonesia dari AnimeTosho/OpenSubtitles: bila ada, subtitle bawaan embed dimatikan
+// (dimuat ulang dengan sub=off di posisi yang sama) dan overlay kita yang tampil.
+function _anipmIndoSubs(ep, token){
+  var altTitle = (cur.meta && (cur.meta.title_romaji || cur.meta.title_english)) || "";
+  window.Tatap.searchOpenSubtitles(cur.title, cur.slug, ep, "id", 0, altTitle).then(function(res){
+    var items = (res && res.success && res.data && res.data.items) || [];
+    if(!items.length || cur.playToken !== token || !cur.anipm) return null;
+    var it = items[0];
+    var prov = it.source || (it.id && String(it.id).indexOf("at_") === 0 ? "AnimeTosho" : "OpenSubtitles");
+    return window.Tatap.mergeOpenSubtitle({
+      file_id: it.file_id, os_url: it.url, backup_url: it.backup_url, filename: it.filename,
+      cand_lang: "id", lang: "id", source: prov, base_sub_url: "", referer: "", merge_mode: "hybrid"
+    }).then(function(m){
+      if(!m || !m.success || !m.data || !m.data.url) return null;
+      return fetch(m.data.url).then(function(x){ return x.text(); }).then(function(txt){
+        return {cues: parseVtt(txt), prov: prov};
+      });
+    });
+  }).then(function(got){
+    if(!got || !got.cues.length || cur.playToken !== token || !cur.anipm) return;
+    cur.cues = got.cues;
+    _anipmLoad(ep, "off", cur.anipm.time || 0, token);
+    toast("Subtitle Indonesia dari "+got.prov+" dipasang di atas player ani.pm", 4000);
+  }).catch(function(){});
+}
+
 function closeOpenSubtitlesPicker(){
   var old=document.getElementById("os-picker");
   if(old&&old.parentNode)old.parentNode.removeChild(old);
@@ -3004,7 +3110,8 @@ function paintCue(){
     }
     return;
   }
-  var t = (window.art && typeof window.art.currentTime === "number" && !isNaN(window.art.currentTime))
+  var t = cur.anipm ? (cur.anipm.time || 0)
+          : (window.art && typeof window.art.currentTime === "number" && !isNaN(window.art.currentTime))
           ? window.art.currentTime
           : ((v && !isNaN(v.currentTime)) ? v.currentTime : 0);
   var subTime = t - (cur.subDelay || 0.0);
@@ -4993,6 +5100,9 @@ function closePlayer(){
   }
   // 1. Invalidate all pending async playback tokens immediately
   cur.playToken = ++_playTokenCounter;
+  // Mode ani.pm: progres diambil dari jam embed, lalu embed dilepas; simpan sekali di sini saja.
+  var wasAnipm = !!cur.anipm;
+  if(wasAnipm){ recordWatchProgress(true); stopAnipm(); }
   TvNavigationManager.hidePlayerControls();
   TvNavigationManager.setPlayerModalState(false);
   TvNavigationManager.setPlayerState(TvNavigationManager.PLAYER_IDLE);
@@ -5019,7 +5129,7 @@ function closePlayer(){
   }
   syncPipSubtitles(false);
 
-  try{ recordWatchProgress(true); }catch(e){}
+  if(!wasAnipm){ try{ recordWatchProgress(true); }catch(e){} }
 
   if(window.art){
     try{

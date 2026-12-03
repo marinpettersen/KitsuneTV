@@ -12,6 +12,7 @@ from api import anilist as al
 from api import otakudesu as otaku
 from api import aniskip
 from api import anichan
+from api import anipm
 import httpx
 
 # ---------------------------------------------------------------------------
@@ -1933,6 +1934,33 @@ async def episode_skip_times(mal_id: str = Query(""), title: str = Query(""), sl
     except Exception as e:
         return fail(str(e))
 
+
+@app.get("/api/anipm/embed")
+async def anipm_embed(slug: str = Query(""), title: str = Query(""), ep: int = Query(1), mode: str = Query("sub"),
+                      sub: str = Query("id"), t: int = Query(0)):
+    """Cadangan terakhir: URL embed ani.pm untuk judul ini (dicari via AniList, tanpa judul dewasa)."""
+    try:
+        if "hentai" in (slug or "").lower() or "hentai" in (title or "").lower():
+            return fail("Konten genre Hentai diblokir")
+        query = (title or "").strip() or re.sub(r"-[a-z0-9]{5,10}$|-\d+$", "", slug or "").replace("-", " ").strip()
+        if not query:
+            return fail("Judul kosong")
+        cache_key = f"anipm_id_v1|{query.lower()}"
+        cached = await get_browse_cache(cache_key, ttl=86400 * 30)
+        anilist_id = int((cached or {}).get("anilist_id") or 0)
+        if not anilist_id:
+            loop = asyncio.get_running_loop()
+            anilist_id = await loop.run_in_executor(None, lambda: anipm.find_anilist_id(query))
+            if not anilist_id:
+                return fail(f"'{query}' tidak ditemukan di AniList untuk ani.pm")
+            await set_browse_cache(cache_key, {"anilist_id": anilist_id})
+        return ok({
+            "url": anipm.embed_url(anilist_id, ep, mode, sub, t),
+            "origin": anipm.ANIPM_BASE,
+            "anilist_id": anilist_id,
+        })
+    except Exception as e:
+        return fail(str(e))
 
 @app.get("/api/stream/resolve")
 @app.get("/api/episode")
