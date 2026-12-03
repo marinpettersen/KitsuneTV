@@ -3912,6 +3912,7 @@ public class PlayerActivity extends Activity {
     }
 
     private void showSpeedSelectorDialog() {
+        if (TvFocusHelper.isTv(this)) { showSpeedSheetTv(); return; }
         AlertDialog.Builder builder = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert);
         builder.setTitle("Kecepatan Putar Video");
 
@@ -3982,6 +3983,7 @@ public class PlayerActivity extends Activity {
             Toast.makeText(this, "Hanya satu kualitas resolusi tersedia untuk video ini", Toast.LENGTH_SHORT).show();
             return;
         }
+        if (TvFocusHelper.isTv(this)) { showQualitySheetTv(); return; }
         AlertDialog.Builder builder = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert);
         builder.setTitle("Pilih Resolusi Video");
 
@@ -4189,6 +4191,7 @@ public class PlayerActivity extends Activity {
     }
 
     private void showSubtitleSelectorDialog() {
+        if (TvFocusHelper.isTv(this)) { showSubtitleSheetTv(); return; }
         AlertDialog.Builder builder = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert);
         builder.setTitle("Pengaturan Subtitle & Mesin Terjemahan");
 
@@ -4512,7 +4515,12 @@ public class PlayerActivity extends Activity {
      * Rilis yang dipilih diunduh lalu di-merge dengan subtitle bawaan anime di backend.
      */
     private void showOpenSubtitlesSearchDialog() {
-        Toast.makeText(this, "Mencari subtitle di AnimeTosho & OpenSubtitles...", Toast.LENGTH_SHORT).show();
+        final TvSheet loading = TvFocusHelper.isTv(this)
+                ? showTvSheet("Subtitle Bahasa Indonesia", "Episode " + ep + " · mencari…",
+                        java.util.Collections.singletonList(new SheetItem("Mencari di AnimeTosho dan OpenSubtitles…")),
+                        this::showOpenSubtitlesSearchDialog, 440, new String[]{"Back", "Kembali"})
+                : null;
+        if (loading == null) Toast.makeText(this, "Mencari subtitle di AnimeTosho & OpenSubtitles...", Toast.LENGTH_SHORT).show();
         final String qTitle = title != null ? title : "";
         final String qSlug = slug != null ? slug : "";
         final int qEp = ep;
@@ -4538,6 +4546,13 @@ public class PlayerActivity extends Activity {
                 }
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) return;
+                    if (loading != null) {
+                        if (!loading.isShowing()) return;
+                        loading.leaving = true;
+                        loading.dismiss();
+                        showSubSearchResultsTv(items, qEp);
+                        return;
+                    }
                     if (items.isEmpty()) {
                         Toast.makeText(this, "Belum ada subtitle Bahasa Indonesia untuk episode ini di AnimeTosho maupun OpenSubtitles", Toast.LENGTH_LONG).show();
                         return;
@@ -4569,7 +4584,15 @@ public class PlayerActivity extends Activity {
                     TvFocusHelper.applyDialogTvFocus(b.show());
                 });
             } catch (Exception e) {
-                runOnUiThread(() -> Toast.makeText(this, "Gagal mencari subtitle: " + e.getMessage(), Toast.LENGTH_LONG).show());
+                runOnUiThread(() -> {
+                    if (loading == null) Toast.makeText(this, "Gagal mencari subtitle: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                    if (loading != null && loading.isShowing()) {
+                        // TV: tampilkan keadaan kosong (Pakai AI Fansub / URL / Cari lagi), bukan menutup sheet.
+                        loading.leaving = true;
+                        loading.dismiss();
+                        if (!isFinishing() && !isDestroyed()) showSubSearchResultsTv(new ArrayList<>(), qEp, String.valueOf(e.getMessage()));
+                    }
+                });
             } finally {
                 if (conn != null) conn.disconnect();
             }
@@ -4641,6 +4664,7 @@ public class PlayerActivity extends Activity {
     }
 
     private void showCustomSubtitleUrlDialog() {
+        if (TvFocusHelper.isTv(this)) { showCustomSubtitleUrlDialogTv(); return; }
         AlertDialog.Builder b = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert);
         b.setTitle("Masukkan URL Subtitle");
         final EditText input = new EditText(this);
@@ -4828,6 +4852,7 @@ public class PlayerActivity extends Activity {
     }
 
     private void showSubtitleStyleDialog() {
+        if (TvFocusHelper.isTv(this)) { showSubtitleStyleSheetTv(); return; }
         AlertDialog.Builder builder = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert);
         builder.setTitle("Pengaturan Tampilan Subtitle");
 
@@ -5160,6 +5185,7 @@ public class PlayerActivity extends Activity {
 
     private void restoreSubPickerTvFocus() {
         isNavigatingToSubDialog = false;
+        tvSheetStack.clear();
         if (playerView != null) {
             playerView.showController();
             if (btnSubStyle != null && btnSubStyle.isShown()) {
@@ -5196,6 +5222,7 @@ public class PlayerActivity extends Activity {
     }
 
     private void showSubtitleOffsetPicker() {
+        if (TvFocusHelper.isTv(this)) { showSubtitleSyncSheetTv(); return; }
         final long[] offsetValuesMs = new long[]{
                 -2000L, -1000L, -500L, -250L, 0L, 250L, 500L, 1000L, 2000L
         };
@@ -5290,6 +5317,21 @@ public class PlayerActivity extends Activity {
             String t = c.text.replace('\n', ' ').replaceAll("\\s+", " ").trim();
             if (t.length() > 70) t = t.substring(0, 69) + "\u2026";
             labels[i] = String.format(java.util.Locale.US, "%02d:%02d  ", sec / 60, sec % 60) + t;
+        }
+        if (TvFocusHelper.isTv(this)) {
+            List<SheetItem> items = new ArrayList<>();
+            for (int i = 0; i < picks.size(); i++) {
+                SubtitleCue c = picks.get(i);
+                String t = c.text.replace('\n', ' ').replaceAll("\\s+", " ").trim();
+                items.add(new SheetItem(t).value(mmss(c.startMs)).checked(i == nearest).action(() -> {
+                    long off = anchorPos - c.startMs;
+                    setSubtitleOffset(Math.max(-300_000L, Math.min(300_000L, off)));
+                }).thenBack());
+            }
+            TvSheet ts = showTvSheet("Baris mana yang baru diucapkan?", "Video dijeda · pilih baris yang baru terdengar",
+                    items, () -> showSubtitleLineSync(anchorPos), 420, HINT_PICK);
+            ts.onClose = () -> { if (wasPlaying && player != null) player.setPlayWhenReady(true); };
+            return;
         }
         TvFocusHelper.applyDialogTvFocus(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle("Baris mana yang baru saja diucapkan?")
@@ -5807,19 +5849,14 @@ public class PlayerActivity extends Activity {
         long sec = savedMs / 1000;
         String timeStr = String.format("%02d:%02d", sec / 60, sec % 60);
 
-        AlertDialog.Builder builder = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert);
-        builder.setTitle("Lanjutkan Menonton?");
-        builder.setMessage("Anda sebelumnya menonton episode ini hingga menit " + timeStr + ".\nLanjutkan dari posisi terakhir atau mulai dari awal?");
-
-        builder.setPositiveButton("Lanjutkan (" + timeStr + ")", (dialog, which) -> {
+        Runnable resume = () -> {
             pendingResumePosMs = savedMs;
             if (player != null && player.getPlaybackState() == Player.STATE_READY) {
                 player.seekTo(savedMs);
                 player.play();
             }
-        });
-
-        builder.setNegativeButton("Mulai dari Awal", (dialog, which) -> {
+        };
+        Runnable restart = () -> {
             pendingResumePosMs = 0;
             try {
                 SharedPreferences sp = getSharedPreferences("tatap_player_prefs", Context.MODE_PRIVATE);
@@ -5841,28 +5878,26 @@ public class PlayerActivity extends Activity {
                 player.seekTo(0);
                 player.play();
             }
-        });
+        };
+        Runnable cancel = () -> {
+            if (pendingResumePosMs < 0) resume.run();
+        };
 
-        builder.setOnCancelListener(dialog -> {
-            if (pendingResumePosMs < 0) {
-                pendingResumePosMs = savedMs;
-                if (player != null && player.getPlaybackState() == Player.STATE_READY) {
-                    player.seekTo(savedMs);
-                    player.play();
-                }
-            }
-        });
+        if (TvFocusHelper.isTv(this)) {
+            showResumeDialogTv(savedMs, resume, restart, cancel);
+            return;
+        }
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert);
+        builder.setTitle("Lanjutkan Menonton?");
+        builder.setMessage("Anda sebelumnya menonton episode ini hingga menit " + timeStr + ".\nLanjutkan dari posisi terakhir atau mulai dari awal?");
+        builder.setPositiveButton("Lanjutkan (" + timeStr + ")", (dialog, which) -> resume.run());
+        builder.setNegativeButton("Mulai dari Awal", (dialog, which) -> restart.run());
+        builder.setOnCancelListener(dialog -> cancel.run());
 
         AlertDialog dialog = builder.create();
         TvFocusHelper.applyDialogTvFocus(dialog);
         dialog.show();
-
-        if (TvFocusHelper.isTv(this)) {
-            Button btnPos = dialog.getButton(DialogInterface.BUTTON_POSITIVE);
-            if (btnPos != null) {
-                btnPos.requestFocus();
-            }
-        }
     }
 
     private void setupExoNativeControls() {
@@ -6436,20 +6471,698 @@ public class PlayerActivity extends Activity {
      * toggle "Putar via ani.pm" (= Menu → Sumber ani.pm, berlaku untuk pemutaran berikutnya) dan
      * aksi "Pindah ke ani.pm sekarang". HP tetap memakai daftar AlertDialog.
      */
+    // ===== Sheet pemilih TV (Figma "Player · Picker", "Gaya subtitle", "Sinkron subtitle", ...) =====
+
+    /** Satu baris sheet TV. */
+    private static final class SheetItem {
+        String header, label, sub, value;
+        boolean checked, chevron, mono, thenBack, replace;
+        Runnable action;
+        SheetItem(String label) { this.label = label; }
+        SheetItem header(String h) { header = h; return this; }
+        SheetItem sub(String s) { sub = s; return this; }
+        SheetItem value(String v) { value = v; return this; }
+        SheetItem checked(boolean c) { checked = c; return this; }
+        /** Membuka sheet lain: Back di sheet itu kembali ke sheet ini. */
+        SheetItem chevron() { chevron = true; return this; }
+        SheetItem mono() { mono = true; return this; }
+        /** Setelah memilih, kembali ke sheet induk (mis. Posisi -> Gaya subtitle). */
+        SheetItem thenBack() { thenBack = true; return this; }
+        /** Ganti sheet ini dengan sheet lain di level yang sama (mis. Cari lagi). */
+        SheetItem replace() { replace = true; return this; }
+        SheetItem action(Runnable r) { action = r; return this; }
+    }
+
+    /** Dialog TV dengan navigasi Back ke sheet induk; bila ditutup biasa, fokus kembali ke kontrol. */
+    private final class TvSheet extends Dialog {
+        final boolean hasParent;
+        final View restore;
+        boolean leaving;
+        boolean restoreControls = true;
+        Runnable onClose;
+
+        TvSheet() {
+            super(PlayerActivity.this);
+            hasParent = !tvSheetStack.isEmpty();
+            restore = getCurrentFocus();
+            requestWindowFeature(Window.FEATURE_NO_TITLE);
+            setOnKeyListener((dlg, code, ev) -> {
+                if (code != KeyEvent.KEYCODE_BACK || tvSheetStack.isEmpty()) return false;
+                if (ev.getAction() == KeyEvent.ACTION_UP) back();
+                return true;
+            });
+            setOnDismissListener(x -> {
+                if (onClose != null) onClose.run();
+                if (leaving) return;
+                tvSheetStack.clear();
+                if (!restoreControls || playerView == null) return;
+                playerView.showController();
+                if (restore != null && restore.isShown()) restore.requestFocus();
+                else if (btnExoSettings != null && btnExoSettings.getVisibility() == View.VISIBLE) btnExoSettings.requestFocus();
+            });
+        }
+
+        /** Buka sheet anak; Back di sana membuka self lagi. */
+        void goTo(Runnable self, Runnable next) {
+            tvSheetStack.push(self);
+            leaving = true;
+            dismiss();
+            next.run();
+        }
+
+        /** Kembali ke sheet induk, atau tutup bila tidak ada. */
+        void back() {
+            if (tvSheetStack.isEmpty()) { dismiss(); return; }
+            leaving = true;
+            dismiss();
+            tvSheetStack.pop().run();
+        }
+
+        /** Jalankan aksi tanpa mengubah tumpukan (sheet pengganti di level yang sama). */
+        void replaceWith(Runnable next) {
+            leaving = true;
+            dismiss();
+            next.run();
+        }
+    }
+
+    /** Tumpukan sheet induk untuk tombol Back (kosong = tutup ke kontrol). */
+    private final java.util.ArrayDeque<Runnable> tvSheetStack = new java.util.ArrayDeque<>();
+
+    private static final String[] HINT_PICK = {"OK", "Pilih", "Back", "Kembali"};
+
+    /** Kerangka sheet kanan: judul, subjudul, chevron ‹ bila ada induk, dan petunjuk keycap. */
+    private TvSheet openTvSheet(String title, String subtitle, String[] hints, int widthDp) {
+        TvSheet s = new TvSheet();
+        s.setContentView(R.layout.dialog_tv_sheet);
+        Window w = s.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+            w.setGravity(Gravity.END);
+            w.setLayout(dpToPx(widthDp + 28), ViewGroup.LayoutParams.MATCH_PARENT);
+            w.setDimAmount(0.4f);
+        }
+        ((TextView) s.findViewById(R.id.tv_sheet_title)).setText(title);
+        TextView st = s.findViewById(R.id.tv_sheet_subtitle);
+        st.setText(subtitle);
+        st.setVisibility(subtitle == null || subtitle.isEmpty() ? View.GONE : View.VISIBLE);
+        s.findViewById(R.id.tv_sheet_back).setVisibility(s.hasParent ? View.VISIBLE : View.GONE);
+        addKeyHints(s.findViewById(R.id.tv_sheet_hints), hints);
+        return s;
+    }
+
+    private void addKeyHints(LinearLayout box, String[] hints) {
+        for (int i = 0; i + 1 < hints.length; i += 2) {
+            TextView k = new TextView(this);
+            k.setText(hints[i]);
+            k.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+            k.setTextSize(10);
+            k.setTextColor(Palette.textSecondary);
+            k.setBackgroundResource(R.drawable.bg_tv_keycap);
+            k.setPadding(dpToPx(6), dpToPx(2), dpToPx(6), dpToPx(2));
+            box.addView(k);
+            TextView l = new TextView(this);
+            l.setText(hints[i + 1]);
+            l.setTextSize(12);
+            l.setTextColor(Palette.textMuted);
+            l.setPadding(dpToPx(6), 0, dpToPx(14), 0);
+            box.addView(l);
+        }
+    }
+
+    /** Sheet pilihan standar: daftar baris; fokus awal di pilihan aktif. */
+    private TvSheet showTvSheet(String title, String subtitle, List<SheetItem> items, Runnable self) {
+        return showTvSheet(title, subtitle, items, self, 380, HINT_PICK);
+    }
+
+    private TvSheet showTvSheet(String title, String subtitle, List<SheetItem> items, Runnable self, int widthDp, String[] hints) {
+        TvSheet s = openTvSheet(title, subtitle, hints, widthDp);
+        LinearLayout rows = s.findViewById(R.id.tv_sheet_rows);
+        View first = null, checked = null;
+        for (SheetItem it : items) {
+            View row = addTvSheetRow(rows, it);
+            if (it.action == null && !it.chevron) continue;
+            final SheetItem fit = it;
+            row.setOnClickListener(v -> {
+                if (fit.chevron) {
+                    s.goTo(self, fit.action);
+                } else if (fit.replace) {
+                    s.replaceWith(fit.action);
+                } else if (fit.thenBack) {
+                    fit.action.run();
+                    s.back();
+                } else {
+                    s.dismiss();
+                    if (fit.action != null) fit.action.run();
+                }
+            });
+            if (first == null) first = row;
+            if (it.checked && checked == null) checked = row;
+        }
+        s.show();
+        View f = checked != null ? checked : first;
+        if (f != null) f.requestFocus();
+        return s;
+    }
+
+    /** Satu baris sheet: header grup opsional, label (+ keterangan), nilai mono, ✓ aktif atau › sub-sheet. */
+    private View addTvSheetRow(LinearLayout rows, SheetItem it) {
+        if (it.header != null) {
+            TextView h = new TextView(this);
+            h.setText(it.header);
+            h.setTextSize(12);
+            h.setTextColor(Palette.textMuted);
+            h.setPadding(dpToPx(14), dpToPx(rows.getChildCount() == 0 ? 2 : 10), dpToPx(14), dpToPx(4));
+            rows.addView(h);
+        }
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dpToPx(14), 0, dpToPx(14), 0);
+        boolean interactive = it.action != null || it.chevron;
+        if (interactive) {
+            row.setBackgroundResource(R.drawable.bg_tv_sheet_row);
+            row.setFocusable(true);
+            row.setClickable(true);
+        }
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        TextView l = new TextView(this);
+        l.setText(it.label);
+        l.setTextColor(interactive ? Palette.text : Palette.textMuted);
+        l.setTextSize(it.mono ? 14 : 15);
+        if (it.mono) l.setTypeface(Typeface.MONOSPACE);
+        l.setSingleLine(true);
+        l.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        col.addView(l);
+        if (it.sub != null && !it.sub.isEmpty()) {
+            TextView s = new TextView(this);
+            s.setText(it.sub);
+            s.setTextColor(Palette.textMuted);
+            s.setTextSize(12);
+            s.setSingleLine(true);
+            s.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            col.addView(s);
+        }
+        row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (it.value != null && !it.value.isEmpty()) {
+            TextView v = new TextView(this);
+            v.setText(it.value);
+            v.setTypeface(Typeface.MONOSPACE);
+            v.setTextSize(13);
+            v.setTextColor(Palette.textMuted);
+            v.setSingleLine(true);
+            v.setMaxWidth(dpToPx(150));
+            v.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            v.setPadding(dpToPx(8), 0, 0, 0);
+            row.addView(v);
+        }
+        if (it.checked || it.chevron) {
+            TextView m = new TextView(this);
+            m.setText(it.checked ? "✓" : "›");
+            m.setTextSize(it.checked ? 15 : 18);
+            m.setTextColor(it.checked ? Palette.accent : Palette.textMuted);
+            m.setPadding(dpToPx(10), 0, 0, 0);
+            row.addView(m);
+        }
+        if (interactive && !it.mono) {
+            row.setOnFocusChangeListener((v, has) -> l.setTypeface(has
+                    ? Typeface.create("sans-serif-medium", Typeface.NORMAL) : Typeface.DEFAULT));
+        }
+        boolean tall = it.sub != null && !it.sub.isEmpty();
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(tall ? 54 : 48));
+        lp.bottomMargin = dpToPx(2);
+        rows.addView(row, lp);
+        return row;
+    }
+
+    /** Tombol dialog TV (utama = aksen, lainnya = hantu). */
+    private TextView makeTvButton(String text, boolean primary, Runnable action) {
+        TextView b = new TextView(this);
+        b.setText(text);
+        b.setTextSize(15);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(dpToPx(18), 0, dpToPx(18), 0);
+        b.setFocusable(true);
+        b.setClickable(true);
+        if (primary) {
+            b.setBackgroundResource(R.drawable.bg_tv_btn_primary);
+            b.setTextColor(getResources().getColorStateList(R.color.hero_play_fg, getTheme()));
+            b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        } else {
+            b.setBackgroundResource(R.drawable.bg_tv_sheet_row);
+            b.setTextColor(Palette.text);
+        }
+        b.setOnClickListener(v -> action.run());
+        return b;
+    }
+
+    /** Dialog TV di tengah/atas layar (Lanjutkan menonton?, Masukkan URL): kartu yang sama dengan sheet. */
+    private TvSheet openTvCenterDialog(View content, int widthDp, int gravity) {
+        TvSheet s = new TvSheet();
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackgroundResource(R.drawable.bg_tv_sheet);
+        card.setPadding(dpToPx(24), dpToPx(22), dpToPx(24), dpToPx(20));
+        card.addView(content);
+        s.setContentView(card);
+        Window w = s.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+            w.setGravity(gravity);
+            w.setLayout(dpToPx(widthDp), ViewGroup.LayoutParams.WRAP_CONTENT);
+            w.setDimAmount(0.5f);
+            if ((gravity & Gravity.TOP) != 0) {
+                WindowManager.LayoutParams a = w.getAttributes();
+                a.y = dpToPx(24);
+                w.setAttributes(a);
+            }
+        }
+        return s;
+    }
+
+    private TextView tvDialogText(String text, int sp, int color, boolean medium) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextSize(sp);
+        t.setTextColor(color);
+        if (medium) t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        return t;
+    }
+
+    // ----- Pemilih TV: Kecepatan, Kualitas, Subtitle -----
+
+    private void showSpeedSheetTv() {
+        List<SheetItem> items = new ArrayList<>();
+        for (float s : PLAYBACK_SPEEDS) {
+            items.add(new SheetItem(formatSpeedLabel(s)).mono().value(s == 1.0f ? "Normal" : "")
+                    .checked(Math.abs(s - currentPlaybackSpeed) < 0.05f).action(() -> applyPlaybackSpeed(s)));
+        }
+        showTvSheet("Kecepatan putar", "Ep " + ep + " · sekarang " + formatSpeedLabel(currentPlaybackSpeed),
+                items, this::showSpeedSelectorDialog);
+    }
+
+    private static String qualityTier(String q) {
+        int n = 0;
+        try { n = Integer.parseInt(q.replaceAll("[^0-9]", "")); } catch (Exception ignored) {}
+        return n >= 1080 ? "FHD" : n >= 720 ? "HD" : n > 0 ? "SD" : "AUTO";
+    }
+
+    private void showQualitySheetTv() {
+        int sel = -1;
+        for (int i = 0; i < streamVariants.size() && sel < 0; i++) {
+            if (streamVariants.get(i).optString("q", "auto").equalsIgnoreCase(activeQuality)) sel = i;
+        }
+        for (int i = 0; i < streamVariants.size() && sel < 0; i++) {
+            if (!rawStreamUrl.isEmpty() && rawStreamUrl.equals(streamVariants.get(i).optString("url", ""))) sel = i;
+        }
+        List<SheetItem> items = new ArrayList<>();
+        for (int i = 0; i < streamVariants.size(); i++) {
+            JSONObject v = streamVariants.get(i);
+            String q = v.optString("q", "auto");
+            String url = v.optString("url", "");
+            boolean auto = "auto".equalsIgnoreCase(q) || "best".equalsIgnoreCase(q);
+            items.add(new SheetItem(auto ? "Otomatis" : q.toLowerCase(java.util.Locale.ROOT))
+                    .sub(auto ? "Menyesuaikan kecepatan jaringan" : null)
+                    .value(qualityTier(q)).checked(i == sel).action(() -> switchQuality(q, url)));
+        }
+        showTvSheet("Kualitas video", "Ep " + ep + " · " + activeStreamMode.toUpperCase(java.util.Locale.ROOT),
+                items, this::showQualitySelectorDialog);
+    }
+
+    /** Simpan pilihan subtitle lalu muat ulang (sama dengan daftar lama). */
+    private void commitSubChoice() {
+        getSharedPreferences("tatap_player_prefs", MODE_PRIVATE).edit()
+                .putString("pref_sub_engine", activeEngine)
+                .putString("pref_sub_lang", activeSubLang)
+                .putBoolean("pref_sub_enabled", subEnabled)
+                .apply();
+        applySubtitleSelection();
+        Toast.makeText(this, "Subtitle diperbarui: " + (subEnabled ? activeSubLang.toUpperCase() + " [" + activeEngine + "]" : "OFF"), Toast.LENGTH_SHORT).show();
+    }
+
+    private Runnable subChoice(String lang, String engine, String url) {
+        return () -> {
+            subEnabled = true;
+            activeSubLang = lang;
+            activeEngine = engine;
+            if (url != null && !url.isEmpty()) activeSubUrl = url;
+            commitSubChoice();
+        };
+    }
+
+    /** "google/gemini-2.0-flash-exp:free" -> "gemini-2.0-flash-exp". */
+    private static String shortModelName(String m) {
+        if (m == null) return "";
+        String n = m.substring(m.lastIndexOf('/') + 1);
+        int c = n.indexOf(':');
+        return c > 0 ? n.substring(0, c) : n;
+    }
+
+    private void showSubtitleSheetTv() {
+        List<SheetItem> items = new ArrayList<>();
+        boolean none = enSourceSubUrl.isEmpty() && subtitleTracks.isEmpty() && customSubtitleName.isEmpty();
+        if (none) {
+            items.add(new SheetItem("Tidak ada subtitle bawaan").sub("dub".equalsIgnoreCase(activeStreamMode)
+                    ? "Audio English Dub" : "Cari subtitle Indonesia atau masukkan URL di bawah"));
+        }
+        if (!idNativeSubUrl.isEmpty()) {
+            items.add(new SheetItem("Indonesia · resmi").header("Asli / resmi").sub("Dari sumber stream")
+                    .checked(subEnabled && "id".equals(activeSubLang) && "raw".equals(activeEngine) && idNativeSubUrl.equals(activeSubUrl))
+                    .action(subChoice("id", "raw", idNativeSubUrl)));
+        }
+        if (!enSourceSubUrl.isEmpty()) {
+            items.add(new SheetItem("AI Fansub").header("AI Fansub").sub("Terjemahan AI dari subtitle Inggris")
+                    .value(hasAiKey ? shortModelName(configuredAiModel) : "Butuh key")
+                    .checked(subEnabled && "id".equals(activeSubLang) && "ai".equals(activeEngine))
+                    .action(() -> {
+                        if (!hasAiKey) Toast.makeText(this, "API Key AI belum disetel. Memakai Smart Fansub & Merge sebagai cadangan.", Toast.LENGTH_LONG).show();
+                        subChoice("id", "ai", enSourceSubUrl).run();
+                    }));
+            items.add(new SheetItem("Smart Fansub + Merge").header("Smart Fansub & Merge")
+                    .sub("Rilis Indonesia digabung, sisanya diterjemahkan")
+                    .checked(subEnabled && "id".equals(activeSubLang) && ("os_merge".equals(activeEngine) || "gtx+".equals(activeEngine) || "gtx".equals(activeEngine)))
+                    .action(subChoice("id", "os_merge", enSourceSubUrl)));
+            if (!enSourceSubUrl.equals(customSubtitleUrl)) {
+                items.add(new SheetItem("English · sumber").header("Source English").sub("Tanpa terjemahan")
+                        .checked(subEnabled && "en".equals(activeSubLang) && "raw".equals(activeEngine))
+                        .action(subChoice("en", "raw", enSourceSubUrl)));
+            }
+        }
+        boolean otherHeader = false;
+        for (int i = 0; i < subtitleTracks.size(); i++) {
+            JSONObject s = subtitleTracks.get(i);
+            String url = s.optString("url", "");
+            if (url.equals(enSourceSubUrl) || url.equals(idNativeSubUrl) || url.equals(customSubtitleUrl)) continue;
+            String lang = s.optString("lang", "").toLowerCase();
+            SheetItem it = new SheetItem(s.optString("label", "Track " + (i + 1)))
+                    .checked(subEnabled && "raw".equals(activeEngine) && url.equals(activeSubUrl))
+                    .action(subChoice(lang.isEmpty() ? "en" : lang, "raw", url));
+            if (!otherHeader) { it.header("Bahasa lain"); otherHeader = true; }
+            items.add(it);
+        }
+        if (!customSubtitleName.isEmpty()) {
+            items.add(new SheetItem(customSubtitleName).header("Kustom").mono()
+                    .checked(subEnabled && "custom".equals(activeSubLang))
+                    .action(subChoice("custom", "raw", customSubtitleUrl)));
+        }
+        items.add(new SheetItem("Nonaktif").header("Mati").checked(!subEnabled).action(() -> {
+            subEnabled = false;
+            commitSubChoice();
+        }));
+
+        if (subEnabled && !"raw".equals(activeEngine)) {
+            items.add(new SheetItem("Terjemahkan ulang").header("Lainnya").sub("Hapus cache terjemahan episode ini").action(() -> {
+                Toast.makeText(this, "Menerjemahkan ulang subtitle dari awal...", Toast.LENGTH_SHORT).show();
+                applySubtitleSelection(true);
+            }));
+        }
+        SheetItem search = new SheetItem("Cari subtitle Indonesia").sub("AnimeTosho dan OpenSubtitles").chevron()
+                .action(this::showOpenSubtitlesSearchDialog);
+        if (!(subEnabled && !"raw".equals(activeEngine))) search.header("Lainnya");
+        items.add(search);
+        items.add(new SheetItem("Masukkan URL subtitle").chevron().action(this::showCustomSubtitleUrlDialog));
+        items.add(new SheetItem("Sinkron subtitle").value(formatOffsetId(subtitleOffsetMs)).chevron().action(this::showSubtitleOffsetPicker));
+        items.add(new SheetItem("Gaya subtitle").chevron().action(this::showSubtitleStyleDialog));
+        items.add(new SheetItem("Pengaturan AI Fansub").sub("Model, key, dan prompt").action(this::showPlayerAiSettingsDialog));
+
+        String state = !subEnabled ? "nonaktif" : ("custom".equals(activeSubLang) ? "kustom" : activeSubLang.toUpperCase(java.util.Locale.ROOT) + " · " + activeEngine);
+        showTvSheet("Subtitle & terjemahan", "Ep " + ep + " · " + state, items, this::showSubtitleSelectorDialog);
+    }
+
+    // ----- Pemilih TV: Gaya subtitle -----
+
+    private void showSubtitleStyleSheetTv() {
+        SharedPreferences sp = getSharedPreferences("tatap_player_prefs", Context.MODE_PRIVATE);
+        String pos = sp.getString("sub_pos", "low");
+        String bg = sp.getString("sub_bg", "subtle");
+        String size = sp.getString("sub_size", "large");
+        String wrap = sp.getString("sub_wrap", "compact");
+        List<SheetItem> items = new ArrayList<>();
+        items.add(new SheetItem("Posisi").sub("Jarak dari tepi bawah video").value(pick(STYLE_POS_V, STYLE_POS_L, pos)).chevron()
+                .action(() -> showStyleOptionSheetTv("Posisi", "Jarak dari tepi bawah video", "sub_pos", "low", STYLE_POS_V, STYLE_POS_L)));
+        items.add(new SheetItem("Latar").sub("Kotak di belakang teks").value(pick(STYLE_BG_V, STYLE_BG_L, bg)).chevron()
+                .action(() -> showStyleOptionSheetTv("Latar", "Kotak di belakang teks", "sub_bg", "subtle", STYLE_BG_V, STYLE_BG_L)));
+        items.add(new SheetItem("Ukuran huruf").value(pick(STYLE_SIZE_V, STYLE_SIZE_L, size)).chevron()
+                .action(() -> showStyleOptionSheetTv("Ukuran huruf", "Dilihat dari jarak sofa", "sub_size", "large", STYLE_SIZE_V, STYLE_SIZE_L)));
+        items.add(new SheetItem("Lebar & tumpukan").sub("Lebar baris dan cara teks ditumpuk").value(pick(STYLE_WRAP_V, STYLE_WRAP_L, wrap)).chevron()
+                .action(() -> showStyleOptionSheetTv("Lebar & tumpukan", "Lebar baris dan cara teks ditumpuk", "sub_wrap", "compact", STYLE_WRAP_V, STYLE_WRAP_L)));
+        items.add(new SheetItem("Atur ulang ke bawaan").header(" ").action(() -> {
+            subtitleOffsetMs = 0L;
+            sp.edit().putString("sub_pos", "low").putString("sub_bg", "subtle").putString("sub_size", "large").putString("sub_wrap", "compact").apply();
+            applySubtitleStyle();
+            updateSubStatusText(true);
+            subtitleSyncRunnable.run();
+            Toast.makeText(this, "Tampilan & offset subtitle direset ke default", Toast.LENGTH_SHORT).show();
+            showSubtitleStyleDialog();
+        }).replace());
+        showTvSheet("Gaya subtitle", "Perubahan langsung terlihat di video", items, this::showSubtitleStyleDialog,
+                380, new String[]{"OK", "Ubah", "Back", "Kembali"});
+    }
+
+    private static final String[] STYLE_POS_V = {"low", "mid", "high"};
+    private static final String[] STYLE_POS_L = {"Bawah · 22dp", "Sedang · 36dp", "Tinggi · 54dp"};
+    private static final String[] STYLE_BG_V = {"transparent", "subtle", "medium", "dark"};
+    private static final String[] STYLE_BG_L = {"Tanpa kotak", "Tipis · 30%", "Sedang · 55%", "Pekat · 80%"};
+    private static final String[] STYLE_SIZE_V = {"small", "medium", "large", "xlarge", "xxlarge", "jumbo", "max"};
+    private static final String[] STYLE_SIZE_L = {"Kecil · 18sp", "Sedang · 22sp", "Besar · 26sp", "Sangat besar · 30sp",
+            "Ekstra besar · 34sp", "Jumbo · 38sp", "Maksimal · 42sp"};
+    private static final String[] STYLE_WRAP_V = {"compact", "medium", "wide"};
+    private static final String[] STYLE_WRAP_L = {"Kompak · 2–3 baris", "Sedang · ~80%", "Penuh · 1 baris"};
+
+    private static String pick(String[] values, String[] labels, String cur) {
+        for (int i = 0; i < values.length; i++) if (values[i].equals(cur)) return labels[i].replaceAll("^.* · ", "");
+        return "";
+    }
+
+    private void showStyleOptionSheetTv(String title, String subtitle, String key, String def, String[] values, String[] labels) {
+        SharedPreferences sp = getSharedPreferences("tatap_player_prefs", Context.MODE_PRIVATE);
+        String cur = sp.getString(key, def);
+        List<SheetItem> items = new ArrayList<>();
+        for (int i = 0; i < values.length; i++) {
+            String v = values[i];
+            String[] parts = labels[i].split(" · ", 2);
+            items.add(new SheetItem(parts[0]).value(parts.length > 1 ? parts[1] : "").checked(v.equals(cur)).action(() -> {
+                sp.edit().putString(key, v).apply();
+                applySubtitleStyle();
+            }).thenBack());
+        }
+        showTvSheet(title, subtitle, items, () -> showStyleOptionSheetTv(title, subtitle, key, def, values, labels));
+    }
+
+    // ----- Pemilih TV: Sinkron subtitle -----
+
+    /** "+0,5 dtk" gaya Indonesia. */
+    private static String formatOffsetId(long ms) {
+        if (ms == 0) return "0,0 dtk";
+        return String.format(new java.util.Locale("in", "ID"), "%+.1f dtk", ms / 1000.0);
+    }
+
+    private void setSubtitleOffsetQuiet(long ms) {
+        subtitleOffsetMs = Math.max(-300_000L, Math.min(300_000L, ms));
+        updateSubStatusText(true);
+        subtitleSyncRunnable.run();
+    }
+
+    private void showSubtitleSyncSheetTv() {
+        final long anchorPos = player != null ? player.getCurrentPosition() : 0L;
+        TvSheet s = openTvSheet("Sinkron subtitle", "Geser waktu subtitle terhadap suara",
+                new String[]{"◀▶", "Geser", "OK", "Simpan", "Back", "Kembali"}, 380);
+        LinearLayout rows = s.findViewById(R.id.tv_sheet_rows);
+        TextView big = new TextView(this);
+        big.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        big.setTextSize(30);
+        big.setTextColor(Palette.text);
+        big.setGravity(Gravity.CENTER);
+        big.setPadding(0, dpToPx(4), 0, 0);
+        rows.addView(big);
+        TextView desc = new TextView(this);
+        desc.setTextSize(12);
+        desc.setTextColor(Palette.textMuted);
+        desc.setGravity(Gravity.CENTER);
+        desc.setPadding(0, dpToPx(2), 0, dpToPx(14));
+        rows.addView(desc);
+        Runnable refresh = () -> {
+            big.setText(formatOffsetId(subtitleOffsetMs));
+            String sec = String.format(new java.util.Locale("in", "ID"), "%.1f", Math.abs(subtitleOffsetMs) / 1000.0);
+            desc.setText(subtitleOffsetMs == 0 ? "Sesuai waktu asli" : "Subtitle tampil " + sec + " detik lebih "
+                    + (subtitleOffsetMs > 0 ? "lambat" : "cepat"));
+        };
+        refresh.run();
+
+        LinearLayout steps = new LinearLayout(this);
+        steps.setOrientation(LinearLayout.HORIZONTAL);
+        long[] deltas = {-500, -100, 100, 500};
+        String[] names = {"-0,5", "-0,1", "+0,1", "+0,5"};
+        View focus = null;
+        for (int i = 0; i < deltas.length; i++) {
+            long dlt = deltas[i];
+            TextView b = new TextView(this);
+            b.setText(names[i]);
+            b.setTypeface(Typeface.MONOSPACE);
+            b.setTextSize(14);
+            b.setTextColor(Palette.text);
+            b.setGravity(Gravity.CENTER);
+            b.setBackgroundResource(R.drawable.bg_tv_step);
+            b.setFocusable(true);
+            b.setClickable(true);
+            b.setOnClickListener(v -> { setSubtitleOffsetQuiet(subtitleOffsetMs + dlt); refresh.run(); });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dpToPx(44), 1f);
+            if (i > 0) lp.setMarginStart(dpToPx(8));
+            steps.addView(b, lp);
+            if (dlt == 100) focus = b;
+        }
+        rows.addView(steps);
+
+        // ◀▶ di baris lain menggeser 0,1 detik.
+        View.OnKeyListener nudge = (v, code, ev) -> {
+            if (ev.getAction() != KeyEvent.ACTION_DOWN) return false;
+            if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                setSubtitleOffsetQuiet(subtitleOffsetMs + (code == KeyEvent.KEYCODE_DPAD_RIGHT ? 100 : -100));
+                refresh.run();
+                return true;
+            }
+            return false;
+        };
+        View spacer = new View(this);
+        rows.addView(spacer, new LinearLayout.LayoutParams(1, dpToPx(10)));
+        View reset = addTvSheetRow(rows, new SheetItem("Atur ulang ke 0").value("0,0").action(() -> {}));
+        reset.setOnClickListener(v -> { setSubtitleOffsetQuiet(0); refresh.run(); });
+        reset.setOnKeyListener(nudge);
+        View div = new View(this);
+        div.setBackgroundColor(Palette.border);
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(1));
+        dlp.setMargins(0, dpToPx(6), 0, dpToPx(6));
+        rows.addView(div, dlp);
+        View line = addTvSheetRow(rows, new SheetItem("Pilih baris dialog").sub("Tandai baris yang baru diucapkan").chevron());
+        line.setOnClickListener(v -> s.goTo(this::showSubtitleSyncSheetTv, () -> showSubtitleLineSync(anchorPos)));
+        line.setOnKeyListener(nudge);
+        s.onClose = () -> {
+            String lbl = subtitleOffsetMs == 0L ? "0.0s (Normal)" : formatOffsetId(subtitleOffsetMs);
+            if (!s.leaving) Toast.makeText(this, "Offset waktu subtitle: " + lbl, Toast.LENGTH_SHORT).show();
+        };
+        s.show();
+        if (focus != null) focus.requestFocus();
+    }
+
+    // ----- Pemilih TV: cari subtitle Indonesia -----
+
+    private void showSubSearchResultsTv(List<JSONObject> found, int qEp) {
+        showSubSearchResultsTv(found, qEp, null);
+    }
+
+    /** error != null: pencarian gagal (jaringan/timeout), bukan "tidak ditemukan". */
+    private void showSubSearchResultsTv(List<JSONObject> found, int qEp, String error) {
+        List<SheetItem> items = new ArrayList<>();
+        if (found.isEmpty()) {
+            items.add(error != null
+                    ? new SheetItem("Pencarian gagal").sub(error)
+                    : new SheetItem("Belum ada subtitle Indonesia").sub("Tidak ditemukan di AnimeTosho maupun OpenSubtitles"));
+            if (!enSourceSubUrl.isEmpty()) {
+                items.add(new SheetItem("Pakai AI Fansub").header(" ").sub("Terjemahkan subtitle Inggris dengan AI")
+                        .action(subChoice("id", "ai", enSourceSubUrl)));
+            }
+            SheetItem url = new SheetItem("Masukkan URL subtitle").chevron().action(this::showCustomSubtitleUrlDialog);
+            if (enSourceSubUrl.isEmpty()) url.header(" ");
+            items.add(url);
+            items.add(new SheetItem("Cari lagi").replace().action(this::showOpenSubtitlesSearchDialog));
+        }
+        for (JSONObject it : found) {
+            String prov = it.optString("source", it.optString("id", "").startsWith("at_") ? "AnimeTosho" : "OpenSubtitles");
+            String name = it.optString("filename", "Subtitle #" + it.optString("file_id"));
+            int dot = name.lastIndexOf('.');
+            String ext = dot > 0 && name.length() - dot <= 5 ? name.substring(dot + 1).toUpperCase(java.util.Locale.ROOT) : "";
+            int dl = it.optInt("downloads", 0);
+            String sub = prov + (ext.isEmpty() ? "" : " · " + ext) + (dl > 0 ? " · " + dl + " unduhan" : "");
+            items.add(new SheetItem(name).mono().sub(sub).action(() -> mergeOpenSubtitleRelease(it)));
+        }
+        showTvSheet("Subtitle Bahasa Indonesia", "Episode " + qEp + " · "
+                        + (error != null ? "gagal" : found.isEmpty() ? "tidak ditemukan" : found.size() + " hasil"),
+                items, () -> showSubSearchResultsTv(found, qEp, error), 440, new String[]{"OK", "Pakai", "Back", "Kembali"});
+    }
+
+    // ----- Dialog TV: Masukkan URL subtitle -----
+
+    private void showCustomSubtitleUrlDialogTv() {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.addView(tvDialogText("Masukkan URL subtitle", 18, Palette.text, true));
+        TextView desc = tvDialogText("Format .srt, .ass, atau .vtt. Subtitle dimuat untuk Ep " + ep + " saja.", 13, Palette.textMuted, false);
+        desc.setPadding(0, dpToPx(6), 0, dpToPx(14));
+        c.addView(desc);
+        EditText input = new EditText(this);
+        input.setHint("https://…/subtitle.srt");
+        input.setTypeface(Typeface.MONOSPACE);
+        input.setTextSize(14);
+        input.setTextColor(Palette.text);
+        input.setHintTextColor(Palette.textHint);
+        input.setSingleLine(true);
+        input.setInputType(android.text.InputType.TYPE_TEXT_VARIATION_URI);
+        input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_GO);
+        input.setBackgroundResource(R.drawable.bg_tv_input);
+        input.setPadding(dpToPx(14), dpToPx(12), dpToPx(14), dpToPx(12));
+        c.addView(input, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout btns = new LinearLayout(this);
+        btns.setOrientation(LinearLayout.HORIZONTAL);
+        btns.setPadding(0, dpToPx(18), 0, 0);
+        c.addView(btns);
+        TvSheet s = openTvCenterDialog(c, 600, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        Runnable load = () -> {
+            String url = input.getText().toString().trim();
+            if (url.isEmpty()) {
+                Toast.makeText(this, "URL subtitle tidak boleh kosong", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            s.dismiss();
+            loadCustomSubtitleFromUrl(url);
+        };
+        btns.addView(makeTvButton("Muat subtitle", true, load), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dpToPx(44)));
+        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dpToPx(44));
+        glp.setMarginStart(dpToPx(10));
+        btns.addView(makeTvButton("Batal", false, s::back), glp);
+        input.setOnEditorActionListener((v, id, ev) -> { load.run(); return true; });
+        s.show();
+        input.requestFocus();
+    }
+
+    // ----- Dialog TV: Lanjutkan menonton? -----
+
+    private static String mmss(long ms) {
+        long sec = Math.max(0, ms) / 1000;
+        return String.format(java.util.Locale.US, "%02d:%02d", sec / 60, sec % 60);
+    }
+
+    private void showResumeDialogTv(long savedMs, Runnable resume, Runnable restart, Runnable cancel) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.addView(tvDialogText("Lanjutkan menonton?", 20, Palette.text, true));
+        long dur = player != null ? player.getDuration() : 0;
+        String meta = "Terakhir di " + mmss(savedMs) + (dur > 0 ? " dari " + mmss(dur) : "")
+                + (title != null && !title.isEmpty() ? " · " + title + ", Episode " + ep : "");
+        TextView m = tvDialogText(meta, 14, Palette.textSecondary, false);
+        m.setPadding(0, dpToPx(8), 0, dpToPx(24));
+        c.addView(m);
+        LinearLayout btns = new LinearLayout(this);
+        btns.setOrientation(LinearLayout.HORIZONTAL);
+        c.addView(btns);
+        TvSheet s = openTvCenterDialog(c, 440, Gravity.CENTER);
+        s.restoreControls = false;
+        TextView go = makeTvButton("Lanjutkan (" + mmss(savedMs) + ")", true, () -> { s.dismiss(); resume.run(); });
+        btns.addView(go, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dpToPx(44)));
+        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dpToPx(44));
+        glp.setMarginStart(dpToPx(10));
+        btns.addView(makeTvButton("Mulai dari awal", false, () -> { s.dismiss(); restart.run(); }), glp);
+        s.setOnCancelListener(x -> cancel.run());
+        s.show();
+        go.requestFocus();
+    }
+
     private void showPlayerSettingsSheetTv(String qLabel, String spdLabel, String subLabel, String offsetLabel,
                                            String autoSkipLabel, SharedPreferences sp, boolean autoSkip) {
-        final Dialog d = new Dialog(this);
-        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        d.setContentView(R.layout.dialog_player_settings_tv);
-        if (d.getWindow() != null) {
-            d.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
-            d.getWindow().setGravity(android.view.Gravity.END);
-            d.getWindow().setLayout(dpToPx(380), ViewGroup.LayoutParams.MATCH_PARENT);
-            d.getWindow().setDimAmount(0.4f);
-        }
-        TextView sub = d.findViewById(R.id.tv_ps_subtitle);
-        if (sub != null) sub.setText("Ep " + ep + " · " + activeStreamMode.toUpperCase() + " · " + qLabel);
-        LinearLayout rows = d.findViewById(R.id.layout_ps_rows);
+        tvSheetStack.clear();
+        final TvSheet d = openTvSheet("Pengaturan pemutar", "Ep " + ep + " · " + activeStreamMode.toUpperCase() + " · " + qLabel,
+                new String[]{"OK", "Ubah", "Back", "Tutup"}, 380);
+        LinearLayout rows = d.findViewById(R.id.tv_sheet_rows);
 
         if (hasNextEpisode()) addSheetRow(d, rows, R.drawable.ic_skip_next, "Episode berikutnya", "Ep " + getNextEpisodeNumber(), false, this::playNextEpisode);
         if (hasPrevEpisode()) addSheetRow(d, rows, R.drawable.ic_replay_10, "Episode sebelumnya", "Ep " + getPrevEpisodeNumber(), false, this::playPrevEpisode);
@@ -6457,7 +7170,7 @@ public class PlayerActivity extends Activity {
         addSheetRow(d, rows, R.drawable.ic_forward_10, "Kecepatan", spdLabel, true, this::showSpeedSelectorDialog);
         addSheetRow(d, rows, R.drawable.ic_info, "Subtitle", subLabel, true, this::showSubtitleSelectorDialog);
         addSheetRow(d, rows, R.drawable.ic_tab_genre, "Gaya subtitle", "", true, this::showSubtitleStyleDialog);
-        addSheetRow(d, rows, R.drawable.ic_tab_schedule, "Sinkron subtitle", offsetLabel, true, this::showSubtitleOffsetPicker);
+        addSheetRow(d, rows, R.drawable.ic_tab_schedule, "Sinkron subtitle", formatOffsetId(subtitleOffsetMs), true, this::showSubtitleOffsetPicker);
         addSheetRow(d, rows, R.drawable.ic_pip, "Rasio layar", getAspectLabel(), false, this::cycleAspectRatio);
         addSheetRow(d, rows, R.drawable.ic_skip_next, "Lewati OP/ED otomatis", autoSkipLabel, false, () -> {
             boolean n = !autoSkip;
@@ -6493,16 +7206,6 @@ public class PlayerActivity extends Activity {
         if (tv != null && anipmOn) tv.setTextColor(Palette.accent);
         addSheetRow(d, rows, R.drawable.ic_play, "Pindah ke ani.pm sekarang", "", false, () -> openAnipm(ANIPM_MANUAL));
 
-        d.setOnDismissListener(dialog -> {
-            if (isNavigatingToSubDialog) {
-                isNavigatingToSubDialog = false;
-                return;
-            }
-            if (playerView != null) {
-                playerView.showController();
-                if (btnExoSettings != null && btnExoSettings.getVisibility() == View.VISIBLE) btnExoSettings.requestFocus();
-            }
-        });
         d.show();
         if (rows.getChildCount() > 0) rows.getChildAt(0).requestFocus();
     }
@@ -6513,7 +7216,7 @@ public class PlayerActivity extends Activity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(android.view.Gravity.CENTER_VERTICAL);
         row.setPadding(dpToPx(12), 0, dpToPx(12), 0);
-        row.setBackgroundResource(R.drawable.bg_tv_sidebar_item);
+        row.setBackgroundResource(R.drawable.bg_tv_sheet_row);
         row.setFocusable(true);
         row.setClickable(true);
         ImageView ic = new ImageView(this);
@@ -6544,11 +7247,14 @@ public class PlayerActivity extends Activity {
             row.addView(ch);
         }
         if (action != null) row.setOnClickListener(x -> {
-            if (opensSub) isNavigatingToSubDialog = true;
+            if (opensSub && d instanceof TvSheet) {
+                ((TvSheet) d).goTo(this::showPlayerUnifiedSettingsDialog, action);
+                return;
+            }
             d.dismiss();
             action.run();
         });
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(44));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(48));
         lp.bottomMargin = dpToPx(2);
         rows.addView(row, lp);
         return row;
