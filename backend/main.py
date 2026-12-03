@@ -1,5 +1,6 @@
 import sys, os, re, time, html
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import functools
 import asyncio, subprocess, tempfile
 from fastapi import FastAPI, Query, HTTPException
 from fastapi.responses import JSONResponse, FileResponse, Response, StreamingResponse
@@ -960,7 +961,36 @@ async def _build_airing_payload(page, safe_mode_int):
     return response_payload
 
 
+def _is_adult_item(it: dict) -> bool:
+    adult_tags = ("ecchi", "erotica", "magical-sex-shift")
+    text = f"{it.get('id') or ''}|{it.get('title') or ''}".lower()
+    genres = {str(g).lower().replace(" ", "-") for g in it.get("genres") or []}
+    return any(tag in text or tag in genres for tag in adult_tags)
+
+
+def _safe_seasonal(endpoint):
+    """safe_mode untuk /api/seasonal: disaring pada respons, jadi cache tetap utuh untuk safe_mode=0."""
+    @functools.wraps(endpoint)
+    async def wrapper(*args, **kwargs):
+        res = await endpoint(*args, **kwargs)
+        if not isinstance(res, dict) or _parse_safe_mode(kwargs.get("safe_mode")) != 1:
+            return res
+        data = dict(res["data"])
+        for field in ("items", "seasonal", "long_running"):
+            if field in data:
+                data[field] = [it for it in data[field] if it.get("is_header") or not _is_adult_item(it)]
+        items = data.get("items") or []
+        # header lajur 'Masih Tayang' yang isinya habis tersaring ikut dibuang
+        lanes = {it.get("lane") for it in items if not it.get("is_header")}
+        data["items"] = [it for it in items if not it.get("is_header") or it.get("lane") in lanes]
+        if "total_items" in data:
+            data["total_items"] = len(data["items"])
+        return ok(data)
+    return wrapper
+
+
 @app.get("/api/seasonal")
+@_safe_seasonal
 async def seasonal(which: str = Query("", pattern="^(now|prev|airing)$|^$"),
                    season: str = Query("", pattern="^(winter|spring|summer|fall)$|^$"),
                    year: int = Query(0, ge=0, le=2100),
