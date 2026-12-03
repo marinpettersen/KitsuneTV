@@ -113,7 +113,8 @@ final class TvHomeRows {
         float d = activity.getResources().getDisplayMetrics().density;
         density = d;
         int cardW = Math.round(132 * d);
-        int posterH = Math.round(176 * d);
+        // 160dp: kartu + judul + zoom fokus harus muat di bawah hero (±230dp di layar 540dp).
+        int posterH = Math.round(160 * d);
         for (int i = 0; i < ROWS.length; i++) {
             AnimeAdapter a = new AnimeAdapter(activity);
             a.setCompactCard(cardW, posterH);
@@ -261,8 +262,9 @@ final class TvHomeRows {
         String syn = item.optString("synopsis", "").replaceAll("<[^>]*>", "").trim();
         heroSynopsis.setText(syn);
         heroSynopsis.setVisibility(syn.isEmpty() ? View.GONE : View.VISIBLE);
-        // Judul 2 baris + chip: sinopsis cukup 1 baris supaya tombol tidak menimpa baris kartu.
-        heroTitle.post(() -> heroSynopsis.setMaxLines(heroTitle.getLineCount() > 1 ? 1 : 2));
+        // Sinopsis 1 baris; judul 2 baris tanpa sinopsis, supaya tombol tidak menimpa baris kartu.
+        heroTitle.post(() -> heroSynopsis.setVisibility(
+                syn.isEmpty() || heroTitle.getLineCount() > 1 ? View.GONE : View.VISIBLE));
 
         // "episode" di baris riwayat = progres; di baris lain = episode terbaru yang tayang.
         int ep = row.title.startsWith("Lanjutkan") ? item.optInt("episode", 0) : 0;

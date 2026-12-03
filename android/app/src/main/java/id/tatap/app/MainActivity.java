@@ -4320,7 +4320,10 @@ public class MainActivity extends Activity {
                         list.add(it);
                     }
 
-                    final int count = list.size();
+                    // TV: header "N judul" memakai total upstream (seluruh halaman) bila backend mengirimnya.
+                    int upstreamTotal = dataObj != null && TvFocusHelper.isTv(MainActivity.this)
+                            ? dataObj.optInt("total", 0) : 0;
+                    final int count = Math.max(list.size(), upstreamTotal);
 
                     int extractedTotalPages = 1;
                     boolean extractedHasNext = false;
@@ -4537,9 +4540,9 @@ public class MainActivity extends Activity {
         if (hasPagingInfo) {
             canNext = hasNextPage || (totalPages > currentPage);
         } else {
-            canNext = count >= 20;
+            canNext = list.size() >= 20;
         }
-        if (count == 0) {
+        if (list.isEmpty()) {
             canNext = false;
         }
 
@@ -4573,7 +4576,7 @@ public class MainActivity extends Activity {
         }
         renderTvPageNumbers(canNext);
 
-        if (count == 0) {
+        if (list.isEmpty()) {
             if (layoutPagination != null && currentPage == 1) {
                 layoutPagination.setVisibility(View.GONE);
             }
