@@ -1,5 +1,6 @@
 import sys, os, re, time, html
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import functools
 import asyncio, subprocess, tempfile
 from fastapi import FastAPI, Query, HTTPException
 from fastapi.responses import JSONResponse, FileResponse, Response, StreamingResponse
@@ -563,6 +564,38 @@ async def _enrich_search_results_with_metadata(items: list, al_meta_list: list):
                 if not it.get("season"):
                     it["season"] = str(it["year"])
 
+async def _cached_total(key: str, compute):
+    """`total` untuk daftar berhalaman, di-cache per filter (bukan per halaman). None bila tidak diketahui."""
+    try:
+        hit = await get_browse_cache(key)
+        if hit:
+            return hit.get("total")
+        n = await asyncio.get_running_loop().run_in_executor(None, compute)
+        if n:
+            await set_browse_cache(key, {"total": n})
+        return n
+    except Exception:
+        return None
+
+
+async def _hi_total(params: dict, res: dict):
+    import json as _json
+    return await _cached_total("total|hi|" + _json.dumps(params, sort_keys=True),
+                               lambda: hi.browse_total(params, res))
+
+
+def _set_total(payload: dict, total):
+    if total:
+        payload["total"] = total
+
+
+def _set_search_total(payload: dict):
+    # Hanya bila semua hasil muat di satu halaman; selebihnya total tidak diketahui.
+    results = payload.get("results")
+    if results and payload.get("total_pages") == 1 and not payload.get("has_next"):
+        payload["total"] = len(results)
+
+
 @app.get("/api/search")
 async def search(q: str = Query(""), page: int = Query(1, ge=1, le=100), limit: int = 24, source: str = Query(""), safe_mode: int = Query(1)):
     q = (q if isinstance(q, str) else "").strip()
@@ -586,6 +619,7 @@ async def search(q: str = Query(""), page: int = Query(1, ge=1, le=100), limit: 
         if hit:
             if isinstance(hit, dict) and any(bool(x.get("poster")) for x in hit.get("results", [])):
                 hit_copy = dict(hit)
+                _set_search_total(hit_copy)
                 if safe_mode_int == 1 and hit_copy.get("results"):
                     adult_tags = ("ecchi", "erotica", "hentai", "magical-sex-shift")
                     hit_copy["results"] = [
@@ -638,6 +672,7 @@ async def search(q: str = Query(""), page: int = Query(1, ge=1, le=100), limit: 
                 pass
             
         paged_res["cached"] = False
+        _set_search_total(paged_res)
         if paged_res.get("results"):
             await set_search_cache(cache_key, paged_res)
         if safe_mode_int == 1 and paged_res.get("results"):
@@ -671,6 +706,7 @@ async def catalog(page: int = Query(1, ge=1, le=100), safe_mode: int = Query(1))
             await set_browse_cache(key, res)
             res = dict(res)
             res["cached"] = False
+        _set_total(res, await _hi_total({}, res))
         safe_mode_int = _parse_safe_mode(safe_mode)
         if safe_mode_int == 1 and res and res.get("items"):
             adult_tags = ("ecchi", "erotica", "magical-sex-shift")
@@ -761,8 +797,9 @@ async def _build_airing_payload(page, safe_mode_int):
 
     # Jalur HiAnime (releasing) tidak bergantung pada AniList → jalankan paralel
     # agar waktu cold-cache turun dari penjumlahan (AniList+slug+browse) ke maksimum.
+    hi_params = {"status": "releasing", "sort": "latest"}
     hi_task = asyncio.ensure_future(
-        loop.run_in_executor(None, lambda: hi.browse({"status": "releasing", "sort": "latest"}, page))
+        loop.run_in_executor(None, lambda: hi.browse(hi_params, page))
     )
     # 1. Ambil anime musiman yang baru saja tamat dari AniList (diurutkan paling baru tamat)
     finished_data = await loop.run_in_executor(None, lambda: al.recently_finished_page(page, PAGE_SIZE_SEASONAL))
@@ -803,7 +840,7 @@ async def _build_airing_payload(page, safe_mode_int):
             "title": title,
             "poster": cover.get("large") or cover.get("medium") or "",
             "banner": m.get("bannerImage") or "",
-            "poster_hd": cover.get("extraLarge") or "",
+            "poster_hd": cover.get("extraLarge") or cover.get("large") or "",
             "type": _format_to_type(m.get("format")),
             "eps": tot,
             "sub": tot,
@@ -919,10 +956,41 @@ async def _build_airing_payload(page, safe_mode_int):
         "items": items_dual_lane,
         "cached": False
     }
+    # total = jumlah upstream judul "releasing" di HiAnime; lane AniList "baru tamat" tidak dihitung.
+    _set_total(response_payload, await _hi_total(hi_params, hi_data or {}))
     return response_payload
 
 
+def _is_adult_item(it: dict) -> bool:
+    adult_tags = ("ecchi", "erotica", "magical-sex-shift")
+    text = f"{it.get('id') or ''}|{it.get('title') or ''}".lower()
+    genres = {str(g).lower().replace(" ", "-") for g in it.get("genres") or []}
+    return any(tag in text or tag in genres for tag in adult_tags)
+
+
+def _safe_seasonal(endpoint):
+    """safe_mode untuk /api/seasonal: disaring pada respons, jadi cache tetap utuh untuk safe_mode=0."""
+    @functools.wraps(endpoint)
+    async def wrapper(*args, **kwargs):
+        res = await endpoint(*args, **kwargs)
+        if not isinstance(res, dict) or _parse_safe_mode(kwargs.get("safe_mode")) != 1:
+            return res
+        data = dict(res["data"])
+        for field in ("items", "seasonal", "long_running"):
+            if field in data:
+                data[field] = [it for it in data[field] if it.get("is_header") or not _is_adult_item(it)]
+        items = data.get("items") or []
+        # header lajur 'Masih Tayang' yang isinya habis tersaring ikut dibuang
+        lanes = {it.get("lane") for it in items if not it.get("is_header")}
+        data["items"] = [it for it in items if not it.get("is_header") or it.get("lane") in lanes]
+        if "total_items" in data:
+            data["total_items"] = len(data["items"])
+        return ok(data)
+    return wrapper
+
+
 @app.get("/api/seasonal")
+@_safe_seasonal
 async def seasonal(which: str = Query("", pattern="^(now|prev|airing)$|^$"),
                    season: str = Query("", pattern="^(winter|spring|summer|fall)$|^$"),
                    year: int = Query(0, ge=0, le=2100),
@@ -979,6 +1047,7 @@ async def seasonal(which: str = Query("", pattern="^(now|prev|airing)$|^$"),
             cache_id = which or "now"
 
         key = f"seasonal_v4|{cache_id}|page={page}"
+        status_in = ["RELEASING"] if which == "now" else (None if is_future else ["RELEASING", "FINISHED"])
         hit = await get_browse_cache(key)
         if hit:
             hit["cached"] = True
@@ -986,9 +1055,10 @@ async def seasonal(which: str = Query("", pattern="^(now|prev|airing)$|^$"),
             hit["year"] = season_year
             if hit.get("has_next") and hit.get("total_pages", 1) <= page:
                 hit["total_pages"] = page + 1
+            if "total" not in hit:
+                _set_total(hit, await _season_total(season_name, season_year, status_in))
             return ok(hit)
 
-        status_in = ["RELEASING"] if which == "now" else (None if is_future else ["RELEASING", "FINISHED"])
         page_data = await loop.run_in_executor(
             None, lambda: al.season_page(season_name, season_year, page, 25, status_in=status_in))
 
@@ -1039,7 +1109,7 @@ async def seasonal(which: str = Query("", pattern="^(now|prev|airing)$|^$"),
                 "title": title,
                 "poster": cover.get("large") or cover.get("medium") or "",
                 "banner": m.get("bannerImage") or "",
-                "poster_hd": cover.get("extraLarge") or "",
+                "poster_hd": cover.get("extraLarge") or cover.get("large") or "",
                 "type": _format_to_type(m.get("format")),
                 "eps": eps_tot,
                 "sub": eps_rel,
@@ -1064,6 +1134,7 @@ async def seasonal(which: str = Query("", pattern="^(now|prev|airing)$|^$"),
 
         # Fallback jika AniList diblokir ISP / offline / kosong
         hi_total_pages = 1
+        hi_total = None
         if not items_out:
             fallback_filter = {"status": "releasing", "sort": "trending"} if which == "now" else {}
             if season and year:
@@ -1080,6 +1151,7 @@ async def seasonal(which: str = Query("", pattern="^(now|prev|airing)$|^$"),
             if hi_data and hi_data.get("items"):
                 items_out = hi_data.get("items")
                 hi_total_pages = hi_data.get("total_pages", 1)
+                hi_total = await _hi_total(fallback_filter, hi_data)
 
         if which == "now" and items_out:
             items_out = [it for it in items_out if it.get("badge") != "TAMAT" and it.get("is_finished") is not True and (it.get("status") or "").lower() != "finished"]
@@ -1103,10 +1175,18 @@ async def seasonal(which: str = Query("", pattern="^(now|prev|airing)$|^$"),
             "has_next": has_next,
             "cached": False,
         }
+        # `total` = hitungan upstream seluruh halaman (total_items hanya halaman ini).
+        _set_total(result, hi_total or await _season_total(season_name, season_year, status_in))
         await set_browse_cache(key, result)
         return ok(result)
     except Exception as e:
         return fail(str(e))
+
+
+async def _season_total(season_name, season_year, status_in):
+    return await _cached_total(
+        f"total|al|{season_name}|{season_year}|{','.join(status_in or [])}",
+        lambda: al.season_total(season_name, season_year, status_in))
 
 
 def _format_to_type(f):
@@ -1297,7 +1377,7 @@ async def anime_schedule(day: str = Query("today")):
         sun_end_wib = mon_mid_wib + (7 * 86400) - 1
         sun_end_utc = sun_end_wib - tz_offset
 
-        cache_key = f"schedule_7days_v1_{mon_mid_wib}"
+        cache_key = f"schedule_7days_v2_{mon_mid_wib}"
         cached_data = await get_browse_cache(cache_key, ttl=3600 * 2)
 
         if not cached_data:
@@ -1359,6 +1439,7 @@ async def anime_schedule(day: str = Query("today")):
                     "day": day_cat,
                     "day_name": day_name,
                     "poster": cover.get("large") or cover.get("medium") or "",
+                    "poster_hd": cover.get("extraLarge") or cover.get("large") or "",
                     "type": _format_to_type(fmt),
                     "score": round(score / 10.0, 1) if score else 0.0,
                     "mal_id": s_mal,
@@ -1510,12 +1591,15 @@ async def browse_ep(
         key = "browse|" + _json.dumps(params, sort_keys=True) + f"|page={c_page}"
         hit = await get_browse_cache(key)
         if hit:
-            hit["cached"] = True
-            return ok(hit)
-        loop = asyncio.get_running_loop()
-        res = await loop.run_in_executor(None, lambda: hi.browse(params, c_page))
-        await set_browse_cache(key, res)
-        res["cached"] = False
+            res = hit
+            res["cached"] = True
+        else:
+            loop = asyncio.get_running_loop()
+            res = await loop.run_in_executor(None, lambda: hi.browse(params, c_page))
+            await set_browse_cache(key, res)
+            res["cached"] = False
+        _set_total(res, await _hi_total(params, res))
+        # filter setelah cache: cache disimpan tanpa filter agar safe_mode=0 tetap utuh
         if safe_mode_int == 1 and res and res.get("items"):
             adult_tags = ("ecchi", "erotica", "magical-sex-shift")
             res["items"] = [
@@ -1608,7 +1692,7 @@ async def anime_similar_endpoint(slug: str, title: str = Query("")):
     try:
         if "hentai" in (slug or "").lower() or "hentai" in (title or "").lower():
             return fail("Konten genre Hentai diblokir")
-        cache_key = f"similar_v1|{slug}"
+        cache_key = f"similar_v2|{slug}"
         cached = await get_browse_cache(cache_key, ttl=86400 * 3)
         if cached:
             return ok(cached)
@@ -1624,6 +1708,7 @@ async def anime_similar_endpoint(slug: str, title: str = Query("")):
                 fmt = (item.get("format") or "").upper()
                 return {
                     "id": s, "slug": s, "title": item["title"], "poster": item["poster"],
+                    "poster_hd": item.get("poster_hd", ""),
                     "score": item["score"], "year": item["year"] or "",
                     "type": "TV" if fmt in ("TV", "TV_SHORT") else fmt,
                     "genres": item["genres"],
@@ -1651,7 +1736,7 @@ async def anime_relations_endpoint(slug: str, title: str = Query("")):
             return fail("Konten genre Hentai diblokir")
         
         loop = asyncio.get_running_loop()
-        cache_key = f"relations_v1|{slug}"
+        cache_key = f"relations_v2|{slug}"
         cached = await get_browse_cache(cache_key, ttl=86400 * 3) # Cache 3 hari
         if cached:
             return ok(cached)
@@ -1753,6 +1838,7 @@ async def anime_relations_endpoint(slug: str, title: str = Query("")):
                     "year": r_year,
                     "format": r_fmt,
                     "poster": r_poster,
+                    "poster_hd": r.get("poster_hd", ""),
                     "slug": matched_slug,
                     "is_origin": is_origin
                 })
@@ -3999,7 +4085,7 @@ async def _refresh_history_episodes(slugs):
 
 
 async def _enrich_history(rows):
-    """Tambahkan latest_ep (dari cache daftar episode), ep_done, dan new_episode."""
+    """Tambahkan latest_ep (dari cache daftar episode), duration, ep_done, dan new_episode."""
     prog = await get_progress_map([r.get("slug") for r in rows])
     for r in rows:
         slug = r.get("slug") or ""
@@ -4009,6 +4095,8 @@ async def _enrich_history(rows):
         p, d = prog.get((slug, ep), (0, 0))
         done = _is_watched_row(p, d)
         r["latest_ep"] = latest
+        # detik; 0 = tidak diketahui (tanda manual "sudah ditonton" tanpa durasi menyimpan 1)
+        r["duration"] = d if d > 1 else 0
         r["ep_done"] = done
         r["new_episode"] = bool(done and latest > ep)
     return rows

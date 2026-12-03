@@ -316,6 +316,26 @@ def browse(params: dict = None, page: int = 1):
     return {"items": items, "page": clean["page"], "total_pages": last, "params": clean}
 
 
+_BROWSE_PER_PAGE = 30
+
+
+def browse_total(params: dict, res: dict):
+    """Total judul untuk satu filter, dari hasil browse() halaman mana pun; None bila tidak diketahui.
+    HiAnime tidak menampilkan angka total, jadi = halaman penuh sebelum yang terakhir + isi halaman terakhir.
+    Ini hitungan upstream: filter Hentai/safe mode per item terjadi sesudahnya."""
+    items = res.get("items") or []
+    if not items:
+        return None
+    page = res.get("page") or 1
+    # di halaman terakhir, markup hanya menautkan halaman sebelumnya
+    last = max(res.get("total_pages") or 1, page)
+    if page < last:
+        items = browse(params, last).get("items") or []
+        if not items:
+            return None
+    return (last - 1) * _BROWSE_PER_PAGE + len(items)
+
+
 def _parse_browse_cards(html: str):
     # Pangkas sidebar agar kartu anime terakhir tidak menyerap metadata widget sidebar
     clean_html = html.split('id="sidebar"')[0].split('class="sidebar"')[0].split('id="main-sidebar"')[0]

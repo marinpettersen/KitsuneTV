@@ -208,6 +208,39 @@ def season_page(name, year, page=1, per_page=25, status_in=None):
                              "lastPage": 1, "hasNextPage": False}, "media": []}
 
 
+def season_total(name, year, status_in=None, max_pages=10):
+    """Jumlah judul satu musim, atau None bila tidak diketahui.
+    pageInfo.total AniList tidak dipakai: untuk filter musim nilainya selalu 5000.
+    Jadi id dihitung per 50 (satu request per halaman, hemat kuota rate limit).
+    Ini hitungan upstream: filter Hentai/slug per item terjadi sesudahnya."""
+    query = """
+    query ($season: MediaSeason, $year: Int, $page: Int, $statusIn: [MediaStatus]) {
+      Page(page: $page, perPage: 50) {
+        media(season: $season, seasonYear: $year, status_in: $statusIn, type: ANIME, isAdult: false, sort: ID) { id }
+      }
+    }
+    """
+    variables = {"season": name.upper(), "year": year}
+    if status_in:
+        variables["statusIn"] = status_in
+    total = 0
+    try:
+        for page in range(1, max_pages + 1):
+            if _is_rate_limited():
+                return None
+            r = _get_al_client().post(ANILIST_URL, json={"query": query, "variables": {**variables, "page": page}})
+            if r.status_code != 200:
+                _record_rate_limit(r)
+                return None
+            count = len(r.json()["data"]["Page"]["media"])
+            total += count
+            if count < 50:
+                return total or None
+    except Exception:
+        pass
+    return None
+
+
 def recently_finished_page(page=1, per_page=20):
     """Fetch anime musiman yang baru saja tamat dari AniList, diurutkan dari yang paling baru tamat."""
     if _is_rate_limited():
@@ -342,7 +375,7 @@ query ($search: String) {
           format
           seasonYear
           status
-          coverImage { medium large }
+          coverImage { extraLarge large medium }
         }
       }
     }
@@ -360,7 +393,7 @@ query ($id: Int) {
     format
     seasonYear
     status
-    coverImage { medium large }
+    coverImage { extraLarge large medium }
     relations {
       edges {
         relationType
@@ -371,7 +404,7 @@ query ($id: Int) {
           format
           seasonYear
           status
-          coverImage { medium large }
+          coverImage { extraLarge large medium }
         }
       }
     }
@@ -397,7 +430,7 @@ query ($search: String, $id: Int) {
           averageScore
           isAdult
           genres
-          coverImage { large }
+          coverImage { extraLarge large }
         }
       }
     }
@@ -406,6 +439,11 @@ query ($search: String, $id: Int) {
 """
 
 _ADULT_GENRES = {"hentai", "ecchi", "erotica"}
+
+
+def _cover_hd(media: dict) -> str:
+    cover = media.get("coverImage") or {}
+    return cover.get("extraLarge") or cover.get("large") or ""
 
 
 def anime_similar(search_query: str):
@@ -462,6 +500,7 @@ def anime_similar(search_query: str):
             "score": round((m.get("averageScore") or 0) / 10.0, 1),
             "genres": genres,
             "poster": (m.get("coverImage") or {}).get("large") or "",
+            "poster_hd": _cover_hd(m),
         })
     return out
 
@@ -514,7 +553,8 @@ def anime_relations(search_query: str):
                         "title_romaji": t_rom,
                         "year": node.get("seasonYear"),
                         "status": node.get("status"),
-                        "poster": img
+                        "poster": img,
+                        "poster_hd": _cover_hd(node)
                     }
                     out.append(entry)
                     if rel in ("PREQUEL", "PARENT") and direct_prequel_node is None:
@@ -560,7 +600,8 @@ def anime_relations(search_query: str):
                         "title_romaji": p_t_rom,
                         "year": p_node.get("seasonYear"),
                         "status": p_node.get("status"),
-                        "poster": p_img
+                        "poster": p_img,
+                        "poster_hd": _cover_hd(p_node)
                     }
                     out.append(p_entry)
                     next_prequel = p_node
