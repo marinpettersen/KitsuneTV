@@ -89,7 +89,9 @@ public class TvFocusHelper {
             // Sorot border secara dinamis tanpa mengubah strokeWidth (mencegah requestLayout & outline thrashing)
             if (v instanceof MaterialCardView) {
                 MaterialCardView card = (MaterialCardView) v;
-                card.setStrokeColor(hasFocus ? Palette.accent : Palette.border);
+                // Kartu tanpa bingkai (Jelajah TV): garis tepi hanya saat fokus.
+                boolean frameless = Boolean.TRUE.equals(card.getTag(R.id.tag_frameless));
+                card.setStrokeColor(hasFocus ? Palette.accent : frameless ? android.graphics.Color.TRANSPARENT : Palette.border);
                 // Cincin tebal sebagai foreground: hanya invalidate, tidak memicu layout ulang.
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && isTv(card.getContext())) {
                     if (card.getTag(R.id.tag_orig_foreground) == null) {

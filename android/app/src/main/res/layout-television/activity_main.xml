@@ -33,7 +33,7 @@
                 android:id="@+id/tv_app_logo"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Kitsune"
+                android:text="KitsuneTV"
                 android:drawableStart="@drawable/ic_kitsune_mark"
                 android:drawablePadding="8dp"
                 android:gravity="center_vertical"
@@ -44,6 +44,7 @@
 
             <TextView
                 android:id="@+id/tv_badge_tv"
+                android:visibility="gone"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
@@ -337,7 +338,7 @@
                 android:nextFocusLeft="@+id/btn_status_power"
                 android:nextFocusRight="@+id/rv_anime_grid"
                 android:gravity="center"
-                android:drawableStart="@drawable/ic_more_vert"
+                android:drawableStart="@drawable/ic_menu_lines"
                 android:drawablePadding="4dp"
                 android:drawableTint="?attr/kitTextMuted"
                 android:text="Menu"

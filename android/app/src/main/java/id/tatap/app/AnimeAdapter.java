@@ -429,6 +429,14 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         } else {
             h.tvBadgeEp.setVisibility(View.VISIBLE);
         }
+        // Desain Jelajah TV: poster + teks tanpa latar & garis kartu (cincin fokus tetap ada).
+        if (h.itemView instanceof com.google.android.material.card.MaterialCardView && TvFocusHelper.isTv(context)) {
+            com.google.android.material.card.MaterialCardView c = (com.google.android.material.card.MaterialCardView) h.itemView;
+            c.setTag(R.id.tag_frameless, on);
+            c.setCardBackgroundColor(on ? android.content.res.ColorStateList.valueOf(android.graphics.Color.TRANSPARENT)
+                    : androidx.core.content.ContextCompat.getColorStateList(context, R.color.bg_surface));
+            if (!c.hasFocus()) c.setStrokeColor(on ? android.graphics.Color.TRANSPARENT : Palette.border);
+        }
         h.tvTitle.setMaxLines(on ? 1 : 2);
         ViewGroup.LayoutParams lp = h.tvTitle.getLayoutParams();
         int want = on ? ViewGroup.LayoutParams.WRAP_CONTENT

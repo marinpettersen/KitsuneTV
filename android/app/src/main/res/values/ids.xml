@@ -3,4 +3,5 @@
     <item name="layout_header_root" type="id" />
     <item name="layout_tv_root" type="id" />
     <item name="tag_orig_foreground" type="id" />
+    <item name="tag_frameless" type="id" />
 </resources>

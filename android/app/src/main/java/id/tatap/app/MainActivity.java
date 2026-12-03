@@ -144,6 +144,13 @@ public class MainActivity extends Activity {
     private TextView[] subTabChips;
     private static final String[] JELAJAH_KEYS = {"musim", "airing", "katalog", "genre"};
     private static final String[] JELAJAH_LABELS = {"Musim ini", "Masih tayang", "Semua", "Genre"};
+    // TV (desain KitsuneTV): chip Tahun sendiri; "tahun" bukan tampilan, melainkan katalog + filter tahun.
+    private static final String[] TV_JELAJAH_KEYS = {"musim", "airing", "genre", "tahun", "katalog"};
+    private static final String[] TV_JELAJAH_LABELS = {"Musim ini", "Masih tayang", "Genre", "Tahun", "Filter katalog"};
+    private static final String[] TV_YEAR_VALS = {"", "2026", "2025", "2024", "2023", "2022", "2021", "2020",
+            "2015-2019", "2010-2014", "2000-2009", "<2000"};
+    private static final String[] TV_YEAR_LABELS = {"Semua tahun", "2026", "2025", "2024", "2023", "2022", "2021", "2020",
+            "2015–2019", "2010–2014", "2000–2009", "Sebelum 2000"};
     private static final String[] KOLEKSI_KEYS = {"riwayat", "favorit"};
     private static final String[] KOLEKSI_LABELS = {"Riwayat", "Favorit"};
     private TextView btnDaySenin, btnDaySelasa, btnDayRabu, btnDayKamis, btnDayJumat, btnDaySabtu, btnDayMinggu;
@@ -475,9 +482,10 @@ public class MainActivity extends Activity {
         // 1. App Brand Logo
         if (layoutTvBrand != null && tvAppLogo != null) {
             if (expand) {
-                tvAppLogo.setText("Kitsune");
+                // Desain: satu kata "KitsuneTV", tanpa badge "TV" terpisah.
+                tvAppLogo.setText("KitsuneTV");
                 tvAppLogo.setCompoundDrawablePadding(dpToPx(8));
-                if (tvBadgeTv != null) tvBadgeTv.setVisibility(View.VISIBLE);
+                if (tvBadgeTv != null) tvBadgeTv.setVisibility(View.GONE);
                 if (layoutTvBrand instanceof LinearLayout) {
                     ((LinearLayout) layoutTvBrand).setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
                 }
@@ -1302,7 +1310,7 @@ public class MainActivity extends Activity {
                 || !(((ViewGroup) layoutScheduleDays).getChildAt(0) instanceof LinearLayout)) return;
         LinearLayout row = (LinearLayout) ((ViewGroup) layoutScheduleDays).getChildAt(0);
         boolean tv = TvFocusHelper.isTv(this);
-        subTabChips = new TextView[JELAJAH_KEYS.length];
+        subTabChips = new TextView[jelajahKeys().length];
         for (int i = 0; i < subTabChips.length; i++) {
             TextView chip = new TextView(this);
             chip.setId(View.generateViewId());
@@ -1507,7 +1515,8 @@ public class MainActivity extends Activity {
         switch (currentView) {
             case "musim": return "musim ini";
             case "airing": return "masih tayang";
-            case "katalog": return "popularity".equals(filterCatalogSort) ? "urut populer" : "difilter";
+            case "katalog": return !filterCatalogYear.isEmpty() ? "tahun " + filterCatalogYear.replace("<", "sebelum ")
+                    : "popularity".equals(filterCatalogSort) ? "urut populer" : "difilter";
             case "genre": return currentGenre.isEmpty() ? "genre" : prettyGenre(currentGenre);
             default: return "";
         }
@@ -1530,11 +1539,70 @@ public class MainActivity extends Activity {
         chip.setBackgroundResource(active ? R.drawable.bg_tv_chip_active : R.drawable.bg_tv_chip);
         chip.setTextColor(active ? Palette.text : Palette.textSecondary);
         int start = "musim".equals(key) ? R.drawable.ic_calendar : "katalog".equals(key) ? R.drawable.ic_filter : 0;
-        int end = "genre".equals(key) ? R.drawable.ic_chevron_down : 0;
+        int end = "genre".equals(key) || "tahun".equals(key) ? R.drawable.ic_chevron_down : 0;
         chip.setCompoundDrawablesRelativeWithIntrinsicBounds(start, 0, end, 0);
         chip.setCompoundDrawablePadding(dpToPx(6));
         chip.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(active ? Palette.text : Palette.textMuted));
         if ("genre".equals(key) && active && !currentGenre.isEmpty()) chip.setText("Genre: " + prettyGenre(currentGenre));
+        if ("tahun".equals(key) && active) {
+            int yi = java.util.Arrays.asList(TV_YEAR_VALS).indexOf(filterCatalogYear);
+            if (yi > 0) chip.setText("Tahun: " + TV_YEAR_LABELS[yi]);
+        }
+    }
+
+    private String[] jelajahKeys() {
+        return TvFocusHelper.isTv(this) ? TV_JELAJAH_KEYS : JELAJAH_KEYS;
+    }
+
+    /** TV: pilih tahun lalu tampilkan katalog dengan filter tahun itu (filter katalog lain direset). */
+    private void showTvYearPicker() {
+        int checked = Math.max(0, java.util.Arrays.asList(TV_YEAR_VALS).indexOf(
+                "katalog".equals(currentView) ? filterCatalogYear : ""));
+        Dialog dialog = new Dialog(this);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(dpToPx(12), dpToPx(12), dpToPx(12), dpToPx(12));
+        TextView title = new TextView(this);
+        title.setText("Tahun");
+        title.setTextColor(Palette.text);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        title.setPadding(dpToPx(12), dpToPx(4), dpToPx(12), dpToPx(10));
+        list.addView(title);
+        TextView sel = null;
+        for (int k = 0; k < TV_YEAR_LABELS.length; k++) {
+            final int which = k;
+            TextView row = new TextView(this);
+            row.setText(TV_YEAR_LABELS[k]);
+            row.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            row.setTextColor(k == checked ? Palette.accent : Palette.text);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dpToPx(14), 0, dpToPx(14), 0);
+            row.setBackgroundResource(R.drawable.bg_tv_sidebar_item);
+            row.setSelected(k == checked);
+            row.setFocusable(true);
+            row.setClickable(true);
+            row.setOnClickListener(v -> {
+                dialog.dismiss();
+                resetCatalogFilterState();
+                filterCatalogYear = TV_YEAR_VALS[which];
+                resetFiltersToTab("katalog");
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(36));
+            lp.topMargin = dpToPx(2);
+            list.addView(row, lp);
+            if (k == checked) sel = row;
+        }
+        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+        scroll.setBackgroundResource(R.drawable.bg_dialog_card);
+        scroll.addView(list);
+        dialog.setContentView(scroll);
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
+            dialog.getWindow().setLayout(dpToPx(260), ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
+        dialog.show();
+        if (sel != null) sel.requestFocus();
     }
 
     private boolean isKoleksiView() {
@@ -1542,10 +1610,12 @@ public class MainActivity extends Activity {
     }
 
     private void onSubTabChipClick(int idx) {
-        String[] keys = isKoleksiView() ? KOLEKSI_KEYS : JELAJAH_KEYS;
+        String[] keys = isKoleksiView() ? KOLEKSI_KEYS : jelajahKeys();
         if (idx >= keys.length) return;
         String key = keys[idx];
-        if ("genre".equals(key)) {
+        if ("tahun".equals(key)) {
+            showTvYearPicker();
+        } else if ("genre".equals(key)) {
             showGenreSelectorDialog();
         } else if ("katalog".equals(key) && "katalog".equals(currentView)) {
             showCatalogFilterDialog();
@@ -1563,8 +1633,8 @@ public class MainActivity extends Activity {
         if (subTabChips == null) return false;
         boolean koleksi = isKoleksiView();
         boolean jelajah = java.util.Arrays.asList(JELAJAH_KEYS).contains(currentView);
-        String[] keys = koleksi ? KOLEKSI_KEYS : JELAJAH_KEYS;
-        String[] labels = koleksi ? KOLEKSI_LABELS : JELAJAH_LABELS;
+        String[] keys = koleksi ? KOLEKSI_KEYS : jelajahKeys();
+        String[] labels = koleksi ? KOLEKSI_LABELS : TvFocusHelper.isTv(this) ? TV_JELAJAH_LABELS : JELAJAH_LABELS;
         TextView groupTab = koleksi ? btnTabRiwayat : btnTabMusim;
         for (int i = 0; i < subTabChips.length; i++) {
             TextView chip = subTabChips[i];
@@ -1572,6 +1642,9 @@ public class MainActivity extends Activity {
             chip.setVisibility(show ? View.VISIBLE : View.GONE);
             if (!show) continue;
             boolean active = keys[i].equals(currentView);
+            if (tvBrowseChrome && "katalog".equals(currentView) && ("tahun".equals(keys[i]) || "katalog".equals(keys[i]))) {
+                active = "tahun".equals(keys[i]) != filterCatalogYear.isEmpty();
+            }
             chip.setText(labels[i]);
             chip.setBackgroundResource(active ? R.drawable.bg_tab_active : R.drawable.bg_header_button);
             chip.setTextColor(active ? Palette.text : Palette.textMuted);
