@@ -37,6 +37,7 @@ import android.view.Gravity;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.ScrollView;
@@ -133,6 +134,12 @@ public class MainActivity extends Activity {
     private TvHomeRows tvHome;
     private TextView btnTabMusim, btnTabAiring, btnTabJadwal, btnTabRiwayat, btnTabFavorit, btnTabKatalog, btnTabGenre;
     private View layoutScheduleDays;
+    // Jelajah TV (desain KitsuneTV): chip di baris header, paginasi bernomor, petunjuk keycap.
+    private boolean tvBrowseChrome = false;
+    private LinearLayout tvPageNumbers;
+    private View tvActivePageView;
+    private TextView tvPageLabel;
+    private View tvPageHints, tvBottomScrim;
     // Chip pilihan di dalam grup sidebar "Jelajah" / "Koleksi" (lihat setupNavGrouping).
     private TextView[] subTabChips;
     private static final String[] JELAJAH_KEYS = {"musim", "airing", "katalog", "genre"};
@@ -282,11 +289,11 @@ public class MainActivity extends Activity {
             }
         }
 
-        setupNavGrouping();
-
         btnPrevPage = findViewById(R.id.btn_prev_page);
         btnNextPage = findViewById(R.id.btn_next_page);
         layoutPagination = findViewById(R.id.layout_pagination);
+
+        setupNavGrouping();
 
         layoutEmptyState = findViewById(R.id.layout_empty_state);
         tvEmptyTitle = findViewById(R.id.tv_empty_title);
@@ -1278,6 +1285,209 @@ public class MainActivity extends Activity {
             if (i + 1 < subTabChips.length) subTabChips[i].setNextFocusRightId(subTabChips[i + 1].getId());
             if (i > 0) subTabChips[i].setNextFocusLeftId(subTabChips[i - 1].getId());
         }
+        if (tv) setupTvBrowseChrome();
+    }
+
+    /**
+     * TV: baris chip pindah ke baris header (menggantikan judul seksi), paginasi jadi pil
+     * bernomor (‹ 1 2 3 … 20 ›), plus petunjuk keycap di kiri bawah dan "Halaman x / y" di kanan.
+     */
+    private void setupTvBrowseChrome() {
+        tvBrowseChrome = true;
+        if (layoutSectionHeader instanceof LinearLayout && layoutScheduleDays.getParent() instanceof ViewGroup) {
+            ((ViewGroup) layoutScheduleDays.getParent()).removeView(layoutScheduleDays);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            lp.setMarginEnd(dpToPx(12));
+            ((LinearLayout) layoutSectionHeader).addView(layoutScheduleDays, 1, lp);
+            ViewGroup.LayoutParams hp = layoutSectionHeader.getLayoutParams();
+            hp.height = dpToPx(48);
+            layoutSectionHeader.setLayoutParams(hp);
+        }
+        if (tvItemCount != null) {
+            tvItemCount.setTypeface(android.graphics.Typeface.MONOSPACE);
+            tvItemCount.setTextColor(Palette.textMuted);
+        }
+        if (!(layoutPagination instanceof LinearLayout) || btnPrevPage == null || btnNextPage == null) return;
+        LinearLayout bar = (LinearLayout) layoutPagination;
+        ViewGroup.LayoutParams bp = bar.getLayoutParams();
+        bp.height = dpToPx(46);
+        bar.setLayoutParams(bp);
+        bar.setPadding(dpToPx(6), dpToPx(5), dpToPx(6), dpToPx(5));
+        android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
+        pill.setColor(Palette.surface);
+        pill.setStroke(dpToPx(1), Palette.border);
+        pill.setCornerRadius(dpToPx(23));
+        bar.setBackground(pill);
+        for (TextView b : new TextView[]{btnPrevPage, btnNextPage}) {
+            b.setText(b == btnPrevPage ? "‹" : "›");
+            // Kiri/kanan lewat nomor halaman, bukan langsung ke ‹/› (yang bisa tak fokus di halaman 1).
+            b.setNextFocusLeftId(View.NO_ID);
+            b.setNextFocusRightId(View.NO_ID);
+            b.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+            b.setTextColor(Palette.text);
+            b.setBackgroundResource(R.drawable.bg_tv_page_num);
+            b.setForeground(null);
+            b.setPadding(0, 0, 0, dpToPx(2));
+            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) b.getLayoutParams();
+            lp.width = dpToPx(36);
+            lp.height = dpToPx(36);
+            b.setLayoutParams(lp);
+        }
+        if (tvPageIndicator != null) tvPageIndicator.setVisibility(View.GONE);
+        tvPageNumbers = new LinearLayout(this);
+        tvPageNumbers.setOrientation(LinearLayout.HORIZONTAL);
+        tvPageNumbers.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        nlp.setMargins(dpToPx(6), 0, dpToPx(6), 0);
+        bar.addView(tvPageNumbers, bar.indexOfChild(btnPrevPage) + 1, nlp);
+
+        if (!(bar.getParent() instanceof FrameLayout)) return;
+        FrameLayout stage = (FrameLayout) bar.getParent();
+        // Scrim bawah agar petunjuk & paginasi terbaca di atas poster.
+        tvBottomScrim = new View(this);
+        tvBottomScrim.setBackground(new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP,
+                new int[]{Palette.bgRoot, Palette.alpha(Palette.bgRoot, 0)}));
+        stage.addView(tvBottomScrim, stage.indexOfChild(bar),
+                new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(84), Gravity.BOTTOM));
+
+        LinearLayout hints = new LinearLayout(this);
+        hints.setOrientation(LinearLayout.HORIZONTAL);
+        hints.setGravity(Gravity.CENTER_VERTICAL);
+        String[] h = {"OK", "Detail", "D-pad", "Pilih"};
+        for (int i = 0; i < h.length; i++) {
+            TextView t = new TextView(this);
+            t.setText(h[i]);
+            t.setTextSize(TypedValue.COMPLEX_UNIT_SP, i % 2 == 0 ? 11 : 13);
+            if (i % 2 == 0) {
+                t.setTypeface(android.graphics.Typeface.MONOSPACE, android.graphics.Typeface.BOLD);
+                t.setTextColor(Palette.textSecondary);
+                t.setBackgroundResource(R.drawable.bg_tv_keycap);
+                t.setPadding(dpToPx(6), dpToPx(1), dpToPx(6), dpToPx(2));
+            } else {
+                t.setTextColor(Palette.textMuted);
+            }
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.setMarginEnd(dpToPx(i % 2 == 0 ? 6 : 16));
+            hints.addView(t, lp);
+        }
+        FrameLayout.LayoutParams hlp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dpToPx(46), Gravity.BOTTOM | Gravity.START);
+        hlp.setMargins(dpToPx(8), 0, 0, dpToPx(10));
+        stage.addView(hints, hlp);
+        tvPageHints = hints;
+
+        tvPageLabel = new TextView(this);
+        tvPageLabel.setTypeface(android.graphics.Typeface.MONOSPACE);
+        tvPageLabel.setTextColor(Palette.textMuted);
+        tvPageLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        tvPageLabel.setGravity(Gravity.CENTER_VERTICAL);
+        FrameLayout.LayoutParams llp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dpToPx(46), Gravity.BOTTOM | Gravity.END);
+        llp.setMargins(0, 0, dpToPx(8), dpToPx(10));
+        stage.addView(tvPageLabel, llp);
+
+        // Ikuti visibilitas paginasi (diatur di beberapa tempat).
+        bar.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+            int v = bar.getVisibility();
+            for (View x : new View[]{tvBottomScrim, tvPageHints, tvPageLabel}) {
+                if (x.getVisibility() != v) x.setVisibility(v);
+            }
+        });
+        if (rvGrid != null) rvGrid.setPadding(rvGrid.getPaddingLeft(), rvGrid.getPaddingTop(), rvGrid.getPaddingRight(), dpToPx(76));
+    }
+
+    /** Nomor halaman TV: 1 … (cur-1) cur (cur+1) … last, minimal tiga nomor bila ada. */
+    private void renderTvPageNumbers(boolean canNext) {
+        if (tvPageNumbers == null) return;
+        boolean hadFocus = tvPageNumbers.hasFocus();
+        tvPageNumbers.removeAllViews();
+        int last = totalPages > 1 ? totalPages : (canNext ? currentPage + 1 : currentPage);
+        int start = Math.max(1, currentPage - 1), end = Math.min(last, currentPage + 1);
+        if (start == 1) end = Math.min(last, 3);
+        if (end == last) start = Math.max(1, last - 2);
+        View active = null;
+        if (start > 1) {
+            addTvPageNum(1);
+            if (start > 2) addTvPageEllipsis();
+        }
+        for (int p = start; p <= end; p++) {
+            View v = addTvPageNum(p);
+            if (p == currentPage) active = v;
+        }
+        if (end < last && totalPages > 1) {
+            if (end < last - 1) addTvPageEllipsis();
+            addTvPageNum(last);
+        }
+        tvActivePageView = active;
+        if (tvPageLabel != null) tvPageLabel.setText("Halaman " + currentPage + (totalPages > 1 ? " / " + totalPages : ""));
+        if (hadFocus && active != null) active.requestFocus();
+    }
+
+    private View addTvPageNum(int page) {
+        TextView t = new TextView(this);
+        boolean cur = page == currentPage;
+        t.setText(String.valueOf(page));
+        t.setGravity(Gravity.CENTER);
+        t.setTypeface(android.graphics.Typeface.MONOSPACE, cur ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        t.setTextColor(cur ? Palette.text : Palette.textMuted);
+        t.setBackgroundResource(cur ? R.drawable.bg_tv_page_num_active : R.drawable.bg_tv_page_num);
+        t.setFocusable(true);
+        t.setClickable(true);
+        t.setNextFocusUpId(R.id.rv_anime_grid);
+        t.setOnClickListener(v -> {
+            if (page == currentPage) return;
+            HapticHelper.performClick(v);
+            currentPage = page;
+            showLoadingState("Memuat halaman " + currentPage + "...");
+            fetchData();
+        });
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dpToPx(36), dpToPx(36));
+        lp.setMargins(dpToPx(2), 0, dpToPx(2), 0);
+        tvPageNumbers.addView(t, lp);
+        return t;
+    }
+
+    private void addTvPageEllipsis() {
+        TextView t = new TextView(this);
+        t.setText("…");
+        t.setGravity(Gravity.CENTER);
+        t.setTextColor(Palette.textMuted);
+        tvPageNumbers.addView(t, new LinearLayout.LayoutParams(dpToPx(24), dpToPx(36)));
+    }
+
+    /** Info kanan header Jelajah TV, mis. "urut populer" atau nama genre. */
+    private String tvBrowseContext() {
+        switch (currentView) {
+            case "musim": return "musim ini";
+            case "airing": return "masih tayang";
+            case "katalog": return "popularity".equals(filterCatalogSort) ? "urut populer" : "difilter";
+            case "genre": return currentGenre.isEmpty() ? "genre" : prettyGenre(currentGenre);
+            default: return "";
+        }
+    }
+
+    private static String prettyGenre(String g) {
+        String t = g.replace("-", " ");
+        return t.isEmpty() ? t : Character.toUpperCase(t.charAt(0)) + t.substring(1);
+    }
+
+    /** Chip pil TV dengan ikon: Musim ini (kalender), Semua (filter), Genre (panah bawah). */
+    private void styleTvChip(TextView chip, String key, boolean active) {
+        ViewGroup.LayoutParams lp = chip.getLayoutParams();
+        if (lp.height != dpToPx(34)) {
+            lp.height = dpToPx(34);
+            chip.setLayoutParams(lp);
+        }
+        chip.setPadding(dpToPx(14), 0, dpToPx(14), 0);
+        chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        chip.setBackgroundResource(active ? R.drawable.bg_tv_chip_active : R.drawable.bg_tv_chip);
+        chip.setTextColor(active ? Palette.text : Palette.textSecondary);
+        int start = "musim".equals(key) ? R.drawable.ic_calendar : "katalog".equals(key) ? R.drawable.ic_filter : 0;
+        int end = "genre".equals(key) ? R.drawable.ic_chevron_down : 0;
+        chip.setCompoundDrawablesRelativeWithIntrinsicBounds(start, 0, end, 0);
+        chip.setCompoundDrawablePadding(dpToPx(6));
+        chip.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(active ? Palette.text : Palette.textMuted));
+        if ("genre".equals(key) && active && !currentGenre.isEmpty()) chip.setText("Genre: " + prettyGenre(currentGenre));
     }
 
     private boolean isKoleksiView() {
@@ -1318,6 +1528,7 @@ public class MainActivity extends Activity {
             chip.setText(labels[i]);
             chip.setBackgroundResource(active ? R.drawable.bg_tab_active : R.drawable.bg_header_button);
             chip.setTextColor(active ? Palette.text : Palette.textMuted);
+            if (tvBrowseChrome) styleTvChip(chip, keys[i], active);
             if (groupTab != null) {
                 chip.setNextFocusUpId(groupTab.getId());
                 if (i == 0) chip.setNextFocusLeftId(tvTopMenu ? chip.getId() : groupTab.getId());
@@ -1424,6 +1635,13 @@ public class MainActivity extends Activity {
                                 return true;
                             }
                         }
+                    } else if (tvPageNumbers != null && isViewDescendantOf(focused, layoutPagination)) {
+                        View f = FocusFinder.getInstance().findNextFocus((ViewGroup) layoutPagination, focused, View.FOCUS_LEFT);
+                        View target = f != null ? f : getActiveTabButton();
+                        if (target != null) {
+                            target.requestFocus();
+                            return true;
+                        }
                     } else if (focused == btnNextPage) {
                         if (btnPrevPage != null && btnPrevPage.isEnabled() && btnPrevPage.isFocusable()) {
                             btnPrevPage.requestFocus();
@@ -1446,7 +1664,11 @@ public class MainActivity extends Activity {
             } else if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT && TvFocusHelper.isTv(this)) {
                 View focused = getCurrentFocus();
                 if (focused != null) {
-                    if (focused == btnPrevPage) {
+                    if (tvPageNumbers != null && isViewDescendantOf(focused, layoutPagination)) {
+                        View f = FocusFinder.getInstance().findNextFocus((ViewGroup) layoutPagination, focused, View.FOCUS_RIGHT);
+                        if (f != null) f.requestFocus();
+                        return true;
+                    } else if (focused == btnPrevPage) {
                         if (btnNextPage != null && btnNextPage.isEnabled() && btnNextPage.isFocusable()) {
                             btnNextPage.requestFocus();
                             return true;
@@ -1488,7 +1710,9 @@ public class MainActivity extends Activity {
                             boolean prevEnabled = (btnPrevPage != null && btnPrevPage.isEnabled() && btnPrevPage.isFocusable());
 
                             View target = null;
-                            if (spanIndex < spanCount / 2) {
+                            if (tvActivePageView != null && tvActivePageView.isAttachedToWindow()) {
+                                target = tvActivePageView;
+                            } else if (spanIndex < spanCount / 2) {
                                 if (prevEnabled) {
                                     target = btnPrevPage;
                                 } else if (nextEnabled) {
@@ -3980,6 +4204,13 @@ public class MainActivity extends Activity {
         final String finalEndpoint = withSafeMode(titleEndpoint[1], safeModeActive);
 
         tvSectionTitle.setText(title);
+        if (tvBrowseChrome) {
+            boolean jelajah = java.util.Arrays.asList(JELAJAH_KEYS).contains(currentView);
+            boolean chips = jelajah || "jadwal".equals(currentView) || isKoleksiView();
+            tvSectionTitle.setVisibility(chips ? View.GONE : View.VISIBLE);
+            if (adapter != null) adapter.setBrowseStyle(jelajah);
+            renderTvPageNumbers(currentPage < totalPages || hasNextPage);
+        }
         if (layoutPagination != null) {
             layoutPagination.setVisibility("riwayat".equals(currentView) || "jadwal".equals(currentView) || "favorit".equals(currentView) ? View.GONE : View.VISIBLE);
         }
@@ -4250,7 +4481,9 @@ public class MainActivity extends Activity {
         if (swipeRefreshLayout != null) swipeRefreshLayout.setRefreshing(false);
         if (rvGrid != null) rvGrid.setAlpha(1.0f);
         boolean koleksi = "riwayat".equals(currentView) || "favorit".equals(currentView);
-        tvItemCount.setText(count + " judul" + (koleksi && count > 0 && TvFocusHelper.isTv(this) ? " · tahan OK untuk opsi" : ""));
+        String ctx = tvBrowseChrome ? tvBrowseContext() : "";
+        tvItemCount.setText(count + " judul" + (koleksi && count > 0 && TvFocusHelper.isTv(this) ? " · tahan OK untuk opsi" : "")
+                + (ctx.isEmpty() ? "" : " · " + ctx));
         adapter.setOptionsEnabled(koleksi);
         adapter.setData(list);
         boolean canNext;
@@ -4291,6 +4524,7 @@ public class MainActivity extends Activity {
                 tvPageIndicator.setText("Hal " + currentPage);
             }
         }
+        renderTvPageNumbers(canNext);
 
         if (count == 0) {
             if (layoutPagination != null && currentPage == 1) {

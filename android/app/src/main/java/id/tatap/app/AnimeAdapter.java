@@ -86,6 +86,21 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
     private int compactWidthPx = 0;
     private int compactPosterHeightPx = 0;
 
+    // Gaya kartu Jelajah TV (desain KitsuneTV): poster bersih tanpa badge, judul satu baris,
+    // meta mono "★ 8.7 · TV · 12 eps". Hanya dinyalakan MainActivity untuk tab Jelajah di TV.
+    private boolean browseStyle = false;
+
+    public void setBrowseStyle(boolean on) { browseStyle = on; }
+
+    private static String browseMeta(double score, String type, String eps, String epsCounter, String year) {
+        StringBuilder m = new StringBuilder("★ ").append(score > 0 ? String.format(Locale.US, "%.1f", score) : "—");
+        if (!type.isEmpty()) m.append(" · ").append(type.toUpperCase(Locale.ROOT));
+        if (!epsCounter.isEmpty()) m.append(" · ").append(epsCounter);
+        else if (!eps.isEmpty() && !eps.equals("0")) m.append(" · ").append(eps).append(" eps");
+        else if (!year.isEmpty()) m.append(" · ").append(year);
+        return m.toString();
+    }
+
     public void setCompactCard(int widthPx, int posterHeightPx) {
         compactWidthPx = widthPx;
         compactPosterHeightPx = posterHeightPx;
@@ -308,8 +323,12 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             }
         }
         holder.tvMeta.setText(metaStr.length() > 0 ? metaStr.toString() : "KitsuneTV");
+        applyBrowseStyle(holder, browseStyle && playedAt.isEmpty() && scheduleTime.isEmpty()
+                ? browseMeta(score, type, eps, epsCounter, item.optString("year", "")) : null);
 
-        ImageLoader.load(poster, holder.ivPoster);
+        // TV: cover extraLarge AniList bila ada (±460 px), cover "large" (±230 px) terlalu kecil untuk layar besar.
+        String posterHd = item.optString("poster_hd", "");
+        ImageLoader.load(TvFocusHelper.isTv(context) && !posterHd.isEmpty() ? posterHd : poster, holder.ivPoster);
 
         String synopsis = item.optString("synopsis", "");
         String studio = item.optString("studio", "");
@@ -338,6 +357,32 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             HapticHelper.performClick(v);
             context.startActivity(detailIntent(context, item));
         });
+    }
+
+    /** browseMeta != null: gaya Jelajah TV; null: kembalikan kartu biasa (holder bisa didaur ulang). */
+    private void applyBrowseStyle(AnimeViewHolder h, String browseMeta) {
+        boolean on = browseMeta != null;
+        if (on) {
+            h.tvBadgeType.setVisibility(View.GONE);
+            h.tvBadgeScore.setVisibility(View.GONE);
+            h.tvBadgeEp.setVisibility(View.GONE);
+            if (h.pbEpProgress != null) h.pbEpProgress.setVisibility(View.GONE);
+            h.tvMeta.setText(browseMeta);
+        } else {
+            h.tvBadgeEp.setVisibility(View.VISIBLE);
+        }
+        h.tvTitle.setMaxLines(on ? 1 : 2);
+        ViewGroup.LayoutParams lp = h.tvTitle.getLayoutParams();
+        int want = on ? ViewGroup.LayoutParams.WRAP_CONTENT
+                : context.getResources().getDimensionPixelSize(R.dimen.tv_card_title_height);
+        if (lp.height != want) {
+            lp.height = want;
+            h.tvTitle.setLayoutParams(lp);
+        }
+        h.tvMeta.setTypeface(on ? android.graphics.Typeface.MONOSPACE : android.graphics.Typeface.SANS_SERIF);
+        h.tvMeta.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, on
+                ? android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 11, context.getResources().getDisplayMetrics())
+                : context.getResources().getDimension(R.dimen.text_caption));
     }
 
     @Override

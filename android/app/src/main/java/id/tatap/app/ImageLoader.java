@@ -91,27 +91,38 @@ public class ImageLoader {
                     opts.inJustDecodeBounds = true;
                     BitmapFactory.decodeByteArray(data, 0, data.length, opts);
 
-                    // Downsample target: TV 180x260 (hemat 63% RAM), Mobile 300x420
-                    int reqW = wantW > 0 ? wantW : (isTv ? 180 : 300);
-                    int reqH = wantH > 0 ? wantH : (isTv ? 260 : 420);
+                    // Target ukuran: TV = lebar piksel ImageView sebenarnya (kartu ±240 px di MiTV),
+                    // Mobile 300x420 seperti sebelumnya.
+                    int viewW = imageView.getWidth();
+                    int reqW = wantW > 0 ? wantW : (isTv ? (viewW > 0 ? viewW : 260) : 300);
+                    int reqH = wantH > 0 ? wantH : (isTv ? reqW * 3 / 2 : 420);
                     opts.inSampleSize = calculateInSampleSize(opts, reqW, reqH);
                     opts.inJustDecodeBounds = false;
-                    // Gunakan format 16-bit RGB_565 (2 byte/pixel) alih-alih ARGB_8888 (4 byte/pixel)
-                    opts.inPreferredConfig = Bitmap.Config.RGB_565;
+                    // TV: ARGB_8888 agar gradasi & warna kulit tidak berpita (RGB_565 terlihat "tidak HD"
+                    // di layar besar). Mobile tetap RGB_565 (hemat RAM).
+                    opts.inPreferredConfig = isTv ? Bitmap.Config.ARGB_8888 : Bitmap.Config.RGB_565;
 
                     Bitmap bitmap = BitmapFactory.decodeByteArray(data, 0, data.length, opts);
+                    if (bitmap != null && isTv && wantW <= 0 && bitmap.getWidth() > reqW * 5 / 4) {
+                        // Perkecil halus ke ukuran tampil (inSampleSize hanya kelipatan 2).
+                        int h = Math.max(1, Math.round(bitmap.getHeight() * (reqW / (float) bitmap.getWidth())));
+                        Bitmap scaled = Bitmap.createScaledBitmap(bitmap, reqW, h, true);
+                        if (scaled != bitmap) bitmap.recycle();
+                        bitmap = scaled;
+                    }
                     if (bitmap != null) {
-                        memoryCache.put(cacheKey, bitmap);
+                        final Bitmap shown = bitmap;
+                        memoryCache.put(cacheKey, shown);
                         mainHandler.post(() -> {
                             if (urlString.equals(imageView.getTag())) {
                                 if (isTv) {
                                     // Di Android TV: direct bitmap assignment (zero property animation overhead di UI thread)
                                     imageView.setAlpha(1.0f);
-                                    imageView.setImageBitmap(bitmap);
+                                    imageView.setImageBitmap(shown);
                                 } else {
                                     imageView.animate().cancel();
                                     imageView.setAlpha(0f);
-                                    imageView.setImageBitmap(bitmap);
+                                    imageView.setImageBitmap(shown);
                                     imageView.animate().alpha(1.0f).setDuration(160).start();
                                 }
                             }
