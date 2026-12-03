@@ -1150,12 +1150,17 @@ public class DetailActivity extends Activity {
             boolean watched = cachedWatchedSet.contains(ep);
             boolean current = ep == cachedLastPlayedEp && !watched;
             h.tvBadge.setVisibility(View.GONE);
-            h.card.setCardBackgroundColor(watched ? Palette.surface : Palette.surfaceElevated);
+            // Ditonton = latar layar (paling redup), belum = surface yang lebih menonjol, di gelap & terang.
+            h.card.setCardBackgroundColor(watched ? Palette.bgRoot : (Palette.light ? Palette.surface : Palette.surfaceElevated));
             h.card.setStrokeColor(Palette.border);
             h.tvTitle.setTypeface(android.graphics.Typeface.MONOSPACE);
             h.tvTitle.setTextColor(watched ? Palette.textMuted : current ? Palette.accent : Palette.text);
             h.tvTitle.setAlpha(watched ? 0.7f : 1f);
-            if (h.check != null) h.check.setVisibility(watched ? View.VISIBLE : View.GONE);
+            if (h.check != null) {
+                // app:tint tidak berlaku di ImageView biasa (Activity bukan AppCompat): warnai di sini.
+                ((android.widget.ImageView) h.check).setColorFilter(Palette.textMuted);
+                h.check.setVisibility(watched ? View.VISIBLE : View.GONE);
+            }
             if (h.progress == null) return;
             if (!current) {
                 h.progress.setVisibility(View.GONE);

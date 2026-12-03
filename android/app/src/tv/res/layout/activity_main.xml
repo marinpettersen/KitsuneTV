@@ -246,7 +246,7 @@
         <!-- Quick Search Bar (Compact Apple Style) -->
         <LinearLayout
             android:id="@+id/layout_search_box"
-            android:layout_width="220dp"
+            android:layout_width="180dp"
             android:layout_height="36dp"
             android:background="@drawable/bg_search_box"
             android:gravity="center_vertical"
