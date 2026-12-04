@@ -370,19 +370,46 @@ var Tui = (function () {
   // Baris yang sama dengan beranda TV (android TvHomeRows): judul baris + kartu horizontal.
   var HOME_ROWS = [
     {title:"Lanjutkan menonton", view:"riwayat", load:function(){return window.Tatap.history();}},
-    {title:"Tayang hari ini", view:"terbaru", load:function(){return window.Tatap.schedule("today");}},
-    {title:"Musim ini", view:"musim", load:function(){return window.Tatap.seasonNow(1);}},
+    {title:"Tayang hari ini", view:"terbaru", load:function(){return window.Tatap.schedule("today");},
+     count:function(d, n){ return (d.total || n) + " episode · WIB"; }},
+    {title:"Musim ini", view:"musim", load:function(){return window.Tatap.seasonNow(1);},
+     count:function(d){ return d.season ? titleCase(d.season) + (d.year ? " " + d.year : "") : ""; }},
     {title:"Masih tayang", view:"lanjutan", load:function(){return window.Tatap.stillAiring(1);}},
     {title:"Favorit", view:"favorit", load:function(){return window.Tatap.bookmarks();}},
     {title:"Populer", view:"katalog", load:function(){return window.Tatap.catalog(1);}}
   ];
 
-  function homeItems(r){
+  function homeAll(r){
     if(!r || !r.success) return [];
     var d = r.data || {};
     var arr = Array.isArray(d) ? d : (d.items || d.results || []);
-    return arr.filter(function(a){ return a && !a.is_header && (a.id || a.slug); }).slice(0, 20);
+    return arr.filter(function(a){ return a && !a.is_header && (a.id || a.slug); });
   }
+  function homeItems(r){ return homeAll(r).slice(0, 20); }
+
+  function titleCase(t){ t = String(t).toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1); }
+
+  /** "mm:ss" atau "j:mm:ss". */
+  function clockText(sec){
+    sec = Math.max(0, Math.round(sec));
+    var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), ss = sec % 60;
+    var p = function(x){ return (x < 10 ? "0" : "") + x; };
+    return (h ? h + ":" + p(m) : p(m)) + ":" + p(ss);
+  }
+
+  /** Subjudul Beranda (Figma): "Rabu, 3 Desember · N episode tayang hari ini". */
+  function homeSubtitle(todayCount){
+    var date = new Date().toLocaleDateString("id-ID", {weekday:"long", day:"numeric", month:"long", timeZone:"Asia/Jakarta"});
+    return date + (todayCount ? " · " + todayCount + " episode tayang hari ini" : "");
+  }
+
+  /** Jam WIB di kanan atas Beranda. */
+  function tickHomeClock(){
+    var el = $("results-clock");
+    if(el) el.textContent = new Date().toLocaleTimeString("id-ID", {hour:"2-digit", minute:"2-digit", hour12:false, timeZone:"Asia/Jakarta"}).replace(".", ":") + " WIB";
+  }
+  tickHomeClock();
+  setInterval(tickHomeClock, 20000);
 
   // Tanda khas KitsuneTV: garis tipis "Ep x/y" di dasar poster, hanya untuk judul yang masih berjalan.
   function addEpProgress(media, a){
@@ -414,6 +441,12 @@ var Tui = (function () {
       media.appendChild(im);
     }
     var ep = a.episode ? String(a.episode) : (a.eps_counter || "");
+    if(rowView === "riwayat" && a.new_episode && a.latest_ep){
+      var nw = document.createElement("span");
+      nw.className = "pc-badge-new";
+      nw.textContent = "Ep " + a.latest_ep + " baru";
+      media.appendChild(nw);
+    }
     if(ep){
       var tag = document.createElement("span");
       tag.className = "pc-badge-tag pc-badge-ep";
@@ -429,7 +462,7 @@ var Tui = (function () {
     if(rowView === "riwayat" && a.progress >= 15){
       var tr = document.createElement("div"); tr.className = "pc-progress-track";
       var fl = document.createElement("div"); fl.className = "pc-progress-fill";
-      fl.style.width = Math.min(100, Math.max(5, Math.round(a.progress / 1440 * 100))) + "%";
+      fl.style.width = Math.min(100, Math.max(5, Math.round(a.progress / (a.duration > a.progress ? a.duration : 1440) * 100))) + "%";
       tr.appendChild(fl); media.appendChild(tr);
     } else addEpProgress(media, a);
     card.appendChild(media);
@@ -441,6 +474,7 @@ var Tui = (function () {
     var meta = document.createElement("div");
     meta.className = "poster-meta";
     if(rowView === "terbaru" && a.time) meta.textContent = a.time + " WIB";
+    else if(rowView === "riwayat" && a.progress >= 15 && a.duration > a.progress) meta.textContent = "sisa " + clockText(a.duration - a.progress);
     else if(rowView === "riwayat" && a.progress >= 15 && window.App && App.formatTimeSec) meta.textContent = "Berhenti di " + App.formatTimeSec(a.progress);
     else meta.textContent = [a.season, a.year].filter(Boolean).join(" ");
     body.appendChild(meta);
@@ -457,7 +491,8 @@ var Tui = (function () {
     var box = $("results");
     box.innerHTML = "";
     $("results-title").textContent = "Beranda";
-    $("results-meta").textContent = "";
+    $("results-meta").textContent = homeSubtitle(0);
+    tickHomeClock();
     var wrap = document.createElement("div");
     wrap.className = "home-rows";
     box.appendChild(wrap);
@@ -468,13 +503,31 @@ var Tui = (function () {
       wrap.appendChild(sec); // slot dibuat dulu agar urutan baris tetap walau data datang acak
       Promise.resolve(def.load()).then(function(r){
         if(token !== S.homeToken || S.view !== "beranda") return;
-        var items = homeItems(r);
+        var all = homeAll(r), items = all.slice(0, 20);
         if(!items.length) return;
-        var head = document.createElement("button");
-        head.className = "home-row-title";
-        head.textContent = def.title;
-        head.title = "Lihat semua";
-        head.addEventListener("click", function(){ setView(def.view); });
+        var d = (r && r.data && !Array.isArray(r.data)) ? r.data : {};
+        if(def.view === "terbaru") $("results-meta").textContent = homeSubtitle(d.total || all.length);
+        var head = document.createElement("div");
+        head.className = "home-row-head";
+        var ttl = document.createElement("button");
+        ttl.className = "home-row-title";
+        ttl.textContent = def.title;
+        ttl.title = "Lihat semua";
+        ttl.addEventListener("click", function(){ setView(def.view); });
+        head.appendChild(ttl);
+        var cnt = def.count ? def.count(d, all.length) : (d.total || all.length) + " judul";
+        if(cnt){
+          var c = document.createElement("span");
+          c.className = "home-row-count";
+          c.textContent = cnt;
+          head.appendChild(c);
+        }
+        var more = document.createElement("button");
+        more.className = "home-row-more";
+        more.textContent = "lihat semua →";
+        more.tabIndex = -1; // remote/keyboard tetap lewat kartu dan judul baris
+        more.addEventListener("click", function(){ setView(def.view); });
+        head.appendChild(more);
         var track = document.createElement("div");
         track.className = "home-track";
         items.forEach(function(a){ track.appendChild(homeCard(a, def.view)); });

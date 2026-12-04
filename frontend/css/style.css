@@ -4596,6 +4596,19 @@ body.spotlight-open {
 /* Beranda: baris judul + kartu horizontal (sama dengan beranda TV) */
 .home-rows{display:flex;flex-direction:column;gap:20px;padding:4px 0 32px}
 .home-row.hidden{display:none}
+/* Beranda web (Figma "Web · Beranda"): subjudul tanggal di bawah judul, jam WIB di kanan. */
+.results-clock{display:none}
+#search-sec:has(.home-rows) .sec-head{position:relative}
+#search-sec:has(.home-rows) .sec-title-wrap{flex-direction:column;align-items:flex-start;gap:4px}
+#search-sec:has(.home-rows) #results-title{font-size:22px;font-weight:500;letter-spacing:0;text-transform:none}
+#search-sec:has(.home-rows) #results-meta{font-size:13px;color:var(--text-secondary)}
+#search-sec:has(.home-rows) .results-clock{display:block;position:absolute;right:0;top:8px;font-family:var(--font-mono);font-size:12px;color:var(--text-muted)}
+.home-row-head{display:flex;align-items:baseline;gap:10px;margin:0 0 8px;padding-right:4px}
+.home-row-head .home-row-title{margin:0}
+.home-row-count{font-family:var(--font-mono);font-size:12px;color:var(--text-muted)}
+.home-row-more{margin-left:auto;background:none;border:0;padding:0;font:inherit;font-size:12px;color:var(--text-muted);cursor:pointer}
+.home-row-more:hover{color:var(--text)}
+.pc-badge-new{position:absolute;top:8px;left:8px;z-index:2;font-family:var(--font-mono);font-size:10px;line-height:1.3;padding:1px 5px;border-radius:4px;color:#0f1a12;background:var(--ok)}
 .home-row-title{background:none;border:0;padding:0 6px;margin:0 0 4px;font:inherit;font-size:16px;font-weight:500;color:var(--text);cursor:pointer;text-align:left}
 .home-row-title:hover,.home-row-title:focus-visible{color:var(--accent);outline:none}
 .home-track{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(128px,11vw,160px);gap:12px;overflow-x:auto;overflow-y:hidden;padding:12px 6px 16px;scroll-padding:0 6px;scrollbar-width:none}
