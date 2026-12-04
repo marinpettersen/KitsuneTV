@@ -30,7 +30,8 @@ def test_desktop_container_and_grid_styling():
 
     # Card elevation dan typography di layar desktop
     assert "translate3d(0,-2px,0) scale(1.04)" in css
-    assert "font-size: 13.5px" in css or "font-size:13.5px" in css
+    # Nama brand sidebar mengikuti Figma "Web / Sidebar" (15px/500, bukan 13.5px/800)
+    assert re.search(r"\.brand-name \{\s*font-size: 15px;\s*font-weight: 500;", css)
 
 
 def test_homescreen_default_is_beranda():

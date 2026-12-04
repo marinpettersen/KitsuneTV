@@ -30,12 +30,12 @@ def test_sidebar_color_harmony_in_style_css():
     """Memastikan CSS sidebar menggunakan variabel warna terintegrasi dan styling selaras UI."""
     style_css = (ROOT / "frontend" / "css" / "style.css").read_text(encoding="utf-8")
 
-    # Pastikan .app-sidebar menggunakan var(--bg-elevated) dan var(--border)
+    # Pastikan .app-sidebar menggunakan var(--surface) (Figma "Web / Sidebar") dan var(--border)
     sidebar_block = re.search(r'\.app-sidebar\s*\{([^}]+)\}', style_css)
     assert sidebar_block, ".app-sidebar CSS block tidak ditemukan"
     content = sidebar_block.group(1)
 
-    assert "var(--bg-elevated)" in content
+    assert "var(--surface)" in content
     assert "var(--border)" in content
 
     # Pastikan styling tema terang sidebar terdefinisi
@@ -51,8 +51,8 @@ def test_sidebar_theme_and_source_sync_in_app_js():
     """Memastikan app.js menyinkronkan tema dan label sumber video ke sidebar."""
     app_js = (ROOT / "frontend" / "js" / "app.js").read_text(encoding="utf-8")
 
-    assert "sidebar-theme-icon" in app_js
-    assert "sidebar-theme-label" in app_js
+    # Mode terang kini ditandai nilai on/off di kanan item, bukan ganti ikon/label
+    assert "sidebar-theme-val" in app_js
     assert "sidebar-src-val" in app_js
 
 

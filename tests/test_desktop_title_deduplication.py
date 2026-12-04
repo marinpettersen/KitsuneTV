@@ -55,5 +55,6 @@ def test_term_js_deterministic_update_results_title():
     # Penanganan jadwal rilis mencegah "Hari Ini · Hari Ini"
     assert 'lblDay === "Hari Ini" || S.scheduleDay === "today"' in term_js
     assert '$("results-title").textContent = "Jadwal rilis (Hari Ini)";' in term_js
-    # Penanganan musim ini bersih
-    assert 'Tayang musim ini · ' in term_js
+    # Jelajah (Figma "Web · Jelajah"): judul tetap "Jelajah", musim/tahun pindah ke meta
+    assert '$("results-title").textContent = "Jelajah";' in term_js
+    assert 'function browseMeta(d)' in term_js

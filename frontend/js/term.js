@@ -47,7 +47,7 @@ var Tui = (function () {
   function applyFilter(){
     if(S.view!=="katalog"){log("filter hanya di katalog","err");return;}
     S.page=1;
-    $("results-title").textContent=getCatalogFilterTitle();
+    $("results-title").textContent="Jelajah";
     loadView();
   }
 
@@ -91,16 +91,13 @@ var Tui = (function () {
     var sBar = $("schedule-days-bar");
     if(sBar) sBar.classList.toggle("hidden", v !== "terbaru");
     if(v === "terbaru") updateScheduleChips();
-    var cfBtn = $("btn-catalog-filter");
-    if(cfBtn) cfBtn.classList.toggle("hidden", v !== "katalog");
     switch(v){
       case "cari":$("results-title").textContent="cari judul";$("empty-state").style.display="";break;
       case "beranda":$("results-title").textContent="Beranda";break;
-      case "musim":$("results-title").textContent="Tayang musim ini";break;
-      case "lanjutan":$("results-title").textContent="Masih tayang (lanjut)";break;
+      case "musim":case "lanjutan":$("results-title").textContent="Jelajah";break;
       case "riwayat":$("results-title").textContent="Riwayat Menonton";break;
       case "favorit":$("results-title").textContent="Anime Favorit";break;
-      case "katalog":$("results-title").textContent=getCatalogFilterTitle();break;
+      case "katalog":$("results-title").textContent="Jelajah";break;
       case "terbaru":{
         var lblDay = SCHEDULE_LABELS[S.scheduleDay] || S.scheduleDay || "Hari Ini";
         $("results-title").textContent="Jadwal rilis (" + lblDay + ")";
@@ -137,7 +134,7 @@ var Tui = (function () {
       b.type = "button";
       b.className = "ep-range-chip";
       b.tabIndex = 0;
-      b.textContent = it[1];
+      b.textContent = it[1] + (key === "genre" ? " ▾" : "");
       var active = key === "genre" ? (v === "katalog" && !!S.genreFilter)
         : key === "katalog" ? (v === "katalog" && !S.genreFilter)
         : key === v;
@@ -153,7 +150,28 @@ var Tui = (function () {
       });
       bar.appendChild(b);
     });
+    if(g === NAV_GROUPS.musim) BROWSE_FILTERS.forEach(function(it){
+      var f = (v === "katalog" && S.catalogFilter) || {};
+      var val = f[it[0]] || "";
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "ep-range-chip";
+      b.tabIndex = 0;
+      b.textContent = (it[0] === "sort" ? "Urut: " + cfChipLabel(it[2], val || "popularity")
+        : val ? it[1] + ": " + cfChipLabel(it[2], val) : it[1]) + " ▾";
+      b.classList.toggle("active", !!val && !(it[0] === "sort" && val === "popularity"));
+      b.addEventListener("click", openCatalogFilterModal);
+      bar.appendChild(b);
+    });
   }
+  // Chip Jelajah (Figma "Web · Jelajah") membuka modal filter katalog yang sudah ada.
+  var BROWSE_FILTERS = [["year","Tahun","cf-chips-year"],["type","Format","cf-chips-type"],
+    ["status","Status","cf-chips-status"],["sort","Urut","cf-chips-sort"]];
+  function cfChipLabel(groupId, val){
+    var c = document.querySelector("#" + groupId + ' .cf-chip[data-val="' + val + '"]');
+    return c ? c.textContent.trim() : val;
+  }
+  function isBrowseView(v){ return v === "musim" || v === "lanjutan" || v === "katalog"; }
 
   function updateNavTabs(v){
     renderGroupTabs(v);
@@ -228,14 +246,13 @@ var Tui = (function () {
   }
 
   function updateResultsTitle(d){
+    var sec = $("search-sec");
+    if(sec) sec.classList.toggle("is-browse", isBrowseView(S.view));
+    if(S.view === "katalog") renderGroupTabs("katalog");
     switch(S.view){
-      case "musim":{
-        var sName = (d && d.season) ? String(d.season).toUpperCase() : "";
-        $("results-title").textContent = sName ? ("Tayang musim ini · " + sName) : "Tayang musim ini";
-        break;
-      }
+      case "musim":
       case "lanjutan":{
-        $("results-title").textContent = "Masih tayang (lanjut)";
+        $("results-title").textContent = "Jelajah";
         break;
       }
       case "terbaru":{
@@ -249,7 +266,7 @@ var Tui = (function () {
         break;
       }
       case "katalog":{
-        $("results-title").textContent = getCatalogFilterTitle();
+        $("results-title").textContent = "Jelajah";
         break;
       }
       case "riwayat":{
@@ -277,6 +294,15 @@ var Tui = (function () {
         break;
       }
     }
+  }
+
+  function browseMeta(d){
+    var n = d.total_items || d.total || S.items.filter(function(a){ return !a.is_header; }).length;
+    var parts = [n + " judul"];
+    if(S.view === "musim" && d.season) parts.push(titleCase(d.season) + (d.year ? " " + d.year : ""));
+    else if(S.view === "lanjutan") parts.push("masih tayang");
+    else if(S.view === "katalog" && S.genreFilter) parts.push(getGenreTitle(S.genreFilter));
+    return parts.join(" · ");
   }
 
   async function loadView(){
@@ -358,6 +384,8 @@ var Tui = (function () {
         } else {
           $("results-meta").textContent = "0 judul ditonton";
         }
+      } else if(isBrowseView(S.view)){
+        $("results-meta").textContent = browseMeta(d);
       } else {
         $("results-meta").textContent=S.items.length+" item"+(d.cached?" · cached":"");
       }
@@ -757,6 +785,7 @@ var Tui = (function () {
       return;
     }
 
+    var browse=isBrowseView(S.view);
     var grid=document.createElement("div");grid.className="poster-grid";
     for(var j=0;j<S.items.length;j++){
       (function(a,idx){
@@ -839,10 +868,12 @@ var Tui = (function () {
           media.appendChild(ph);
         }
 
-        var idxSpan=document.createElement("span");
-        idxSpan.className="pc-idx";
-        idxSpan.textContent=String(idx+1).padStart(2,"0");
-        media.appendChild(idxSpan);
+        if(!browse){
+          var idxSpan=document.createElement("span");
+          idxSpan.className="pc-idx";
+          idxSpan.textContent=String(idx+1).padStart(2,"0");
+          media.appendChild(idxSpan);
+        }
 
         if(isUnavail){
           var bad=document.createElement("span");
@@ -868,7 +899,7 @@ var Tui = (function () {
             more.addEventListener("click",function(e){e.stopPropagation();e.preventDefault();openCardMenu(more,a);});
             media.appendChild(more);
           }
-        }else if(a.score&&a.score>0){
+        }else if(!browse&&a.score&&a.score>0){
           var sc=document.createElement("span");
           sc.className="pc-score";
           sc.textContent="★ "+a.score.toFixed(1);
@@ -882,7 +913,7 @@ var Tui = (function () {
           media.appendChild(tmBadge);
         }
 
-        if(a.badge){
+        if(a.badge&&!browse){
           var bgTag=document.createElement("span");
           var isTam=a.badge==="TAMAT"||a.is_finished;
           var isLongB=a.badge==="SERIAL PANJANG"||a.is_long_running;
@@ -934,6 +965,11 @@ var Tui = (function () {
           if(a.episode)m.push("Ep "+a.episode);
           if(a.mode)m.push(String(a.mode).toUpperCase());
           if(a.progress&&a.progress>=15&&window.App&&App.formatTimeSec)m.push(App.formatTimeSec(a.progress));
+        }else if(browse){
+          if(a.score&&a.score>0)m.push("★ "+a.score.toFixed(1));
+          if(a.eps_counter)m.push("Ep "+a.eps_counter);
+          else if(a.eps)m.push(a.eps+" eps");
+          else if(a.badge==="TAMAT"||a.is_finished)m.push("tamat");
         }else if(S.view==="terbaru"){
           if(a.time)m.push(a.time+" WIB");
           if(a.date)m.push(a.date);
@@ -1511,10 +1547,8 @@ var Tui = (function () {
     S.page = 1;
     log("genre: "+getGenreTitle(slug),"ok");
     setViewSilent("katalog");
-    var cfBtn = $("btn-catalog-filter");
-    if(cfBtn) cfBtn.classList.remove("hidden");
     syncCatalogFilterUI();
-    $("results-title").textContent = getCatalogFilterTitle();
+    $("results-title").textContent = "Jelajah";
     $("empty-state").style.display = "none";
     loadView();
   }
@@ -1526,7 +1560,7 @@ var Tui = (function () {
     log("genre filter dihapus","ok");
     syncCatalogFilterUI();
     updateGenreStatusUI();
-    $("results-title").textContent = getCatalogFilterTitle();
+    $("results-title").textContent = "Jelajah";
     loadView();
   }
   async function cmdGenre(parts){
