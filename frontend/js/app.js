@@ -1050,7 +1050,7 @@ function openTitle(slug,title,poster,type,epsCounter,meta){
   setPlaySpeed(1.0, false);
   renderSourceUI();
   $("tm-title").textContent=title;
-  var subText = slug;
+  var subText = "";
   if(meta){
     if(meta.title_romaji && meta.title_romaji !== title){
       subText = meta.title_romaji;
@@ -1325,7 +1325,7 @@ function loadEps(){
       } else if(detail.title_native && detail.title_native !== cur.title){
         subText = detail.title_native;
       } else {
-        subText = cur.slug;
+        subText = "";
       }
       var subEl = $("tm-sub");
       if(subEl) subEl.textContent = subText;
@@ -4049,6 +4049,16 @@ function playUrl(url,referrer,sub,subRef,resumeTime,token){
       autoPlayback: true,
       theme: "#e8a25c",
       lang: "id",
+      // ArtPlayer bawaan tidak punya bahasa Indonesia: tanpa ini teks seperti "Last Seen / Jump Play" muncul dalam bahasa Inggris
+      i18n: { id: {
+        "Play":"Putar","Pause":"Jeda","Volume":"Volume","Mute":"Bisukan","Close":"Tutup",
+        "Fullscreen":"Layar penuh","Exit Fullscreen":"Keluar layar penuh","Web Fullscreen":"Penuh di jendela","Exit Web Fullscreen":"Keluar penuh di jendela",
+        "Mini Player":"Pemutar mini","PIP Mode":"Mode PiP","Exit PIP Mode":"Keluar PiP","PIP Not Supported":"PiP tidak didukung","Fullscreen Not Supported":"Layar penuh tidak didukung",
+        "Show Setting":"Pengaturan","Hide Setting":"Tutup pengaturan","Screenshot":"Tangkapan layar","Play Speed":"Kecepatan","Aspect Ratio":"Rasio layar",
+        "Default":"Bawaan","Normal":"Normal","Open":"Buka","Switch Video":"Ganti video","Switch Subtitle":"Ganti subtitle","Subtitle Offset":"Geser subtitle",
+        "Last Seen":"Terakhir ditonton","Jump Play":"Lanjutkan","Video Info":"Info video","Video Load Failed":"Video gagal dimuat","Video Flip":"Balik video",
+        "Horizontal":"Horizontal","Vertical":"Vertikal","Reconnect":"Sambung ulang","AirPlay Not Available":"AirPlay tidak tersedia"
+      } },
       settings: [
         {
           name: "subtitle-track",
@@ -5290,8 +5300,6 @@ function closePlayer(){
     if(cur.eps && cur.eps.length > 0){
       var titleEl = $("tm-title");
       if(titleEl && cur.title) titleEl.textContent = cur.title;
-      var subEl = $("tm-sub");
-      if(subEl && cur.slug) subEl.textContent = cur.slug;
       var countEl = $("tm-count");
       if(countEl && cur.eps) countEl.textContent = cur.eps.length + " episode · " + (cur.mode||"SUB").toUpperCase();
       renderEpRanges();

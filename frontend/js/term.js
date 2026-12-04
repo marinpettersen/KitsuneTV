@@ -41,7 +41,7 @@ var Tui = (function () {
   function saveCmdHist(h){try{localStorage.setItem("tatap_hist",JSON.stringify(h.slice(0,50)));}catch(e){}}
 
   function cmdUsage(){
-    return "perintah:\n  cari <judul> | :musim | :lanjutan | :favorit | :katalog\n  :terbaru | :season <winter|spring|summer|fall> <tahun>\n  :switch [hianime|otaku] (ganti sumber video HiAnime / Otakudesu)\n  :filter [key=val...] | :filter reset\n  :genre <slug|title> | :genre | :genre --list | :genre reset\n  :safe [on|off] (mode aman filter konten dewasa/ecchi)\n  :sfx [on|off] (efek suara taktil konsol PS5)\n  :subdelay <detik|reset> (sinkronisasi waktu subtitle, cth: :subdelay -0.5)\n  :substyle | :styler (buka dialog styler font & background subtitle)\n  :tema [toggle|terang|gelap] (ganti mode terang / gelap Apple)\n  :update (cek versi rilis terbaru secara on-demand)\n  :ai (buka modal pengaturan AI) | :apikey <key> | :model <nama> | :prompt <gaya/arahan>\n  :logs | :crt on|off|toggle | :ambient on|off|toggle\n  :riwayat | :favorit | :status | :bantuan | :q";
+    return "Navigasi\n  :beranda :jadwal    halaman utama\n  :musim :lanjutan    musim ini, tayang\n  :katalog            katalog lengkap\n  :riwayat :favorit   koleksi\n  <judul>             cari anime\n  :season fall 2025   musim tertentu\n\nFilter\n  :filter key=val     filter katalog\n  :genre <nama>       filter genre\n  :filter reset       hapus filter\n  :safe on|off        mode aman\n\nPemutar & subtitle\n  :switch <sumber>    ganti sumber\n  :subdelay -0.5      geser subtitle\n  :substyle :styler   gaya subtitle\n\nAI fansub\n  :ai                 pengaturan AI\n  :apikey <key>       isi API key\n  :model <nama>       ganti model\n  :prompt <arahan>    gaya terjemahan\n\nLainnya\n  :tema terang|gelap  mode tampilan\n  :sfx on|off         efek suara\n  :update             cek versi\n  :status :logs       info backend\n  :q                  bersihkan";
   }
 
   function applyFilter(){
@@ -2204,7 +2204,7 @@ var Tui = (function () {
   function submitPrompt(){
     var inp=$("cmd");var raw=inp.value.trim();
     if(!raw)return;
-    log("tatap$ "+raw);
+    log("❯ "+raw);
     if(typeof App !== "undefined" && App.closeSpotlight){
       App.closeSpotlight();
     }

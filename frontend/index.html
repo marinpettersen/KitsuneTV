@@ -9,7 +9,7 @@
     document.documentElement.setAttribute("data-theme", t);
   })();
 </script>
-<link rel="stylesheet" href="/css/style.css?v=2.12.8.30">
+<link rel="stylesheet" href="/css/style.css?v=2.12.8.40">
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
 <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png">
 <link rel="apple-touch-icon" href="/assets/icon-512.png">
@@ -1264,7 +1264,7 @@
 
 <div id="help-overlay" class="overlay hidden" role="dialog" aria-modal="true">
   <div class="help-sheet">
-    <div class="sec-head"><h2>perintah</h2><button class="link-btn" id="help-close">tutup</button></div>
+    <div class="sec-head"><div><h2>Perintah</h2><div class="dim small">Ketik di kotak cari, awali dengan titik dua</div></div><button class="icon-btn" id="help-close" title="Tutup (Esc)"><svg class="ui-icon"><use href="#icon-close"/></svg></button></div>
     <pre id="help-body" class="help-body"></pre>
   </div>
 </div>
@@ -1557,26 +1557,26 @@
       </div>
       <div>
         <h2 id="be-title" class="be-title">Backend KitsuneTV belum terhubung</h2>
-        <span class="dim small">Server Lokal http://127.0.0.1:8767</span>
+        <span class="dim small">http://127.0.0.1:8767</span>
       </div>
     </div>
     <div class="be-body">
-      <p>Tidak dapat terhubung ke server backend lokal Tatap. Hal ini biasanya terjadi jika:</p>
+      <p>Server lokal KitsuneTV belum menjawab. Biasanya karena:</p>
       <ul>
-        <li>Proses backend Python masih dalam tahap inisialisasi / <i>warming up</i>.</li>
-        <li>Port <code>8767</code> terblokir firewall atau sedang digunakan oleh aplikasi lain.</li>
-        <li>Proses backend terhenti saat awal mulai dibuka.</li>
+        <li>Backend Python masih menyala dan belum siap.</li>
+        <li>Port <code>8767</code> diblokir firewall atau dipakai aplikasi lain.</li>
+        <li>Backend berhenti saat baru dibuka.</li>
       </ul>
       <div id="be-status-box" class="be-status-box">
-        <span id="be-status-text" class="dim">Mencoba menghubungkan kembali secara otomatis...</span>
+        <span id="be-status-text" class="dim">Mencoba menyambung ulang otomatis…</span>
       </div>
     </div>
     <div class="be-actions">
       <button id="be-retry-btn" class="btn btn-primary be-btn">
-        <svg class="ui-icon"><use href="#icon-switch"/></svg> Coba Hubungkan Ulang
+        <svg class="ui-icon"><use href="#icon-switch"/></svg> Coba lagi
       </button>
       <button id="be-copy-debug-btn" class="btn btn-secondary be-btn">
-        Salin Info Diagnostik
+        Salin info diagnostik
       </button>
     </div>
   </div>
@@ -1587,7 +1587,7 @@
 <script src="/js/vendor/artplayer.js?v=2.12.7.8"></script>
 <script src="/js/vendor/hls.min.js?v=2.12.7.8"></script>
 <script src="/js/api.js?v=2.12.7.12"></script>
-<script src="/js/term.js?v=2.12.8.6"></script>
-<script src="/js/app.js?v=2.12.8.10"></script>
+<script src="/js/term.js?v=2.12.8.9"></script>
+<script src="/js/app.js?v=2.12.8.12"></script>
 </body>
 </html>
