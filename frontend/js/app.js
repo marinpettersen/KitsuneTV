@@ -771,7 +771,7 @@ function updateBookmarkBtn(isBookmarked){
   if(!btn) return;
   btn.classList.toggle("bookmarked", !!isBookmarked);
   var starSvg = isBookmarked ? '<svg class="ui-icon"><use href="#icon-star-filled"/></svg>' : '<svg class="ui-icon"><use href="#icon-star"/></svg>';
-  btn.innerHTML = starSvg + " " + (isBookmarked ? "TERSIMPAN" : "+ FAVORIT");
+  btn.innerHTML = starSvg + " " + (isBookmarked ? "Tersimpan" : "Favorit");
   btn.title = isBookmarked ? "Klik untuk menghapus dari favorit" : "Klik untuk menyimpan ke favorit";
 }
 
@@ -6214,7 +6214,9 @@ function renderSourceUI(){
   }
   var tm = $("tm-source-btn");
   if(tm){
-    tm.textContent = "SRC: " + badgeTxt;
+    // Figma "Web · Detail": label "sumber" redup + nilai mono dengan panah tukar
+    tm.innerHTML = '<span class="tm-src-lbl">sumber</span><span class="tm-src-val"></span>';
+    tm.lastChild.textContent = shortLabel.toLowerCase() + " ⇄";
     tm.classList.toggle("otaku", isOtaku);
   }
   var popBadge = $("pop-src-badge");

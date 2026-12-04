@@ -9,7 +9,7 @@
     document.documentElement.setAttribute("data-theme", t);
   })();
 </script>
-<link rel="stylesheet" href="/css/style.css?v=2.12.8.5">
+<link rel="stylesheet" href="/css/style.css?v=2.12.8.11">
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
 <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png">
 <link rel="apple-touch-icon" href="/assets/icon-512.png">
@@ -591,6 +591,7 @@
           <span id="detail-nav-title" class="title-crumb">–</span>
         </div>
         <div class="detail-nav-actions">
+          <span class="detail-close-hint" aria-hidden="true">tutup <kbd>esc</kbd></span>
           <button type="button" class="icon-btn big detail-close-btn" id="tm-close" title="Kembali ke Katalog (Esc)"><svg class="ui-icon"><use href="#icon-close"/></svg></button>
         </div>
       </div>
@@ -608,7 +609,7 @@
             <div class="detail-summary-text">
               <div class="detail-eyebrow-row">
                 <span id="tm-eyebrow" class="eyebrow-tag">Detail anime</span>
-                <span id="tm-score" class="badge-score hidden">⭐ <b id="tm-score-val">--</b></span>
+                <span id="tm-score" class="badge-score hidden"><svg class="ui-icon"><use href="#icon-star"/></svg> <b id="tm-score-val">--</b></span>
                 <span id="tm-status" class="badge-status hidden">Tamat</span>
                 <span id="tm-info-line" class="detail-info-line dim small"></span>
               </div>
@@ -676,6 +677,14 @@
           <div id="tm-ep-ranges" class="ep-ranges hidden"></div>
           <div id="tm-eps" class="ep-grid detail-ep-grid"></div>
         </div>
+      </div>
+      <div class="detail-key-hints" aria-hidden="true">
+        <span><kbd>enter</kbd> putar episode</span>
+        <span><kbd>p</kbd> lanjutkan</span>
+        <span><kbd>f</kbd> favorit</span>
+        <span><kbd>s</kbd> sumber</span>
+        <span><kbd>/</kbd> cari episode</span>
+        <span><kbd>esc</kbd> tutup</span>
       </div>
     </div>
   </section>
@@ -1540,6 +1549,6 @@
 <script src="/js/vendor/hls.min.js?v=2.12.7.8"></script>
 <script src="/js/api.js?v=2.12.7.12"></script>
 <script src="/js/term.js?v=2.12.8.2"></script>
-<script src="/js/app.js?v=2.12.8.1"></script>
+<script src="/js/app.js?v=2.12.8.2"></script>
 </body>
 </html>

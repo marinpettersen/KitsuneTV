@@ -1278,19 +1278,6 @@ body.in-detail-view .bottom-bar{display:none !important}
 /* Compact Screen-Fit Main Layout (Desktop >= 900px) */
 .detail-stage-wrap{position:relative;z-index:2;width:100%;max-width:1360px;margin:0 auto}
 
-@media(min-width:900px){
-  body.in-detail-view main{height:auto !important;min-height:0 !important;max-height:calc(100vh - 58px) !important;padding:clamp(22px, 3.8vh, 44px) 24px 16px 24px !important;justify-content:center !important;overflow:hidden !important;display:flex !important;flex-direction:column !important;box-sizing:border-box !important}
-  .detail-page{height:auto !important;max-height:100% !important;min-height:0 !important;display:flex !important;flex-direction:column !important;overflow:hidden !important;padding:0 !important;margin:0 !important}
-  .detail-stage-wrap{flex:0 1 auto !important;min-height:0 !important;height:auto !important;max-height:calc(100vh - 58px - 60px) !important;display:flex !important;flex-direction:column !important;overflow:hidden !important}
-  .detail-compact-grid{display:grid !important;grid-template-columns:minmax(340px,420px) minmax(460px,1fr) !important;gap:14px !important;align-items:start !important;flex:0 1 auto !important;min-height:0 !important;height:auto !important;max-height:100% !important;overflow:hidden !important}
-  
-  .detail-info-panel{display:flex !important;flex-direction:column !important;height:auto !important;max-height:calc(100vh - 58px - 60px) !important;min-height:0 !important;background:rgba(18,18,20,0.92) !important;border:1px solid rgba(255,255,255,0.12) !important;border-radius:12px !important;padding:12px 14px !important;box-shadow:0 16px 36px rgba(0,0,0,0.5) !important;overflow:hidden !important;box-sizing:border-box !important}
-  .detail-summary-header{display:flex !important;gap:12px !important;align-items:flex-start !important;flex:0 0 auto !important;margin-bottom:8px !important}
-  .detail-info-scrollable{flex:0 1 auto !important;min-height:0 !important;overflow-y:auto !important;scrollbar-width:thin !important;padding-right:4px !important;display:flex !important;flex-direction:column !important;gap:8px !important}
-  
-  .detail-episodes-section{display:flex !important;flex-direction:column !important;height:auto !important;max-height:calc(100vh - 58px - 60px) !important;min-height:0 !important;background:rgba(18,18,20,0.92) !important;border:1px solid rgba(255,255,255,0.12) !important;border-radius:12px !important;padding:12px 16px !important;box-shadow:0 16px 36px rgba(0,0,0,0.5) !important;overflow:hidden !important;box-sizing:border-box !important;margin:0 !important}
-  .detail-ep-grid{flex:0 1 auto !important;min-height:0 !important;max-height:calc(100vh - 58px - 60px - 60px) !important;overflow-y:auto !important;scrollbar-width:thin !important;padding-right:2px !important;display:grid !important;grid-template-columns:repeat(auto-fill,minmax(52px,1fr)) !important;gap:6px !important;align-content:start !important}
-}
 
 .detail-summary-header{display:flex;gap:12px;align-items:flex-start}
 .detail-summary-text{min-width:0;flex:1 1 auto;display:flex;flex-direction:column;gap:3px}
@@ -1332,6 +1319,111 @@ body.in-detail-view .bottom-bar{display:none !important}
   .detail-summary-header{flex-direction:row;align-items:center}
   .detail-poster-column{width:90px;min-width:90px;flex:0 0 90px}
   .detail-episodes-section{min-height:360px}
+}
+
+/* Detail web = modal (Figma "Web · Detail (modal)"): kotak 960px di atas daftar yang diredupkan,
+   banner di atas, poster + judul + chip info, aksi, lalu musim, rentang, dan petak episode. */
+.detail-close-hint,.detail-key-hints,.tm-src-lbl{display:none}
+.detail-page kbd{display:inline-flex;align-items:center;padding:1px 6px;border-radius:4px;background:var(--surface-hover);border:1px solid var(--border);font-family:var(--font-mono);font-size:11px;font-weight:500;color:var(--text-secondary);line-height:1.4}
+@media(min-width:900px){
+  body.in-detail-view main{z-index:150}
+  body.in-detail-view #search-sec.hidden{display:flex !important}
+  body.in-detail-view #app-sidebar{display:flex !important}
+  body.in-detail-view .app-main-layout{contain:none}
+  #detail-page{position:fixed;inset:0;margin:auto;width:min(960px,calc(100vw - 80px));height:fit-content;max-height:calc(100vh - 90px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;background:var(--surface);border:1px solid rgba(255,255,255,0.08);border-radius:16px;box-shadow:0 0 0 100vmax rgba(0,0,0,0.6),0 24px 64px rgba(0,0,0,0.5);z-index:60;padding:0}
+  #detail-page .detail-page-bg{position:absolute !important;inset:0 0 auto 0 !important;width:100% !important;height:280px !important;z-index:0 !important}
+  #detail-page .detail-page-bg .detail-banner-img{opacity:1 !important;filter:none !important;transform:none !important;object-position:center 25% !important}
+  #detail-page .detail-page-bg .detail-banner-ambient{display:none !important}
+  #detail-page .detail-page-bg .detail-banner-overlay{background:linear-gradient(180deg,rgba(0,0,0,0.55) 0%,rgba(23,23,26,0.8) 55%,var(--surface) 100%) !important}
+  #detail-page .detail-stage-wrap{position:relative;z-index:1;max-width:none;padding:150px 32px 28px}
+
+  #detail-page .detail-top-nav{position:absolute;top:16px;right:16px;width:auto;height:auto;margin:0;padding:0;background:none;border:0;box-shadow:none}
+  #detail-page .detail-btn-back,#detail-page .detail-nav-breadcrumbs{display:none}
+  #detail-page .detail-nav-actions{gap:8px;padding:4px 4px 4px 10px;border-radius:999px;background:rgba(0,0,0,0.5)}
+  #detail-page .detail-close-hint{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary)}
+  #detail-page .detail-close-btn{width:32px;height:32px;border:0;background:none;color:var(--text);box-shadow:none}
+  #detail-page .detail-close-btn:hover,#detail-page .detail-close-btn:focus-visible{background:rgba(255,255,255,0.1);color:var(--text);transform:none}
+
+  #detail-page .detail-compact-grid{display:grid;grid-template-columns:150px minmax(0,1fr);column-gap:24px;align-items:start}
+  #detail-page .detail-info-panel,#detail-page .detail-summary-header,#detail-page .detail-info-scrollable{display:contents}
+  #detail-page .detail-poster-column{grid-column:1;grid-row:1 / span 4;width:150px;min-width:0}
+  #detail-page .detail-poster-card{aspect-ratio:3/4;border:0;border-radius:10px;box-shadow:none}
+  #detail-page .detail-poster-card:hover{transform:none}
+  #detail-page .detail-summary-text,#detail-page #tm-detail-meta,#detail-page #tm-genres,#detail-page #tm-synopsis-box{grid-column:2;min-width:0}
+  #detail-page .detail-summary-text{grid-row:1;padding-top:48px;gap:6px}
+  #detail-page #tm-detail-meta{grid-row:2}
+  #detail-page #tm-genres{grid-row:3}
+  #detail-page #tm-synopsis-box{grid-row:4}
+  #detail-page .detail-hero-actions{grid-row:5}
+  #detail-page #tm-seasons{grid-row:6}
+  #detail-page .detail-episodes-section{grid-row:7}
+  #detail-page .detail-main-title{order:0;margin:0;font-size:28px;font-weight:500;letter-spacing:-0.015em;line-height:1.2;color:var(--text);text-shadow:none}
+  #detail-page .detail-sub-title{order:1;font-size:13px;font-weight:400;color:var(--text-muted)}
+  #detail-page .detail-eyebrow-row{order:2;gap:6px}
+  #detail-page #tm-eyebrow{display:none}
+  #detail-page .detail-info-line{flex:1 0 100%;order:-1;font-size:13px;color:var(--text-muted)}
+  #detail-page .badge-score,#detail-page .badge-status,#detail-page .genre-pill{height:24px;padding:0 10px;border-radius:999px;border:1px solid var(--border);background:none;color:var(--text-secondary);font-family:var(--font-mono);font-size:12px;font-weight:400;letter-spacing:0;display:inline-flex;align-items:center;gap:6px;box-sizing:border-box}
+  #detail-page .badge-score b{font-weight:400}
+  #detail-page .badge-score .ui-icon{width:14px;height:14px;color:var(--accent);fill:var(--accent)}
+  #detail-page .genre-pill.interactive:hover,#detail-page .genre-pill.interactive:focus-visible{border-color:var(--text-muted);color:var(--text);background:none}
+  #detail-page #tm-genres{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  #detail-page #tm-genres.hidden{display:none}
+  #detail-page #tm-synopsis-box{margin-top:14px;padding:0;background:none;border:0;gap:2px}
+  #detail-page .tm-synopsis-header{display:none}
+  #detail-page .tm-synopsis-text{font-size:14px;line-height:21px;color:var(--text-secondary)}
+  #detail-page .tm-synopsis-text.clamped{-webkit-line-clamp:2}
+  #detail-page .tm-synopsis-toggle{align-self:flex-start;font-size:12px;font-weight:400;color:var(--text-muted)}
+
+  #detail-page .detail-hero-actions{grid-column:1 / -1;display:flex;align-items:center;gap:8px;margin:20px 0 0;padding-bottom:24px;border-bottom:1px solid rgba(255,255,255,0.08)}
+  #detail-page .btn-quick-play,#detail-page .detail-action-btn{width:auto;height:36px;padding:0 14px;border-radius:8px;font-size:14px;font-weight:500;letter-spacing:0;gap:8px;box-shadow:none;transform:none}
+  #detail-page .btn-quick-play{background:var(--accent) !important;color:#1a130b !important;border:0 !important}
+  #detail-page .btn-quick-play:hover{background:var(--accent-hover,#f0b47a) !important;color:#1a130b !important;box-shadow:none;transform:none}
+  #detail-page .btn-quick-play:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+  #detail-page .btn-quick-play .ui-icon,#detail-page .detail-action-btn .ui-icon{width:16px;height:16px}
+  #detail-page .detail-action-btn{background:var(--surface-hover);border:1px solid rgba(255,255,255,0.1);color:var(--text)}
+  #detail-page .detail-action-btn:hover,#detail-page .detail-action-btn:focus-visible{background:var(--surface-hover);border-color:var(--text-muted);color:var(--text);box-shadow:none;transform:none}
+  #detail-page .tm-bookmark-btn.bookmarked{background:var(--surface-hover) !important;border-color:var(--accent) !important;color:var(--text) !important;box-shadow:none !important}
+  #detail-page .tm-bookmark-btn.bookmarked .ui-icon{color:var(--accent);fill:var(--accent)}
+  #detail-page .tm-source-badge{margin-left:auto;background:none;border:0;padding:0;height:auto;gap:6px;font-size:12px;font-weight:400}
+  #detail-page .tm-source-badge:hover,#detail-page .tm-source-badge:focus-visible{background:none;border:0}
+  #detail-page .tm-src-lbl{display:inline;color:var(--text-muted)}
+  #detail-page .tm-src-val{padding:2px 8px;border:1px solid rgba(255,255,255,0.08);border-radius:6px;font-family:var(--font-mono);color:var(--text)}
+  #detail-page .tm-source-badge:hover .tm-src-val,#detail-page .tm-source-badge:focus-visible .tm-src-val{border-color:var(--accent)}
+
+  #detail-page #tm-seasons{grid-column:1 / -1;margin:20px 0 0;padding:0;background:none;border:0}
+  #detail-page #tm-seasons.hidden{display:none !important}
+  #detail-page .seasons-label{display:none}
+  #detail-page .seasons-chips{flex-direction:row;flex-wrap:wrap;gap:8px;max-height:none;overflow:visible;padding:0}
+  #detail-page .season-chip,#detail-page .ep-range-chip{width:auto;height:28px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:none;color:var(--text-secondary);font-size:13px;font-weight:500;box-shadow:none;transform:none;gap:6px}
+  #detail-page .season-chip:hover,#detail-page .ep-range-chip:hover{border-color:var(--text-muted);color:var(--text);background:none;box-shadow:none;transform:none}
+  #detail-page .season-chip.active,#detail-page .ep-range-chip.active{background:var(--text);border-color:var(--text);color:var(--bg)}
+  #detail-page .season-chip .season-item-main{gap:6px;overflow:visible}
+  #detail-page .season-chip .season-badge-tag{padding:0;border:0;background:none;color:inherit;font-size:13px}
+  #detail-page .season-chip .season-badge-tag::after{content:" ·"}
+  #detail-page .season-chip .season-item-title{font-size:13px;font-weight:500;color:inherit}
+  #detail-page .season-chip .season-item-year,#detail-page .season-chip .season-item-arrow{display:none}
+
+  #detail-page .detail-episodes-section{grid-column:1 / -1;margin:12px 0 0;padding:0;background:none;border:0;box-shadow:none}
+  #detail-page .detail-episodes-head{margin:0 0 8px;padding:8px 0 0;border:0}
+  #detail-page .detail-episodes-title{display:none}
+  #detail-page .detail-episodes-count{background:none;border:0;padding:0;font-family:var(--font-mono);font-size:12px;font-weight:400;color:var(--text-muted)}
+  #detail-page .detail-episodes-head .seg{height:28px;border-radius:999px;background:none}
+  #detail-page .detail-episodes-head .seg button{padding:0 12px;font-size:12px}
+  #detail-page .detail-episodes-head .seg button.active{background:var(--text);color:var(--bg);font-weight:500}
+  #detail-page .detail-ep-filter{height:28px;border-radius:999px;background:none;font-size:12px}
+  #detail-page .ep-ranges{gap:8px;margin:0 0 12px;padding:0}
+  #detail-page .detail-ep-grid{grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;overflow:visible;max-height:none;min-height:0;padding:0}
+  #detail-page .ep{position:relative;height:48px;min-height:48px;max-height:48px;border-radius:8px;background:var(--surface-hover);border:1px solid var(--border);color:var(--text);font-size:15px;font-weight:500;overflow:hidden}
+  #detail-page .ep:hover,#detail-page .ep:focus-visible{border-color:var(--accent);color:var(--text);transform:none}
+  #detail-page .ep.watched{background:var(--surface);color:var(--text-faint,#55534f)}
+  #detail-page .ep.watched::after{content:"";position:absolute;top:4px;right:5px;width:12px;height:12px;background:var(--text-muted);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat}
+  #detail-page .ep.last-watch{background:var(--surface-hover);border:1px solid var(--border);color:var(--text);font-weight:500}
+  #detail-page .ep.last-watch::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--accent) 40%,var(--border) 40%)}
+  #detail-page .ep.last-watch .ep-num{font-size:15px}
+  #detail-page .ep.last-watch .ep-badge-last{display:none}
+
+  #detail-page .detail-key-hints{display:flex;flex-wrap:wrap;gap:16px;margin-top:24px;font-size:12px;color:var(--text-muted)}
+  #detail-page .detail-key-hints span{display:inline-flex;align-items:center;gap:6px}
 }
 
 /* DETAIL METADATA & SYNOPSIS (WEB DESKTOP) */
