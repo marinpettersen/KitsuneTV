@@ -9,7 +9,7 @@
     document.documentElement.setAttribute("data-theme", t);
   })();
 </script>
-<link rel="stylesheet" href="/css/style.css?v=2.12.8.40">
+<link rel="stylesheet" href="/css/style.css?v=2.12.8.46">
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
 <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png">
 <link rel="apple-touch-icon" href="/assets/icon-512.png">
@@ -628,7 +628,7 @@
               <svg class="ui-icon"><use href="#icon-play"/></svg> <span id="quick-play-label">Putar Sekarang</span>
             </button>
             <button type="button" id="tm-bookmark-btn" class="tm-bookmark-btn detail-action-btn" title="Simpan ke Favorit">
-              <svg class="ui-icon"><use href="#icon-star"/></svg> <span id="tm-bookmark-label">+ FAVORIT</span>
+              <svg class="ui-icon"><use href="#icon-star"/></svg> <span id="tm-bookmark-label">Favorit</span>
             </button>
             <button type="button" id="tm-source-btn" class="tm-source-badge detail-action-btn" title="Klik untuk beralih sumber stream">
               SRC: HIANIME <svg class="ui-icon" style="margin-left:3px;"><use href="#icon-switch"/></svg>
@@ -754,10 +754,10 @@
 
     <div class="drawer-body">
       <div class="drawer-group drawer-group-nav">
-        <div class="drawer-group-label">Navigasi tampilan</div>
+        <div class="drawer-group-label">Tonton</div>
         <button class="drawer-item" data-view="cari">
           <span class="drawer-item-icon"><svg class="ui-icon"><use href="#icon-search"/></svg></span>
-          <span class="drawer-item-label">Cari Anime</span>
+          <span class="drawer-item-label">Cari</span>
           <span class="drawer-item-badge">:cari</span>
         </button>
         <button class="drawer-item" data-view="beranda">
@@ -767,32 +767,32 @@
         </button>
         <button class="drawer-item" data-view="musim">
           <span class="drawer-item-icon"><svg class="ui-icon"><use href="#icon-season"/></svg></span>
-          <span class="drawer-item-label">Tayang Musim Ini</span>
+          <span class="drawer-item-label">Musim ini</span>
           <span class="drawer-item-badge">:musim</span>
         </button>
         <button class="drawer-item" data-view="lanjutan">
           <span class="drawer-item-icon"><svg class="ui-icon"><use href="#icon-tv"/></svg></span>
-          <span class="drawer-item-label">Masih Tayang (Lanjut)</span>
+          <span class="drawer-item-label">Masih tayang</span>
           <span class="drawer-item-badge">:lanjutan</span>
         </button>
         <button class="drawer-item" data-view="terbaru">
           <span class="drawer-item-icon"><svg class="ui-icon"><use href="#icon-clock"/></svg></span>
-          <span class="drawer-item-label">Jadwal Rilis</span>
+          <span class="drawer-item-label">Jadwal</span>
           <span class="drawer-item-badge">:terbaru</span>
         </button>
         <button class="drawer-item" data-view="riwayat">
           <span class="drawer-item-icon"><svg class="ui-icon"><use href="#icon-clock"/></svg></span>
-          <span class="drawer-item-label">Riwayat Menonton</span>
+          <span class="drawer-item-label">Riwayat</span>
           <span class="drawer-item-badge">:riwayat</span>
         </button>
         <button class="drawer-item" data-view="favorit">
           <span class="drawer-item-icon"><svg class="ui-icon"><use href="#icon-star"/></svg></span>
-          <span class="drawer-item-label">Anime Favorit</span>
+          <span class="drawer-item-label">Favorit</span>
           <span class="drawer-item-badge">:favorit</span>
         </button>
         <button class="drawer-item" data-view="katalog">
           <span class="drawer-item-icon"><svg class="ui-icon"><use href="#icon-catalog"/></svg></span>
-          <span class="drawer-item-label">Katalog Lengkap</span>
+          <span class="drawer-item-label">Katalog</span>
           <span class="drawer-item-badge">:katalog</span>
         </button>
       </div>
@@ -806,17 +806,17 @@
         </button>
         <button class="drawer-item" id="drawer-genre">
           <span class="drawer-item-icon"><svg class="ui-icon"><use href="#icon-tag"/></svg></span>
-          <span class="drawer-item-label">Filter Genre</span>
+          <span class="drawer-item-label">Genre</span>
           <span class="drawer-item-badge">:genre</span>
         </button>
         <button class="drawer-item" id="drawer-switch-source">
           <span class="drawer-item-icon"><svg class="ui-icon"><use href="#icon-switch"/></svg></span>
-          <span class="drawer-item-label">Sumber Video Stream</span>
+          <span class="drawer-item-label">Sumber video</span>
           <span class="drawer-item-badge" id="drawer-src-badge">HiAnime</span>
         </button>
         <button class="drawer-item" id="drawer-ai-settings">
           <span class="drawer-item-icon"><svg class="ui-icon"><use href="#icon-cpu"/></svg></span>
-          <span class="drawer-item-label">Pengaturan AI Fansub</span>
+          <span class="drawer-item-label">AI Fansub</span>
           <span class="drawer-item-badge">:ai</span>
         </button>
         <button class="drawer-item" id="drawer-sync">
@@ -825,36 +825,36 @@
         </button>
         <button class="drawer-item" id="drawer-help">
           <span class="drawer-item-icon"><svg class="ui-icon"><use href="#icon-help"/></svg></span>
-          <span class="drawer-item-label">Daftar Perintah Terminal</span>
+          <span class="drawer-item-label">Daftar perintah</span>
           <span class="drawer-item-badge">:bantuan</span>
         </button>
         <button class="drawer-item" id="drawer-toggle-safemode">
           <span class="drawer-item-icon"><svg class="ui-icon"><use href="#icon-shield-check"/></svg></span>
-          <span class="drawer-item-label">Mode Aman (Filter Dewasa)</span>
+          <span class="drawer-item-label">Mode aman</span>
           <span class="drawer-item-badge" id="drawer-safemode-badge">Aktif</span>
         </button>
         <button class="drawer-item" id="drawer-toggle-aniskip">
           <span class="drawer-item-icon"><svg class="ui-icon"><use href="#icon-skip"/></svg></span>
-          <span class="drawer-item-label">Lewati Opening &amp; Ending (AniSkip)</span>
+          <span class="drawer-item-label">Lewati OP/ED otomatis</span>
           <span class="drawer-item-badge" id="drawer-aniskip-badge">Mati</span>
         </button>
       </div>
 
       <div class="drawer-group">
-        <div class="drawer-group-label">TAMPILAN &amp; SUARA</div>
+        <div class="drawer-group-label">Tampilan &amp; suara</div>
         <button class="drawer-item" id="drawer-toggle-theme">
           <span class="drawer-item-icon"><svg class="ui-icon" id="drawer-theme-icon"><use href="#icon-sun"/></svg></span>
-          <span class="drawer-item-label" id="drawer-theme-label">Mode Terang</span>
+          <span class="drawer-item-label" id="drawer-theme-label">Mode terang</span>
           <span class="drawer-item-badge" id="drawer-theme-badge">Gelap</span>
         </button>
         <button class="drawer-item" id="drawer-toggle-sfx">
           <span class="drawer-item-icon"><svg class="ui-icon" id="drawer-sfx-icon"><use href="#icon-volume-high"/></svg></span>
-          <span class="drawer-item-label">Efek Suara UI (PS5)</span>
+          <span class="drawer-item-label">Efek suara</span>
           <span class="drawer-item-badge" id="drawer-sfx-badge">Aktif</span>
         </button>
         <button class="drawer-item" id="drawer-sub-style">
           <span class="drawer-item-icon"><svg class="ui-icon"><use href="#icon-subtitles"/></svg></span>
-          <span class="drawer-item-label">Styler Gaya Subtitle</span>
+          <span class="drawer-item-label">Gaya subtitle</span>
           <span class="drawer-item-badge">:styler</span>
         </button>
       </div>
@@ -863,7 +863,7 @@
         <div class="drawer-group-label">Sistem & pembaruan</div>
         <button class="drawer-item highlight" id="drawer-update">
           <span class="drawer-item-icon"><svg class="ui-icon"><use href="#icon-update"/></svg></span>
-          <span class="drawer-item-label">Periksa Pembaruan</span>
+          <span class="drawer-item-label">Cek update</span>
           <span class="drawer-item-badge">:update</span>
         </button>
       </div>
@@ -871,10 +871,9 @@
 
     <div class="drawer-foot">
       <div class="drawer-foot-row">
-        <span>Status Scraper:</span>
+        <span>Backend</span>
         <span id="drawer-health-text" class="dim">Memeriksa…</span>
       </div>
-      <div class="dim small" style="margin-top:4px;">Zero-bloat & standalone anime stream aggregator</div>
     </div>
   </aside>
 </div>
@@ -1279,10 +1278,10 @@
     </div>
     <div class="genre-search-row">
       <input id="genre-search" placeholder="Cari genre" autocapitalize="off" autocomplete="off" spellcheck="false">
-      <button class="btn btn-muted btn-genre-reset" id="genre-reset-btn" title="Hapus filter genre aktif">Reset Genre</button>
+      <button class="btn btn-muted btn-genre-reset" id="genre-reset-btn" title="Hapus filter genre aktif">Reset</button>
     </div>
     <div class="genre-status-bar">
-      <span id="genre-active-status" class="dim small">Tidak ada genre aktif (semua anime)</span>
+      <span id="genre-active-status" class="dim small">Semua genre</span>
     </div>
     <div id="genre-list" class="genre-list"></div>
   </div>
@@ -1302,7 +1301,7 @@
     <div class="cf-body">
       <!-- 1. Urutan (Sort) -->
       <div class="cf-group">
-        <label class="cf-label">URUTAN (SORT)</label>
+        <label class="cf-label">Urutan</label>
         <div class="cf-chips" id="cf-chips-sort">
           <button class="cf-chip active" data-val="popularity"><svg class="ui-icon"><use href="#icon-fire"/></svg> Terpopuler</button>
           <button class="cf-chip" data-val="score"><svg class="ui-icon"><use href="#icon-star"/></svg> Skor Tertinggi</button>
@@ -1334,7 +1333,7 @@
 
       <!-- 3. Musim (Season) -->
       <div class="cf-group">
-        <label class="cf-label">MUSIM PENAYANGAN (SEASON)</label>
+        <label class="cf-label">Musim tayang</label>
         <div class="cf-chips" id="cf-chips-season">
           <button class="cf-chip active" data-val="">Semua Musim</button>
           <button class="cf-chip" data-val="spring"><svg class="ui-icon"><use href="#icon-season"/></svg> Musim Semi (Spring)</button>
@@ -1366,7 +1365,7 @@
 
       <!-- 5. Format / Tipe -->
       <div class="cf-group">
-        <label class="cf-label">FORMAT / TIPE</label>
+        <label class="cf-label">Format</label>
         <div class="cf-chips" id="cf-chips-type">
           <button class="cf-chip active" data-val="">Semua Format</button>
           <button class="cf-chip" data-val="tv"><svg class="ui-icon"><use href="#icon-tv"/></svg> TV Series</button>
@@ -1389,10 +1388,10 @@
 
       <!-- 7. Genre -->
       <div class="cf-group">
-        <label class="cf-label">Genre anime</label>
+        <label class="cf-label">Genre</label>
         <div class="cf-genre-bar">
           <button type="button" class="btn-cf-genre" id="cf-btn-pick-genre">
-            <svg class="ui-icon"><use href="#icon-tag"/></svg> <span id="cf-btn-genre-label">Semua Genre (Pilih...)</span>
+            <svg class="ui-icon"><use href="#icon-tag"/></svg> <span id="cf-btn-genre-label">Semua genre</span>
           </button>
           <button type="button" class="btn-cf-genre-clear hidden" id="cf-btn-genre-clear" title="Reset Pilihan Genre">
             <svg class="ui-icon"><use href="#icon-close"/></svg>
@@ -1402,8 +1401,8 @@
     </div>
 
     <div class="sheet-foot cf-foot">
-      <button class="btn btn-muted" id="cf-reset-btn">Hapus Filter</button>
-      <button class="btn btn-primary" id="cf-apply-btn">Terapkan Filter</button>
+      <button class="btn btn-muted" id="cf-reset-btn">Hapus filter</button>
+      <button class="btn btn-primary" id="cf-apply-btn">Terapkan</button>
     </div>
   </div>
 </div>
@@ -1480,7 +1479,7 @@
         <select id="pm-quality-select" class="quality-select hidden" title="Pilih Resolusi Video" aria-label="Resolusi"></select>
         <button id="pm-mpv" title="Putar di MPV (lokal)"><svg class="ui-icon"><use href="#icon-play"/></svg> MPV</button>
         <button id="pm-fs" title="Layar Penuh / Fullscreen (f)"><svg class="ui-icon"><use href="#icon-fullscreen"/></svg> FULL</button>
-        <button id="pm-btn-unpin" class="pm-unpin-btn hidden" title="Kembalikan Tampilan Normal (p / Esc)"><svg class="ui-icon"><use href="#icon-fullscreen"/></svg> <span>Kembalikan</span></button>
+        <button id="pm-btn-unpin" class="pm-unpin-btn hidden" title="Kembali ke tampilan normal (p / Esc)"><svg class="ui-icon"><use href="#icon-fullscreen"/></svg> <span>Kembalikan</span></button>
         <kbd class="pm-esc-kbd" aria-hidden="true">esc</kbd>
         <button id="pm-close" class="icon-btn big" title="Tutup (Esc)"><svg class="ui-icon"><use href="#icon-close"/></svg></button>
       </div>
@@ -1587,7 +1586,7 @@
 <script src="/js/vendor/artplayer.js?v=2.12.7.8"></script>
 <script src="/js/vendor/hls.min.js?v=2.12.7.8"></script>
 <script src="/js/api.js?v=2.12.7.12"></script>
-<script src="/js/term.js?v=2.12.8.9"></script>
-<script src="/js/app.js?v=2.12.8.12"></script>
+<script src="/js/term.js?v=2.12.8.14"></script>
+<script src="/js/app.js?v=2.12.8.15"></script>
 </body>
 </html>

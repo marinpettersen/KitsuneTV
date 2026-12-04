@@ -94,7 +94,7 @@ var Tui = (function () {
     if(sBar) sBar.classList.toggle("hidden", v !== "terbaru");
     if(v === "terbaru") updateScheduleChips();
     switch(v){
-      case "cari":$("results-title").textContent="cari judul";$("empty-state").style.display="";break;
+      case "cari":$("results-title").textContent="Cari anime";$("empty-state").style.display="";break;
       case "beranda":$("results-title").textContent="Beranda";break;
       case "musim":case "lanjutan":$("results-title").textContent="Jelajah";break;
       case "riwayat":$("results-title").textContent="Riwayat Menonton";break;
@@ -390,7 +390,7 @@ var Tui = (function () {
       } else if(isBrowseView(S.view)){
         $("results-meta").textContent = browseMeta(d);
       } else {
-        $("results-meta").textContent=S.items.length+" item"+(d.cached?" · cached":"");
+        $("results-meta").textContent=S.items.length+" judul";
       }
       if(!isCollectionView()){ S.selectMode=false; S.picked={}; }
       renderResults();renderPager();renderCollectionMeta();
@@ -611,13 +611,13 @@ var Tui = (function () {
     if(sBar) sBar.classList.add("hidden");
     if(!r.length){
       $("empty-state").style.display="";
-      $("results-title").textContent="siap";
+      $("results-title").textContent="Cari anime";
       $("results-meta").textContent="";
       renderPager();
       return;
     }
     $("empty-state").style.display="none";
-    $("results-title").textContent="saran pencarian";$("results-meta").textContent=r.length+" recent";
+    $("results-title").textContent="Pencarian terakhir";$("results-meta").textContent=r.length+" judul";
     for(var i=0;i<r.length;i++){
       (function(q){
         var d=document.createElement("div");d.className="trow";
@@ -777,17 +777,17 @@ var Tui = (function () {
     var sBar = $("schedule-days-bar");
     if(sBar) sBar.classList.toggle("hidden", S.view !== "terbaru");
     if(!S.items.length){
-      var emptyMsg = "Kosong.";
+      var emptyMsg = "Belum ada judul di sini";
       if(S.view==="favorit"){
-        emptyMsg = "Belum ada anime favorit tersimpan. Ketuk tombol + FAVORIT pada detail anime untuk menyimpannya ke sini.";
+        emptyMsg = "Belum ada favorit. Tekan Favorit di halaman detail anime untuk menyimpannya di sini.";
       }else if(S.view==="riwayat"){
-        emptyMsg = "Belum ada riwayat menonton. Mulai tonton anime apa pun dan riwayat akan tercatat otomatis di sini.";
+        emptyMsg = "Belum ada riwayat. Judul yang kamu tonton akan muncul di sini.";
       }else if(S.view==="cari"){
-        emptyMsg = "Tidak ada judul anime yang cocok dengan kata kunci pencarian tersebut.";
+        emptyMsg = "Tidak ada judul yang cocok. Coba kata kunci lain atau judul romaji.";
       }else if(S.view==="terbaru"){
-        emptyMsg = "Tidak ada jadwal rilis anime pada hari ini.";
+        emptyMsg = "Tidak ada jadwal tayang di hari ini.";
       }
-      box.innerHTML="<p class='dim' style='padding:24px 6px;font-size:12.5px;'>"+emptyMsg+"</p>";
+      box.innerHTML="<p class='results-empty'>"+emptyMsg+"</p>";
       return;
     }
 
@@ -1401,7 +1401,6 @@ var Tui = (function () {
     var p = page || 1;
     S.searchQuery = q;
     S.page = p;
-    var t0=Date.now();
     var qlow=(q||"").trim().toLowerCase();
     if(qlow==="hentai"||qlow.indexOf("hentai")>=0){
       log("kata kunci 'hentai' diblokir","err");
@@ -1422,7 +1421,7 @@ var Tui = (function () {
       S.total=d.total_pages||1;
       var pageSuffix = S.page > 1 ? (" (Hal " + S.page + ")") : "";
       $("results-title").textContent=S.items.length?("Hasil untuk \""+q+"\""+pageSuffix):("Tidak ketemu \""+q+"\"");
-      $("results-meta").textContent=S.items.length+" judul · "+(Date.now()-t0)+"ms"+(d.cached?" · cached":"");
+      $("results-meta").textContent=S.items.length+" judul";
       renderResults();renderPager();
     }catch(e){log("err: "+e.message,"err");}
   }
@@ -1467,7 +1466,7 @@ var Tui = (function () {
       if(btnGenre) btnGenre.classList.add("active");
       if(btnClearGenre) btnClearGenre.classList.remove("hidden");
     } else {
-      if(genreLabel) genreLabel.textContent = "Semua Genre (Pilih...)";
+      if(genreLabel) genreLabel.textContent = "Semua genre";
       if(btnGenre) btnGenre.classList.remove("active");
       if(btnClearGenre) btnClearGenre.classList.add("hidden");
     }
@@ -1518,7 +1517,7 @@ var Tui = (function () {
     if(activeSlug){
       st.innerHTML = 'Genre aktif: <span class="active-label">' + esc(getGenreTitle(activeSlug)) + '</span>';
     } else {
-      st.textContent = "Tidak ada genre aktif (semua anime)";
+      st.textContent = "Semua genre";
     }
   }
   function renderGenreList(list){
@@ -1533,7 +1532,8 @@ var Tui = (function () {
         if(activeSlug && g.slug === activeSlug){
           b.className = "active";
         }
-        b.innerHTML='<span class="g-slug">'+esc(g.slug)+'</span><span class="g-title">'+esc(g.title)+'</span>';
+        b.title=g.slug;
+        b.innerHTML='<span class="g-title">'+esc(String(g.title).replace(/\s+,/g,","))+'</span>';
         b.addEventListener("click",function(){
           applyGenreFilter(g.slug);closeGenreModal();
         });
@@ -1849,7 +1849,7 @@ var Tui = (function () {
           TatapSfx.setEnabled(nxtSfx);
           if(nxtSfx) TatapSfx.play("select");
           log("efek suara UI (PS5): " + (nxtSfx ? "AKTIF" : "MATI"), "ok");
-          toast("Efek Suara UI (PS5): " + (nxtSfx ? "Aktif" : "Mati"), 1400);
+          toast("Efek suara " + (nxtSfx ? "aktif" : "mati"), 1400);
         }
         break;
       case "safe":case "safemode":case "modeaman":
@@ -1936,7 +1936,7 @@ var Tui = (function () {
       case "tema":case "theme":case "mode":
         if(window.TatapTheme && window.TatapTheme.toggle){
           var newTh = window.TatapTheme.toggle();
-          log("Tema beralih ke: " + (newTh === "light" ? "Mode Terang (Apple Light)" : "Mode Gelap (Obsidian Dark)"), "ok");
+          log("Tema beralih ke: " + (newTh === "light" ? "terang" : "gelap"), "ok");
         }
         break;
       case "subdelay":case "suboffset":

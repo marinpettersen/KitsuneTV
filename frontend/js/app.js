@@ -2861,7 +2861,7 @@ async function enterPinnedMini(){
   if(titleEl && !titleEl.querySelector(".pinned-mini-badge")){
     var badge = document.createElement("span");
     badge.className = "pinned-mini-badge";
-    badge.textContent = "PINNED";
+    badge.textContent = "Mini";
     titleEl.insertBefore(badge, titleEl.firstChild);
   }
   var unpinBtn = $("pm-btn-unpin");
@@ -2886,7 +2886,7 @@ async function enterPinnedMini(){
   if(window.art && typeof window.art.resize === "function"){
     window.art.resize();
   }
-  toast("Mode Pinned Mini Player (Always On Top)", 1800);
+  toast("Pemutar mini, selalu di atas jendela lain", 1800);
 }
 
 async function exitPinnedMini(){
@@ -2908,7 +2908,7 @@ async function exitPinnedMini(){
   if(window.art && typeof window.art.resize === "function"){
     window.art.resize();
   }
-  toast("Kembali ke Tampilan Normal", 1500);
+  toast("Kembali ke tampilan normal", 1500);
 }
 
 async function toggleSmartPip(){
@@ -6702,7 +6702,15 @@ function openUpdateModal(data){
   if(!m) return;
   $("um-title").textContent = data.release_name || ("KitsuneTV v" + data.latest_version);
   $("um-sub").textContent = "Rilis: " + (data.tag_name || "v" + data.latest_version) + " · Terpasang: v" + data.current_version;
-  $("um-content").textContent = data.body || "Tidak ada catatan rilis.";
+  // Catatan rilis GitHub berformat markdown; tampilkan sebagai teks rapi (tetap textContent, tanpa HTML)
+  var notes = String(data.body || "Tidak ada catatan rilis.")
+    .replace(/\r/g, "")
+    .replace(/^#{1,6}\s*/gm, "")
+    .replace(/^\s*[-*]\s+/gm, "• ")
+    .replace(/\*\*(.+?)\*\*/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
+  $("um-content").textContent = notes;
   
   var act = $("um-actions");
   act.innerHTML = "";
@@ -7169,7 +7177,7 @@ var TatapTheme = (function(){
     var drawerIcon = $("drawer-theme-icon");
     if(drawerIcon) drawerIcon.innerHTML = '<use href="#icon-' + (isLight ? 'moon' : 'sun') + '"/>';
     var drawerLabel = $("drawer-theme-label");
-    if(drawerLabel) drawerLabel.textContent = isLight ? "Mode Gelap" : "Mode Terang";
+    if(drawerLabel) drawerLabel.textContent = isLight ? "Mode gelap" : "Mode terang";
     var drawerBadge = $("drawer-theme-badge");
     if(drawerBadge) drawerBadge.textContent = isLight ? "Terang" : "Gelap";
 
@@ -7670,7 +7678,7 @@ function init(){
     closePopover();
     var en = TatapSfx.toggle();
     if(en) TatapSfx.play("select");
-    toast("Efek Suara UI (PS5): " + (en ? "Aktif" : "Mati"), 1200);
+    toast("Efek suara " + (en ? "aktif" : "mati"), 1200);
   });
   var popUpdate = $("pop-update");
   if(popUpdate) popUpdate.addEventListener("click", function(){
@@ -7812,7 +7820,7 @@ function init(){
     closeDrawer();
     var en = TatapSfx.toggle();
     if(en) TatapSfx.play("select");
-    toast("Efek Suara UI (PS5): " + (en ? "Aktif" : "Mati"), 1200);
+    toast("Efek suara " + (en ? "aktif" : "mati"), 1200);
   });
 
   var drawerUpd = $("drawer-update");
