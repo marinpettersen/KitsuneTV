@@ -72,3 +72,12 @@ def test_round2_light_sheets_and_copy():
     assert '"Lewati opening"' in PLAYER and '"Lewati Opening"' not in PLAYER
     assert 'return "Pas";' in PLAYER and 'return "Fill";' not in PLAYER
     assert "FLAG_DIM_BEHIND" in PLAYER
+
+
+def test_round3_focus_resume_preview():
+    assert "lastOkControl = f;" in PLAYER
+    assert "keyCode != KeyEvent.KEYCODE_BACK) focusGuardView = null;" in PLAYER
+    assert "lastSheetDismissAt < 400" in PLAYER
+    assert "player.addListener(resumeHoldListener);" in PLAYER
+    assert "private void holdForResumePrompt()" in PLAYER
+    assert "pw.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);" in PLAYER
