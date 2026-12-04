@@ -2338,6 +2338,129 @@ var Tui = (function () {
     }
   }
 
+
+  // ==== Command palette (Figma "Web · Command palette ⌘K") ====
+  // Anime dari /api/search (backend sudah memfilter hentai) + perintah yang memang ada di handleCommand.
+  var PALETTE_CMDS = [
+    [":musim","anime musim ini"],[":lanjutan","lanjutkan menonton"],[":terbaru","jadwal tayang"],
+    [":katalog","jelajah semua judul"],[":genre","pilih genre"],[":filter","filter katalog"],
+    [":favorit","koleksi favorit"],[":riwayat","riwayat tontonan"],
+    [":switch hianime","ganti sumber ke hianime"],[":switch otakudesu","ganti sumber ke otakudesu"],
+    [":switch anichan","ganti sumber ke anichan"],[":switch anipm","ganti sumber ke ani.pm"],
+    [":tema","ganti mode gelap / terang"],[":safe","mode aman on / off"],[":sfx","efek suara on / off"],
+    [":substyle","gaya subtitle"],[":ai","pengaturan terjemahan AI"],[":update","cek pembaruan aplikasi"],
+    [":bantuan","daftar semua perintah"]
+  ];
+  var PAL = {rows:[], sel:-1, anime:null, q:"", timer:0, seq:0};
+
+  // Cocokkan huruf q berurutan di dalam s; kembalikan indeks huruf yang cocok, atau null.
+  function fuzzyIdx(q, s){
+    var out=[], j=0, ls=s.toLowerCase();
+    for(var i=0;i<q.length;i++){
+      var c=q.charAt(i).toLowerCase(); if(c===" ") continue;
+      j=ls.indexOf(c,j); if(j<0) return null;
+      out.push(j++);
+    }
+    return out;
+  }
+  function markIdx(s, idx){
+    if(!idx||!idx.length) return esc(s);
+    var set={}, h="";
+    idx.forEach(function(i){set[i]=1;});
+    for(var i=0;i<s.length;i++) h+= set[i] ? '<b>'+esc(s.charAt(i))+'</b>' : esc(s.charAt(i));
+    return h;
+  }
+  function paletteRender(){
+    var box=$("sp-results"); if(!box) return;
+    var q=PAL.q, isCmd=q.charAt(0)===":", cq=isCmd?q.slice(1):q, h="", n=0;
+    PAL.rows=[];
+    if(!isCmd && PAL.anime){
+      var list=PAL.anime.slice(0,5);
+      h+='<div class="sp-group">anime · '+(list.length?list.length+" hasil":"tidak ketemu")+'</div>';
+      list.forEach(function(a){
+        var slug=String(a.id||a.slug||"").replace(/-\d+$/,"");
+        var meta=[String(a.type||"").toLowerCase(), a.eps?a.eps+" eps":"", a.year||""].filter(Boolean).join(" · ");
+        h+='<div class="sp-row" role="option" data-i="'+PAL.rows.length+'"><span class="sp-key">'+markIdx(slug,fuzzyIdx(cq,slug))+'</span><span class="sp-title">'+esc(a.title)+'</span><span class="sp-meta">'+esc(meta)+'</span><kbd class="sp-enter">enter</kbd></div>';
+        PAL.rows.push({kind:"anime", a:a});
+      });
+      h+='<div class="sp-row" role="option" data-i="'+PAL.rows.length+'"><span class="sp-key">semua hasil</span><span class="sp-title">Cari “'+esc(q)+'” di halaman hasil</span><span class="sp-meta"></span><kbd class="sp-enter">enter</kbd></div>';
+      PAL.rows.push({kind:"search"});
+      n+=list.length;
+    } else if(!isCmd && q.length>=2){
+      h+='<div class="sp-group">anime · mencari…</div>';
+    }
+    var cmds=PALETTE_CMDS.map(function(c){ return {c:c, idx: cq ? fuzzyIdx(cq,c[0].slice(1)) : []}; })
+      .filter(function(m){ return m.idx; });
+    if(!isCmd && q) cmds=cmds.slice(0,5);
+    if(cmds.length){
+      h+='<div class="sp-group">perintah</div>';
+      cmds.forEach(function(m){
+        h+='<div class="sp-row sp-cmd" role="option" data-i="'+PAL.rows.length+'"><span class="sp-key">:'+markIdx(m.c[0].slice(1),m.idx)+'</span><span class="sp-title">'+esc(m.c[1])+'</span><kbd class="sp-enter">enter</kbd></div>';
+        PAL.rows.push({kind:"cmd", cmd:m.c[0]});
+      });
+      n+=cmds.length;
+    }
+    box.innerHTML=h;
+    if(PAL.sel>=PAL.rows.length) PAL.sel=PAL.rows.length-1;
+    paletteMark();
+    var cnt=$("sp-count"); if(cnt) cnt.textContent = q ? "fuzzy · "+n+" hasil" : "";
+  }
+  function paletteMark(){
+    var box=$("sp-results"); if(!box) return;
+    box.querySelectorAll(".sp-row").forEach(function(r){
+      var on = +r.getAttribute("data-i")===PAL.sel;
+      r.classList.toggle("sel", on); r.setAttribute("aria-selected", on?"true":"false");
+      if(on && r.scrollIntoView) r.scrollIntoView({block:"nearest"});
+    });
+  }
+  function paletteUpdate(){
+    var inp=$("cmd"); var q=(inp&&inp.value||"").trim();
+    if(q===PAL.q && PAL.rows.length) return;
+    PAL.q=q; PAL.anime=null; clearTimeout(PAL.timer);
+    var isCmd=q.charAt(0)===":";
+    PAL.sel = isCmd ? 0 : -1;
+    var blocked=q.toLowerCase().indexOf("hentai")>=0;
+    if(!isCmd && q.length>=2 && !blocked && window.Tatap && window.Tatap.search){
+      var my=++PAL.seq;
+      PAL.timer=setTimeout(function(){
+        var src=(window.cur && window.cur.source) || "";
+        window.Tatap.search(q, src, 1).then(function(r){
+          if(my!==PAL.seq) return;
+          // Judul yang diawali kata kunci naik ke atas (urutan stabil untuk sisanya).
+          var ql=q.toLowerCase(), rank=function(a){ var t=String(a.title||"").toLowerCase(); return t.indexOf(ql)===0?0:t.indexOf(ql)>=0?1:2; };
+          PAL.anime=((r && r.success && r.data && r.data.results) || []).map(function(a,i){ return {a:a,i:i}; })
+            .sort(function(x,y){ return rank(x.a)-rank(y.a) || x.i-y.i; }).map(function(x){ return x.a; });
+          if(PAL.sel<0) PAL.sel=0;
+          paletteRender();
+        }).catch(function(){ if(my===PAL.seq){ PAL.anime=[]; paletteRender(); } });
+      }, 250);
+    }
+    paletteRender();
+  }
+  function paletteMove(d){
+    if(!PAL.rows.length) return false;
+    PAL.sel = PAL.sel<0 ? 0 : (PAL.sel + d + PAL.rows.length) % PAL.rows.length;
+    paletteMark(); return true;
+  }
+  function paletteRun(i){
+    var row=PAL.rows[i], inp=$("cmd");
+    if(!row){ submitPrompt(); return; }
+    if(row.kind==="anime"){
+      var a=row.a;
+      if(typeof App !== "undefined" && App.closeSpotlight) App.closeSpotlight();
+      App.openTitle(a.id||a.slug,a.title,a.poster,a.type,a.eps_counter,a);
+    } else if(row.kind==="cmd"){
+      inp.value=row.cmd; submitPrompt();
+    } else submitPrompt();
+  }
+  function paletteComplete(){
+    var row=PAL.rows[PAL.sel]; if(!row || row.kind==="search") return false;
+    var inp=$("cmd");
+    inp.value = row.kind==="cmd" ? row.cmd+" " : row.a.title;
+    inp.selectionStart=inp.selectionEnd=inp.value.length;
+    updateSearchClearBtn(); paletteUpdate(); return true;
+  }
+
   function onPromptFocus(){S.promptFoc=true;$("cmd").classList.add("focus");}
   function onPromptBlur(){S.promptFoc=false;$("cmd").classList.remove("focus");setTimeout(function(){if($("cmd").value.trim()&&S.items.length){/* keep sel visible */}},50);}
 
@@ -2351,7 +2474,8 @@ var Tui = (function () {
         e.stopPropagation();
         e.preventDefault();
         _hPos=loadCmdHist().length;
-        submitPrompt();
+        if(isSpotlight && PAL.sel>=0) paletteRun(PAL.sel);
+        else submitPrompt();
       }
       else if(e.key==="Escape"){
         e.stopPropagation();
@@ -2366,14 +2490,16 @@ var Tui = (function () {
       else if(isSpotlight && e.key==="Tab"){
         e.stopPropagation();
         e.preventDefault();
-        if(typeof App !== "undefined" && App.trapSpotlightFocus){
-          App.trapSpotlightFocus(e.shiftKey);
+        if(e.shiftKey || !paletteComplete()){
+          if(typeof App !== "undefined" && App.trapSpotlightFocus){
+            App.trapSpotlightFocus(e.shiftKey);
+          }
         }
       }
       else if(isSpotlight && (e.key==="ArrowDown" || e.key==="ArrowUp")){
         e.stopPropagation();
         e.preventDefault();
-        cmdHistory(e.key==="ArrowDown" ? 1 : -1);
+        if(!paletteMove(e.key==="ArrowDown" ? 1 : -1)) cmdHistory(e.key==="ArrowDown" ? 1 : -1);
       }
       else if(e.key==="ArrowDown"){
         if(S.items.length){
@@ -2405,8 +2531,20 @@ var Tui = (function () {
     inp.addEventListener("blur",onPromptBlur);
     inp.addEventListener("input",function(){
       updateSearchClearBtn();
-      if(inp.value.indexOf(":")===0){/* could show command hints */}
+      var sm = $("spotlight-modal");
+      if(sm && !sm.classList.contains("hidden")) paletteUpdate();
     });
+    var spRes = $("sp-results");
+    if(spRes){
+      spRes.addEventListener("mousedown", function(e){ e.preventDefault(); });
+      spRes.addEventListener("click", function(e){
+        var r = e.target.closest(".sp-row"); if(r) paletteRun(+r.getAttribute("data-i"));
+      });
+      spRes.addEventListener("mousemove", function(e){
+        var r = e.target.closest(".sp-row");
+        if(r && +r.getAttribute("data-i")!==PAL.sel){ PAL.sel=+r.getAttribute("data-i"); paletteMark(); }
+      });
+    }
     document.addEventListener("keydown",onKey);
 
     // Modality pin: modus mouse kembali hanya saat cursor fisik bergerak / diklik.
@@ -2745,5 +2883,5 @@ var Tui = (function () {
     setView("beranda");
   }
 
-  return {boot:boot,log:log,clearLog:clearLog,setView:setView,loadView:loadView,moveSel:moveSel,renderSel:renderSel,blurCards:blurCards,openSelected:openSelected,startSearch:startSearch,doSearch:doSearch,renderResults:renderResults,renderPager:renderPager,renderRecents:renderRecents,cmdUsage:cmdUsage,openGenreModal:openGenreModal,closeGenreModal:closeGenreModal,openCatalogFilterModal:openCatalogFilterModal,closeCatalogFilterModal:closeCatalogFilterModal,getGridCols:getGridCols,applyGenreFilter:function(genreOrSlug){applyGenreFilter(slugifyGenre(genreOrSlug));},slugifyGenre:slugifyGenre,view:function(){return S.view;},state:function(){return S;},updateSearchClearBtn:updateSearchClearBtn,pageNext:pageNext,pagePrev:pagePrev,cycleView:cycleView};
+  return {boot:boot,paletteUpdate:function(){PAL.q=null;paletteUpdate();},log:log,clearLog:clearLog,setView:setView,loadView:loadView,moveSel:moveSel,renderSel:renderSel,blurCards:blurCards,openSelected:openSelected,startSearch:startSearch,doSearch:doSearch,renderResults:renderResults,renderPager:renderPager,renderRecents:renderRecents,cmdUsage:cmdUsage,openGenreModal:openGenreModal,closeGenreModal:closeGenreModal,openCatalogFilterModal:openCatalogFilterModal,closeCatalogFilterModal:closeCatalogFilterModal,getGridCols:getGridCols,applyGenreFilter:function(genreOrSlug){applyGenreFilter(slugifyGenre(genreOrSlug));},slugifyGenre:slugifyGenre,view:function(){return S.view;},state:function(){return S;},updateSearchClearBtn:updateSearchClearBtn,pageNext:pageNext,pagePrev:pagePrev,cycleView:cycleView};
 })();

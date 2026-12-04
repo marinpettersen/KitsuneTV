@@ -6329,6 +6329,7 @@ function openSpotlight(){
     if(cmd.select) cmd.select();
     if(window.Tui && window.Tui.S) window.Tui.S.promptFoc = true;
   }
+  if(window.Tui && window.Tui.paletteUpdate) window.Tui.paletteUpdate();
 }
 
 function closeSpotlight(){
@@ -6668,21 +6669,6 @@ function initSidebar(){
       }
     }
   }, true);
-
-  // Quick Tags inside Spotlight
-  document.querySelectorAll(".spotlight-tag").forEach(function(tag){
-    tag.addEventListener("click", function(){
-      var cmd = tag.getAttribute("data-cmd");
-      var inp = $("cmd");
-      if(inp && cmd){
-        inp.value = cmd;
-        if(window.Tui && window.Tui.submitPrompt){
-          window.Tui.submitPrompt();
-        }
-        closeSpotlight();
-      }
-    });
-  });
 
   // Keyboard Shortcuts: Ctrl+B / Cmd+B (Toggle Sidebar) & Ctrl+K / Cmd+K (Spotlight)
   window.addEventListener("keydown", function(e){

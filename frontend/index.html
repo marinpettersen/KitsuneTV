@@ -9,7 +9,7 @@
     document.documentElement.setAttribute("data-theme", t);
   })();
 </script>
-<link rel="stylesheet" href="/css/style.css?v=2.12.8.16">
+<link rel="stylesheet" href="/css/style.css?v=2.12.8.18">
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
 <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png">
 <link rel="apple-touch-icon" href="/assets/icon-512.png">
@@ -1441,32 +1441,25 @@
   <div class="spotlight-card">
     <div class="spotlight-search-row">
       <svg class="ui-icon search-lead-icon spotlight-lead-icon" aria-hidden="true"><use href="#icon-search"/></svg>
+      <span class="sp-prompt" aria-hidden="true">❯</span>
       <div class="search-input-wrap spotlight-input-wrap" id="search-input-wrap" role="search" aria-label="Cari anime">
-        <input id="cmd" class="spotlight-input" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="Cari anime, genre, atau tekan :bantuan..." readonly>
+        <input id="cmd" class="spotlight-input" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="Cari anime, atau ketik : untuk perintah" readonly>
         <button type="button" id="search-clear-btn" class="search-clear-btn hidden" title="Hapus pencarian (Esc)" aria-label="Hapus teks">
           <svg class="ui-icon"><use href="#icon-close"/></svg>
         </button>
       </div>
-      <kbd class="search-kbd-hint spotlight-esc-btn" id="spotlight-esc-btn" title="Tutup Pencarian (Esc)" tabindex="0" role="button" aria-label="Tutup pencarian (Esc)">ESC</kbd>
+      <kbd class="search-kbd-hint spotlight-esc-btn" id="spotlight-esc-btn" title="Tutup Pencarian (Esc)" tabindex="0" role="button" aria-label="Tutup pencarian (Esc)">esc</kbd>
     </div>
 
-    <!-- Quick filter chips / tags -->
-    <div class="spotlight-quick-tags">
-      <span class="spotlight-tag-hint">Pintasan:</span>
-      <button type="button" class="spotlight-tag" data-cmd=":katalog">Katalog</button>
-      <button type="button" class="spotlight-tag" data-cmd=":musim">Musim Ini</button>
-      <button type="button" class="spotlight-tag" data-cmd=":terbaru">Terbaru</button>
-      <button type="button" class="spotlight-tag" data-cmd=":airing">Airing</button>
-      <button type="button" class="spotlight-tag" data-cmd=":genre">Genre</button>
-      <button type="button" class="spotlight-tag" data-cmd=":filter">Filter</button>
-      <button type="button" class="spotlight-tag" data-cmd=":bantuan">Bantuan</button>
-    </div>
+    <!-- Hasil palette (Figma "Web · Command palette ⌘K"): anime dari pencarian langsung + perintah. -->
+    <div class="sp-results" id="sp-results" role="listbox" aria-label="Hasil"></div>
 
-    <!-- Status / Nav Hint inside Spotlight -->
     <div class="spotlight-footer">
-      <span class="spotlight-footer-hint"><kbd>↵</kbd> buka/cari</span>
-      <span class="spotlight-footer-hint"><kbd>ESC</kbd> tutup</span>
-      <span class="spotlight-footer-hint"><kbd>↑↓</kbd> riwayat query</span>
+      <span class="spotlight-footer-hint"><kbd>↑↓</kbd> pilih</span>
+      <span class="spotlight-footer-hint"><kbd>enter</kbd> buka</span>
+      <span class="spotlight-footer-hint"><kbd>tab</kbd> lengkapi</span>
+      <span class="spotlight-footer-hint"><kbd>:</kbd> perintah</span>
+      <span class="sp-count" id="sp-count"></span>
     </div>
   </div>
 </div>
@@ -1599,7 +1592,7 @@
 <script src="/js/vendor/artplayer.js?v=2.12.7.8"></script>
 <script src="/js/vendor/hls.min.js?v=2.12.7.8"></script>
 <script src="/js/api.js?v=2.12.7.12"></script>
-<script src="/js/term.js?v=2.12.8.3"></script>
-<script src="/js/app.js?v=2.12.8.7"></script>
+<script src="/js/term.js?v=2.12.8.5"></script>
+<script src="/js/app.js?v=2.12.8.8"></script>
 </body>
 </html>

@@ -4817,3 +4817,31 @@ body.spotlight-open {
   .settings-sec { padding: 20px 16px 32px; }
   .set-row { flex-wrap: wrap; gap: 12px; }
 }
+
+/* ===== Command palette (Figma "Web · Command palette ⌘K") ===== */
+.spotlight-overlay { padding-top: 12vh; }
+.spotlight-backdrop { background: rgba(0, 0, 0, 0.55); }
+.spotlight-card { width: min(640px, 92vw); padding: 0 8px; background: var(--surface); border-color: rgba(255, 255, 255, 0.1); box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5); }
+.spotlight-search-row { height: 52px; padding: 0 16px; margin: 0 -8px; gap: 10px; }
+.spotlight-lead-icon { display: none; }
+.sp-prompt { font: 15px var(--font-mono); color: var(--accent); flex-shrink: 0; }
+.spotlight-input { font: 15px var(--font-mono); color: var(--text); caret-color: var(--accent); }
+.spotlight-input::placeholder { color: var(--text-faint); }
+.spotlight-esc-btn, .spotlight-footer-hint kbd, .sp-enter { font: 500 11px var(--font-mono); padding: 2px 6px; border-radius: 4px; background: var(--surface-hover); border: 1px solid var(--border); color: var(--text-secondary); margin: 0; }
+.sp-results { max-height: min(420px, 56vh); overflow-y: auto; padding-bottom: 6px; }
+.sp-results:empty { display: none; }
+.sp-group { padding: 10px 16px 4px; font: 11px var(--font-mono); color: var(--text-muted); }
+.sp-row { display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 10px; margin-top: 2px; border: 1px solid transparent; border-radius: 8px; font-size: 13px; color: var(--text-secondary); cursor: pointer; }
+.sp-row.sel { background: var(--surface-hover); border-color: rgba(255, 255, 255, 0.1); color: var(--text); }
+.sp-key { width: 150px; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 13px var(--font-mono); }
+.sp-cmd .sp-key { width: 170px; }
+.sp-key b { font-weight: 400; color: var(--accent); }
+.sp-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-cmd .sp-title { color: var(--text-muted); }
+.sp-meta { flex-shrink: 0; font: 11px var(--font-mono); color: var(--text-muted); }
+.sp-enter { display: none; flex-shrink: 0; }
+.sp-row.sel .sp-enter { display: inline-block; }
+.spotlight-footer { justify-content: flex-start; height: 40px; padding: 0 12px; margin: 0 -8px; gap: 14px; background: none; border-top: 1px solid rgba(255, 255, 255, 0.08); font-size: 12px; color: var(--text-muted); }
+.spotlight-footer-hint { display: inline-flex; align-items: center; gap: 6px; }
+.sp-count { margin-left: auto; font: 11px var(--font-mono); color: var(--text-muted); }
+#cmd.spotlight-input, #cmd.spotlight-input:focus, #cmd.spotlight-input.focus { outline: none; border: 0; box-shadow: none; background: transparent; padding: 0; }
