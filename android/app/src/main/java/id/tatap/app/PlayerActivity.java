@@ -6476,7 +6476,8 @@ public class PlayerActivity extends Activity {
     /** Satu baris sheet TV. */
     private static final class SheetItem {
         String header, label, sub, value;
-        boolean checked, chevron, mono, thenBack, replace;
+        boolean checked, chevron, mono, thenBack, replace, dividerBefore;
+        int icon;
         Runnable action;
         SheetItem(String label) { this.label = label; }
         SheetItem header(String h) { header = h; return this; }
@@ -6491,6 +6492,10 @@ public class PlayerActivity extends Activity {
         /** Ganti sheet ini dengan sheet lain di level yang sama (mis. Cari lagi). */
         SheetItem replace() { replace = true; return this; }
         SheetItem action(Runnable r) { action = r; return this; }
+        /** Ikon garis 18dp di kiri label (mis. cari, tambah URL). */
+        SheetItem icon(int res) { icon = res; return this; }
+        /** Garis pemisah 1dp di atas baris ini (memisahkan pilihan dari aksi). */
+        SheetItem divider() { dividerBefore = true; return this; }
     }
 
     /** Dialog TV dengan navigasi Back ke sheet induk; bila ditutup biasa, fokus kembali ke kontrol. */
@@ -6560,7 +6565,7 @@ public class PlayerActivity extends Activity {
             w.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
             w.setGravity(Gravity.END);
             w.setLayout(dpToPx(widthDp + 28), ViewGroup.LayoutParams.MATCH_PARENT);
-            w.setDimAmount(0.4f);
+            w.setDimAmount(0.55f);
         }
         ((TextView) s.findViewById(R.id.tv_sheet_title)).setText(title);
         TextView st = s.findViewById(R.id.tv_sheet_subtitle);
@@ -6576,16 +6581,16 @@ public class PlayerActivity extends Activity {
             TextView k = new TextView(this);
             k.setText(hints[i]);
             k.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-            k.setTextSize(10);
+            k.setTextSize(11);
             k.setTextColor(Palette.textSecondary);
             k.setBackgroundResource(R.drawable.bg_tv_keycap);
             k.setPadding(dpToPx(6), dpToPx(2), dpToPx(6), dpToPx(2));
             box.addView(k);
             TextView l = new TextView(this);
             l.setText(hints[i + 1]);
-            l.setTextSize(12);
+            l.setTextSize(13);
             l.setTextColor(Palette.textMuted);
-            l.setPadding(dpToPx(6), 0, dpToPx(14), 0);
+            l.setPadding(dpToPx(6), 0, dpToPx(16), 0);
             box.addView(l);
         }
     }
@@ -6627,6 +6632,14 @@ public class PlayerActivity extends Activity {
 
     /** Satu baris sheet: header grup opsional, label (+ keterangan), nilai mono, ✓ aktif atau › sub-sheet. */
     private View addTvSheetRow(LinearLayout rows, SheetItem it) {
+        if (it.dividerBefore) {
+            View d = new View(this);
+            d.setBackgroundColor(Palette.border);
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, dpToPx(1)));
+            dlp.topMargin = dpToPx(6);
+            dlp.bottomMargin = dpToPx(8);
+            rows.addView(d, dlp);
+        }
         if (it.header != null) {
             TextView h = new TextView(this);
             h.setText(it.header);
@@ -6645,12 +6658,20 @@ public class PlayerActivity extends Activity {
             row.setFocusable(true);
             row.setClickable(true);
         }
+        if (it.icon != 0) {
+            ImageView ic = new ImageView(this);
+            ic.setImageResource(it.icon);
+            ic.setColorFilter(Palette.textMuted);
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dpToPx(18), dpToPx(18));
+            ilp.rightMargin = dpToPx(12);
+            row.addView(ic, ilp);
+        }
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         TextView l = new TextView(this);
         l.setText(it.label);
         l.setTextColor(interactive ? Palette.text : Palette.textMuted);
-        l.setTextSize(it.mono ? 14 : 15);
+        l.setTextSize(15);
         if (it.mono) l.setTypeface(Typeface.MONOSPACE);
         l.setSingleLine(true);
         l.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -6678,19 +6699,21 @@ public class PlayerActivity extends Activity {
             row.addView(v);
         }
         if (it.checked || it.chevron) {
-            TextView m = new TextView(this);
-            m.setText(it.checked ? "✓" : "›");
-            m.setTextSize(it.checked ? 15 : 18);
-            m.setTextColor(it.checked ? Palette.accent : Palette.textMuted);
-            m.setPadding(dpToPx(10), 0, 0, 0);
-            row.addView(m);
+            // Ikon garis dari Figma: ✓ aksen 18dp, › redup 16dp
+            ImageView m = new ImageView(this);
+            m.setImageResource(it.checked ? R.drawable.ic_sheet_check : R.drawable.ic_sheet_chevron_right);
+            m.setColorFilter(it.checked ? Palette.accent : Palette.textHint);
+            int sz = dpToPx(it.checked ? 18 : 16);
+            LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(sz, sz);
+            mlp.leftMargin = dpToPx(12);
+            row.addView(m, mlp);
         }
         if (interactive && !it.mono) {
             row.setOnFocusChangeListener((v, has) -> l.setTypeface(has
                     ? Typeface.create("sans-serif-medium", Typeface.NORMAL) : Typeface.DEFAULT));
         }
         boolean tall = it.sub != null && !it.sub.isEmpty();
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(tall ? 54 : 48));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(tall ? 52 : 48));
         lp.bottomMargin = dpToPx(2);
         rows.addView(row, lp);
         return row;
@@ -6755,7 +6778,7 @@ public class PlayerActivity extends Activity {
     private void showSpeedSheetTv() {
         List<SheetItem> items = new ArrayList<>();
         for (float s : PLAYBACK_SPEEDS) {
-            items.add(new SheetItem(formatSpeedLabel(s)).mono().value(s == 1.0f ? "Normal" : "")
+            items.add(new SheetItem(formatSpeedLabel(s).replace('x', '\u00d7')).mono().value(s == 1.0f ? "normal" : "")
                     .checked(Math.abs(s - currentPlaybackSpeed) < 0.05f).action(() -> applyPlaybackSpeed(s)));
         }
         showTvSheet("Kecepatan putar", "Ep " + ep + " · sekarang " + formatSpeedLabel(currentPlaybackSpeed),
@@ -6866,22 +6889,22 @@ public class PlayerActivity extends Activity {
                     .checked(subEnabled && "custom".equals(activeSubLang))
                     .action(subChoice("custom", "raw", customSubtitleUrl)));
         }
-        items.add(new SheetItem("Nonaktif").header("Mati").checked(!subEnabled).action(() -> {
+        items.add(new SheetItem("Matikan subtitle").header("Nonaktif").checked(!subEnabled).action(() -> {
             subEnabled = false;
             commitSubChoice();
         }));
 
         if (subEnabled && !"raw".equals(activeEngine)) {
-            items.add(new SheetItem("Terjemahkan ulang").header("Lainnya").sub("Hapus cache terjemahan episode ini").action(() -> {
+            items.add(new SheetItem("Terjemahkan ulang").divider().sub("Hapus cache terjemahan episode ini").action(() -> {
                 Toast.makeText(this, "Menerjemahkan ulang subtitle dari awal...", Toast.LENGTH_SHORT).show();
                 applySubtitleSelection(true);
             }));
         }
-        SheetItem search = new SheetItem("Cari subtitle Indonesia").sub("AnimeTosho dan OpenSubtitles").chevron()
+        SheetItem search = new SheetItem("Cari subtitle Indonesia").icon(R.drawable.ic_sheet_search_line).chevron()
                 .action(this::showOpenSubtitlesSearchDialog);
-        if (!(subEnabled && !"raw".equals(activeEngine))) search.header("Lainnya");
+        if (!(subEnabled && !"raw".equals(activeEngine))) search.divider();
         items.add(search);
-        items.add(new SheetItem("Masukkan URL subtitle").chevron().action(this::showCustomSubtitleUrlDialog));
+        items.add(new SheetItem("Masukkan URL subtitle").icon(R.drawable.ic_sheet_plus).chevron().action(this::showCustomSubtitleUrlDialog));
         items.add(new SheetItem("Sinkron subtitle").value(formatOffsetId(subtitleOffsetMs)).chevron().action(this::showSubtitleOffsetPicker));
         items.add(new SheetItem("Gaya subtitle").chevron().action(this::showSubtitleStyleDialog));
         items.add(new SheetItem("Pengaturan AI Fansub").sub("Model, key, dan prompt").action(this::showPlayerAiSettingsDialog));

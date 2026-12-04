@@ -53,7 +53,7 @@
                     android:id="@+id/tv_sheet_subtitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="6dp"
                     android:fontFamily="monospace"
                     android:textColor="@color/text_muted"
                     android:textSize="12sp" />
