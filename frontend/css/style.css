@@ -4770,3 +4770,50 @@ body.spotlight-open {
   body:not(.is-pinned-mini):not(.art-fullscreen-web) #player-modal .ambient-stage:not(:fullscreen) .art-video-player:not(:fullscreen) .art-header-layer,
   body:not(.is-pinned-mini):not(.art-fullscreen-web) #player-modal .ambient-stage:not(:fullscreen) .art-video-player:not(:fullscreen) .art-control-close-btn{display:none !important}
 }
+
+/* ===== Pengaturan web (Figma "Web · Pengaturan") ===== */
+.settings-sec { flex: 1; min-height: 0; height: 100%; overflow-y: auto; padding: 32px 40px 48px; color: var(--text); }
+.settings-sec.hidden { display: none; }
+.set-head h2 { margin: 0; font-size: 24px; font-weight: 500; letter-spacing: -0.01em; }
+.set-head p { margin: 4px 0 0; font: 12px var(--font-mono); color: var(--text-muted); }
+.set-layout { display: grid; grid-template-columns: 180px minmax(0, 1fr) 260px; gap: 24px; margin-top: 24px; align-items: start; }
+.set-nav { display: flex; flex-direction: column; gap: 2px; position: sticky; top: 24px; }
+.set-nav button { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--text-muted); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.set-nav button .ui-icon { width: 16px; height: 16px; }
+.set-nav button:hover { color: var(--text); background: var(--surface-hover); }
+.set-nav button.active { color: var(--text); background: var(--surface); }
+.set-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.set-card, .set-about { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px 24px; scroll-margin-top: 24px; }
+.set-card h3, .set-about h3 { margin: 0 0 4px; font-size: 15px; font-weight: 500; }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 56px; padding: 12px 0; border-top: 1px solid var(--border); }
+.set-card h3 + .set-row { border-top: 0; }
+.set-label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.set-label b { font-size: 13px; font-weight: 500; }
+.set-label span { font-size: 12px; color: var(--text-muted); }
+.set-seg { display: inline-flex; flex-shrink: 0; padding: 3px; gap: 2px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; }
+.set-seg button { height: 28px; padding: 0 12px; border: 0; border-radius: 7px; background: none; color: var(--text-muted); font: inherit; font-size: 12px; cursor: pointer; }
+.set-seg button:hover { color: var(--text); }
+.set-seg button.active { background: var(--surface-hover); color: var(--text); }
+.set-switch { position: relative; flex-shrink: 0; width: 36px; height: 20px; padding: 0; border: 0; border-radius: 10px; background: var(--border); cursor: pointer; transition: background .15s; }
+.set-switch i { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--text-secondary); transition: transform .15s; }
+.set-switch[aria-checked="true"] { background: var(--accent); }
+.set-switch[aria-checked="true"] i { transform: translateX(16px); background: #1a1206; }
+.set-act { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+.set-val { font: 12px var(--font-mono); color: var(--text-muted); }
+.set-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 32px; padding: 0 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; font-size: 12px; cursor: pointer; }
+.set-btn:hover { background: var(--surface-hover); }
+.set-btn .ui-icon { width: 14px; height: 14px; }
+.set-nav button:focus-visible, .set-seg button:focus-visible, .set-switch:focus-visible, .set-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.set-about { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 8px; }
+.set-mono { margin: 0; font: 12px var(--font-mono); color: var(--text-muted); }
+.set-backend { display: flex; align-items: center; gap: 8px; }
+.set-about .set-btn { margin-top: 8px; width: 100%; }
+@media (max-width: 1100px) {
+  .set-layout { grid-template-columns: minmax(0, 1fr); }
+  .set-nav { display: none; }
+  .set-about { position: static; }
+}
+@media (max-width: 899px) {
+  .settings-sec { padding: 20px 16px 32px; }
+  .set-row { flex-wrap: wrap; gap: 12px; }
+}

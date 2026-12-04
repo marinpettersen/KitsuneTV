@@ -9,7 +9,7 @@
     document.documentElement.setAttribute("data-theme", t);
   })();
 </script>
-<link rel="stylesheet" href="/css/style.css?v=2.12.8.14">
+<link rel="stylesheet" href="/css/style.css?v=2.12.8.16">
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
 <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png">
 <link rel="apple-touch-icon" href="/assets/icon-512.png">
@@ -434,6 +434,10 @@
             <span class="sidebar-nav-label">Cek update</span>
             <span class="sidebar-nav-val" id="sidebar-update-val"></span>
           </button>
+          <button class="sidebar-nav-item nav-tab-btn" data-view="pengaturan" id="sidebar-tab-pengaturan" title="Pengaturan">
+            <svg class="ui-icon"><use href="#icon-gear"/></svg>
+            <span class="sidebar-nav-label">Pengaturan</span>
+          </button>
           <button class="sidebar-nav-item" id="sidebar-help" title="Daftar Perintah Terminal &amp; Shortcut (:bantuan)">
             <svg class="ui-icon"><use href="#icon-info"/></svg>
             <span class="sidebar-nav-label">Bantuan</span>
@@ -686,6 +690,52 @@
         <span><kbd>/</kbd> cari episode</span>
         <span><kbd>esc</kbd> tutup</span>
       </div>
+    </div>
+  </section>
+  <!-- Pengaturan web (Figma "Web · Pengaturan"): hanya pengaturan yang sudah ada, dikumpulkan di satu halaman. -->
+  <section id="settings-sec" class="settings-sec hidden" aria-label="Pengaturan">
+    <div class="set-head">
+      <h2>Pengaturan</h2>
+      <p>tersimpan otomatis · di browser ini</p>
+    </div>
+    <div class="set-layout">
+      <nav class="set-nav" aria-label="Bagian pengaturan">
+        <button type="button" data-set-target="set-tampilan" class="active"><svg class="ui-icon"><use href="#icon-moon"/></svg>Tampilan</button>
+        <button type="button" data-set-target="set-pemutar"><svg class="ui-icon"><use href="#icon-play"/></svg>Pemutar</button>
+        <button type="button" data-set-target="set-subtitle"><svg class="ui-icon"><use href="#icon-subtitles"/></svg>Subtitle &amp; AI</button>
+        <button type="button" data-set-target="set-sinkron"><svg class="ui-icon"><use href="#icon-refresh"/></svg>Sinkron</button>
+        <button type="button" data-set-target="set-tentang"><svg class="ui-icon"><use href="#icon-info"/></svg>Tentang</button>
+      </nav>
+      <div class="set-main">
+        <section class="set-card" id="set-tampilan">
+          <h3>Tampilan</h3>
+          <div class="set-row"><div class="set-label"><b>Tema</b><span>Juga bisa diganti lewat Mode terang di sidebar</span></div><div class="set-seg" id="set-theme"><button type="button" data-val="dark">Gelap</button><button type="button" data-val="light">Terang</button></div></div>
+          <div class="set-row"><div class="set-label"><b>Sidebar</b><span>Ringkas menyisakan ikon saja</span></div><div class="set-seg" id="set-sidebar"><button type="button" data-val="wide">Lebar</button><button type="button" data-val="compact">Ringkas</button></div></div>
+          <div class="set-row"><div class="set-label"><b>Mode aman</b><span>Sembunyikan judul ecchi; hentai selalu diblokir</span></div><button type="button" class="set-switch" id="set-safe" role="switch" aria-checked="false"><i></i></button></div>
+          <div class="set-row"><div class="set-label"><b>Efek suara</b><span>Bunyi kecil saat berpindah menu dan memilih</span></div><button type="button" class="set-switch" id="set-sfx" role="switch" aria-checked="false"><i></i></button></div>
+        </section>
+        <section class="set-card" id="set-pemutar">
+          <h3>Pemutar</h3>
+          <div class="set-row"><div class="set-label"><b>Sumber</b><span>Dipakai untuk mencari dan memutar episode</span></div><div class="set-seg" id="set-source"><button type="button" data-val="hianime">hianime</button><button type="button" data-val="otakudesu">otakudesu</button><button type="button" data-val="anichan">anichan</button><button type="button" data-val="anipm">ani.pm</button></div></div>
+          <div class="set-row"><div class="set-label"><b>Lewati opening &amp; ending otomatis</b><span>Pakai penanda OP/ED dari AniSkip</span></div><button type="button" class="set-switch" id="set-autoskip" role="switch" aria-checked="false"><i></i></button></div>
+        </section>
+        <section class="set-card" id="set-subtitle">
+          <h3>Subtitle &amp; AI</h3>
+          <div class="set-row"><div class="set-label"><b>Terjemahan Indonesia</b><span>Terjemahkan subtitle Inggris saat diputar</span></div><button type="button" class="set-switch" id="set-translate" role="switch" aria-checked="false"><i></i></button></div>
+          <div class="set-row"><div class="set-label"><b>Terjemahan AI</b><span>Model gratis atau kunci API sendiri (BYOK)</span></div><div class="set-act"><span class="set-val" id="set-ai-val"></span><button type="button" class="set-btn" id="set-open-ai">Atur</button></div></div>
+          <div class="set-row"><div class="set-label"><b>Gaya subtitle</b><span>Huruf, ukuran, warna, latar, dan posisi</span></div><div class="set-act"><button type="button" class="set-btn" id="set-open-substyle">Atur</button></div></div>
+        </section>
+        <section class="set-card" id="set-sinkron">
+          <h3>Sinkron</h3>
+          <div class="set-row"><div class="set-label"><b>Riwayat &amp; favorit antar perangkat</b><span>Lewat kode sinkron, tanpa akun</span></div><div class="set-act"><span class="set-val" id="set-sync-val"></span><button type="button" class="set-btn" id="set-open-sync">Buka</button></div></div>
+        </section>
+      </div>
+      <aside class="set-about" id="set-tentang">
+        <h3>KitsuneTV</h3>
+        <p class="set-mono" id="set-version"></p>
+        <p class="set-mono set-backend"><i class="sidebar-backend-dot"></i><span id="set-backend"></span></p>
+        <button type="button" class="set-btn" id="set-check-update"><svg class="ui-icon"><use href="#icon-download"/></svg>Cek update</button>
+      </aside>
     </div>
   </section>
 </main>
@@ -1549,7 +1599,7 @@
 <script src="/js/vendor/artplayer.js?v=2.12.7.8"></script>
 <script src="/js/vendor/hls.min.js?v=2.12.7.8"></script>
 <script src="/js/api.js?v=2.12.7.12"></script>
-<script src="/js/term.js?v=2.12.8.2"></script>
-<script src="/js/app.js?v=2.12.8.3"></script>
+<script src="/js/term.js?v=2.12.8.3"></script>
+<script src="/js/app.js?v=2.12.8.7"></script>
 </body>
 </html>

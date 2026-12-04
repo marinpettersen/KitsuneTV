@@ -6999,6 +6999,89 @@ function setSidebarVal(id, txt){
   if(!el) return;
   el.textContent = txt || "";
   el.hidden = !txt;
+  var mirror = $(id.replace("sidebar-", "set-"));
+  if(mirror) mirror.textContent = txt || "—";
+}
+
+// Simpan pilihan lewati OP/ED otomatis (dipakai drawer dan halaman Pengaturan).
+function setAutoSkipPref(nextState){
+  cur.autoSkip = nextState;
+  window.settings = window.settings || {};
+  window.settings.autoSkip = nextState;
+  try { localStorage.setItem("tatap_auto_skip", nextState ? "1" : "0"); } catch(_){}
+  if(window.Tatap && window.Tatap.setSetting){
+    window.Tatap.setSetting({ auto_skip: nextState ? 1 : 0 });
+  }
+  syncAutoSkipUI(nextState);
+  if(window.art && window.art.setting && window.art.setting.update){
+    try {
+      window.art.setting.update({
+        name: "aniskip-auto",
+        tooltip: nextState ? "Aktif" : "Nonaktif",
+        switch: nextState
+      });
+    } catch(_){}
+  }
+  if(window.TatapSfx) TatapSfx.play("select");
+  toast("Lewati Opening & Ending (AniSkip): " + (nextState ? "Aktif" : "Mati"), 1500, "icon-skip");
+}
+
+// Halaman Pengaturan (web): satu tempat untuk pengaturan yang sudah ada di sidebar, drawer, dan pemutar.
+function syncSettingsPage(){
+  function seg(id, val){
+    var box = $(id); if(!box) return;
+    box.querySelectorAll("button").forEach(function(b){ b.classList.toggle("active", b.dataset.val === val); });
+  }
+  function sw(id, on){ var b = $(id); if(b) b.setAttribute("aria-checked", on ? "true" : "false"); }
+  seg("set-theme", TatapTheme.get());
+  var sb = $("app-sidebar");
+  seg("set-sidebar", sb && sb.classList.contains("collapsed") ? "compact" : "wide");
+  seg("set-source", cur.anipmPref ? "anipm" : cur.source);
+  sw("set-safe", TatapSafeMode.isEnabled());
+  sw("set-sfx", TatapSfx.isEnabled());
+  sw("set-autoskip", !!cur.autoSkip);
+  sw("set-translate", !!cur.translate);
+  var ver = $("brand-ver"), sv = $("set-version");
+  if(sv) sv.textContent = "versi " + (ver ? ver.textContent.replace(/^v/, "") : "");
+  var sh = $("set-backend");
+  if(sh) sh.textContent = "backend lokal :" + (location.port || "8767");
+  refreshSidebarValues();
+}
+
+function initSettingsPage(){
+  var sec = $("settings-sec"); if(!sec) return;
+  function on(id, ev, fn){ var el = $(id); if(el) el.addEventListener(ev, fn); }
+  function segClick(id, fn){
+    on(id, "click", function(e){
+      var b = e.target.closest("button[data-val]");
+      if(b && !b.classList.contains("active")){ fn(b.dataset.val); syncSettingsPage(); }
+    });
+  }
+  segClick("set-theme", function(v){ TatapTheme.set(v); });
+  segClick("set-sidebar", function(){ var t = $("btn-toggle-sidebar"); if(t) t.click(); });
+  segClick("set-source", function(v){ switchSource(v); });
+  on("set-safe", "click", function(){
+    TatapSafeMode.setEnabled(!TatapSafeMode.isEnabled());
+    if(window.TatapSfx) TatapSfx.play("select");
+    syncSettingsPage();
+  });
+  on("set-sfx", "click", function(){
+    TatapSfx.setEnabled(!TatapSfx.isEnabled());
+    syncSettingsPage();
+  });
+  on("set-autoskip", "click", function(){ setAutoSkipPref(!cur.autoSkip); syncSettingsPage(); });
+  on("set-translate", "click", function(){ setTranslate(!cur.translate); syncSettingsPage(); });
+  on("set-open-ai", "click", function(){ openAiSettingsModal(); });
+  on("set-open-substyle", "click", function(){ openSubStyleModal(); });
+  on("set-open-sync", "click", function(){ openSyncModal(); });
+  on("set-check-update", "click", function(){ checkForUpdate(true); });
+  sec.querySelectorAll(".set-nav button").forEach(function(b){
+    b.addEventListener("click", function(){
+      sec.querySelectorAll(".set-nav button").forEach(function(x){ x.classList.toggle("active", x === b); });
+      var t = $(b.dataset.setTarget);
+      if(t) sec.scrollTo({ top: sec.scrollTop + t.getBoundingClientRect().top - sec.getBoundingClientRect().top - 24, behavior: "smooth" });
+    });
+  });
 }
 
 /** Isi nilai sidebar yang butuh backend: mode AI Fansub, status sinkron, status backend. */
@@ -7049,6 +7132,7 @@ function checkForUpdate(manualTrigger){
 }
 
 App = {
+  syncSettingsPage:syncSettingsPage,
   TvNavigationManager: TvNavigationManager,
   openTitle:openTitle, closeTitle:closeTitle,
   openPlayer:openPlayer, closePlayer:closePlayer, playMPV:playMPV,
@@ -7318,6 +7402,7 @@ function init(){
   TatapSafeMode.syncUI();
   loadPrefs();
   initSidebar();
+  initSettingsPage();
   loadSubStylePrefs();
   syncSubStyle();
   // Toggle translate ID (persist localStorage tat_translate).
@@ -7718,26 +7803,7 @@ function init(){
   var drawerAniSkip = $("drawer-toggle-aniskip");
   if(drawerAniSkip) drawerAniSkip.addEventListener("click", function(){
     closeDrawer();
-    var nextState = !cur.autoSkip;
-    cur.autoSkip = nextState;
-    window.settings = window.settings || {};
-    window.settings.autoSkip = nextState;
-    try { localStorage.setItem("tatap_auto_skip", nextState ? "1" : "0"); } catch(_){}
-    if(window.Tatap && window.Tatap.setSetting){
-      window.Tatap.setSetting({ auto_skip: nextState ? 1 : 0 });
-    }
-    syncAutoSkipUI(nextState);
-    if(window.art && window.art.setting && window.art.setting.update){
-      try {
-        window.art.setting.update({
-          name: "aniskip-auto",
-          tooltip: nextState ? "Aktif" : "Nonaktif",
-          switch: nextState
-        });
-      } catch(_){}
-    }
-    if(window.TatapSfx) TatapSfx.play("select");
-    toast("Lewati Opening & Ending (AniSkip): " + (nextState ? "Aktif" : "Mati"), 1500, "icon-skip");
+    setAutoSkipPref(!cur.autoSkip);
   });
 
   var drawerToggleTheme = $("drawer-toggle-theme");

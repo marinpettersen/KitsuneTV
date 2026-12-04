@@ -80,9 +80,11 @@ var Tui = (function () {
     if(tm) tm.classList.add("hidden");
     var searchSec = $("search-sec");
     if(searchSec){
-      searchSec.classList.remove("hidden");
+      searchSec.classList.toggle("hidden", v === "pengaturan");
       searchSec.classList.toggle("view-lanjutan", v === "lanjutan");
     }
+    var setSec = $("settings-sec");
+    if(setSec) setSec.classList.toggle("hidden", v !== "pengaturan");
     $("empty-state").style.display="none";
     $("results").innerHTML="";$("results-title").textContent="memuat...";$("results-meta").textContent="";
     $("pager").classList.add("hidden");
@@ -307,6 +309,7 @@ var Tui = (function () {
 
   async function loadView(){
     if(S.view==="beranda"){ renderHome(); return; }
+    if(S.view==="pengaturan"){ if(window.App && App.syncSettingsPage) App.syncSettingsPage(); return; }
     if(S.view==="cari"){
       if(S.searchQuery){
         doSearch(S.searchQuery, S.page);
