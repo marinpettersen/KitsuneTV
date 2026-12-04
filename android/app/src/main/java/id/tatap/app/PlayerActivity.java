@@ -3630,26 +3630,16 @@ public class PlayerActivity extends Activity {
     }
 
     private void showSpeedSelectorDialog() {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert);
-        builder.setTitle("Kecepatan Putar Video");
-
-        int checkedItem = 2; // Default 1.0x (index 2)
+        // Side sheet KitsuneTV "Player · Picker · Kecepatan" (menggantikan AlertDialog bawaan)
+        TvPickerSheet sheet = new TvPickerSheet(this, "Kecepatan putar", "Berlaku untuk episode ini");
         for (int i = 0; i < PLAYBACK_SPEEDS.length; i++) {
-            if (Math.abs(PLAYBACK_SPEEDS[i] - currentPlaybackSpeed) < 0.05f) {
-                checkedItem = i;
-                break;
-            }
+            final float spd = PLAYBACK_SPEEDS[i];
+            sheet.add(TvPickerSheet.row(formatSpeedLabel(spd).replace('x', '×')).mono()
+                    .value(spd == 1.0f ? "normal" : null)
+                    .selected(Math.abs(spd - currentPlaybackSpeed) < 0.05f)
+                    .onClick(() -> applyPlaybackSpeed(spd)));
         }
-
-        builder.setSingleChoiceItems(PLAYBACK_SPEED_LABELS, checkedItem, (dialog, which) -> {
-            if (which >= 0 && which < PLAYBACK_SPEEDS.length) {
-                applyPlaybackSpeed(PLAYBACK_SPEEDS[which]);
-            }
-            dialog.dismiss();
-        });
-
-        builder.setNegativeButton("Batal", (dialog, which) -> dialog.dismiss());
-        builder.setOnDismissListener(dialog -> {
+        sheet.onDismiss(() -> {
             if (playerView != null) {
                 playerView.showController();
                 if (btnSpeed != null && btnSpeed.isShown()) {
@@ -3659,7 +3649,7 @@ public class PlayerActivity extends Activity {
                 }
             }
         });
-        TvFocusHelper.applyDialogTvFocus(builder.show());
+        sheet.show();
     }
 
     private void applyPlaybackSpeed(float speed) {
@@ -3700,32 +3690,26 @@ public class PlayerActivity extends Activity {
             Toast.makeText(this, "Hanya satu kualitas resolusi tersedia untuk video ini", Toast.LENGTH_SHORT).show();
             return;
         }
-        AlertDialog.Builder builder = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert);
-        builder.setTitle("Pilih Resolusi Video");
-
-        List<String> options = new ArrayList<>();
-        int selectedIdx = 0;
+        // Side sheet KitsuneTV "Player · Picker · Kualitas" (menggantikan AlertDialog bawaan)
+        TvPickerSheet sheet = new TvPickerSheet(this, "Kualitas video", "Ep " + ep + " · " + ("dub".equalsIgnoreCase(activeStreamMode) ? "DUB" : "SUB"));
         for (int i = 0; i < streamVariants.size(); i++) {
             JSONObject v = streamVariants.get(i);
-            String q = v.optString("q", "auto");
+            final String q = v.optString("q", "auto");
+            final String url = v.optString("url", "");
             boolean isCurrent = q.equalsIgnoreCase(activeQuality)
-                    || (rawStreamUrl.equals(v.optString("url", "")) && !rawStreamUrl.isEmpty());
-            if (isCurrent) selectedIdx = i;
-            options.add(q.toUpperCase() + (isCurrent ? " [Aktif]" : ""));
-        }
-
-        builder.setSingleChoiceItems(options.toArray(new String[0]), selectedIdx, (dialog, which) -> {
-            if (which >= 0 && which < streamVariants.size()) {
-                JSONObject picked = streamVariants.get(which);
-                String newQ = picked.optString("q", "auto");
-                String newUrl = picked.optString("url", "");
-                dialog.dismiss();
-                switchQuality(newQ, newUrl);
+                    || (rawStreamUrl.equals(url) && !rawStreamUrl.isEmpty());
+            TvPickerSheet.Item row;
+            if ("auto".equalsIgnoreCase(q) || q.isEmpty()) {
+                row = TvPickerSheet.row("Otomatis").sub("Menyesuaikan kecepatan jaringan").value("AUTO");
+            } else {
+                int h = 0;
+                try { h = Integer.parseInt(q.replaceAll("[^0-9]", "")); } catch (Exception ignored) {}
+                String tag = h >= 2160 ? "4K" : h >= 1080 ? "FHD" : h >= 720 ? "HD" : h > 0 ? "SD" : null;
+                row = TvPickerSheet.row(q.toLowerCase()).value(tag);
             }
-        });
-
-        builder.setNegativeButton("Batal", (dialog, which) -> dialog.dismiss());
-        builder.setOnDismissListener(dialog -> {
+            sheet.add(row.selected(isCurrent).onClick(() -> switchQuality(q, url)));
+        }
+        sheet.onDismiss(() -> {
             if (playerView != null) {
                 playerView.showController();
                 if (btnQuality != null && btnQuality.isShown()) {
@@ -3735,7 +3719,7 @@ public class PlayerActivity extends Activity {
                 }
             }
         });
-        TvFocusHelper.applyDialogTvFocus(builder.show());
+        sheet.show();
     }
 
     private void switchQuality(String newQ, String newUrl) {
@@ -3907,166 +3891,120 @@ public class PlayerActivity extends Activity {
     }
 
     private void showSubtitleSelectorDialog() {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert);
-        builder.setTitle("Pengaturan Subtitle & Mesin Terjemahan");
+        // Side sheet KitsuneTV "Player · Picker · Subtitle & terjemahan" (menggantikan AlertDialog bawaan).
+        // Grup: Asli / resmi -> AI Fansub -> Smart Fansub & Merge -> Source English -> Kustom -> Nonaktif,
+        // lalu aksi (Cari subtitle, Masukkan URL, Sinkron, Gaya, Pengaturan AI).
+        TvPickerSheet sheet = new TvPickerSheet(this, "Subtitle & terjemahan", "Ep " + ep + " · bahasa target Indonesia");
+        boolean noSubs = enSourceSubUrl.isEmpty() && subtitleTracks.isEmpty() && customSubtitleName.isEmpty();
 
-        List<String> options = new ArrayList<>();
-        List<Runnable> actions = new ArrayList<>();
-
-        if (enSourceSubUrl.isEmpty() && subtitleTracks.isEmpty() && customSubtitleName.isEmpty()) {
-            String msg = "dub".equalsIgnoreCase(activeStreamMode) ? "Audio: English Dub (Tidak ada file subtitle bawaan)" : "Tidak ada file subtitle bawaan untuk video ini";
-            options.add("[Info] " + msg);
-            actions.add(() -> {});
+        if (noSubs) {
+            sheet.add(TvPickerSheet.info("dub".equalsIgnoreCase(activeStreamMode)
+                    ? "Audio: English Dub (tidak ada file subtitle bawaan)"
+                    : "Tidak ada file subtitle bawaan untuk video ini"));
         } else {
-            // 0. Subtitle Kustom yang pernah dimuat
-            if (!customSubtitleName.isEmpty()) {
-                boolean isCustomSelected = subEnabled && "custom".equals(activeSubLang);
-                options.add("[Kustom] " + customSubtitleName + (isCustomSelected ? " [Aktif]" : ""));
-                actions.add(() -> {
-                    subEnabled = true;
-                    activeSubLang = "custom";
-                    activeEngine = "raw";
-                    if (!customSubtitleUrl.isEmpty()) {
-                        activeSubUrl = customSubtitleUrl;
-                    }
-                });
-            }
-
-            // 1. Smart Fansub & Merge (AnimeTosho ID -> OpenSubtitles ID -> Builtin + GTX+, dengan Smart Lexicon + Scene Detector)
-            if (!enSourceSubUrl.isEmpty()) {
-                boolean isOsMergeSelected = subEnabled && "id".equals(activeSubLang) && ("os_merge".equals(activeEngine) || "gtx+".equals(activeEngine) || "gtx".equals(activeEngine));
-                options.add("[ID] Bahasa Indonesia (Smart Fansub & Merge)" + (isOsMergeSelected ? " [Aktif]" : ""));
-                actions.add(() -> {
-                    subEnabled = true;
-                    activeSubLang = "id";
-                    activeEngine = "os_merge";
-                    activeSubUrl = enSourceSubUrl;
-                });
-
-                // 2. AI Fansub (LLM Translate BYOK)
-                boolean isAiSelected = subEnabled && "id".equals(activeSubLang) && "ai".equals(activeEngine);
-                String aiOptionText = "[AI] Bahasa Indonesia (AI Fansub / " + configuredAiModel + ")"
-                        + (hasAiKey ? " [SIAP]" : " [Butuh Key]")
-                        + (isAiSelected ? " [Aktif]" : "");
-                options.add(aiOptionText);
-                actions.add(() -> {
-                    subEnabled = true;
-                    activeSubLang = "id";
-                    activeEngine = "ai";
-                    activeSubUrl = enSourceSubUrl;
-                    if (!hasAiKey) {
-                        Toast.makeText(this, "Perhatian: API Key AI belum disetel (:apikey <key> di home). Menggunakan Smart Fansub & Merge sebagai fallback otomatis.", Toast.LENGTH_LONG).show();
-                    }
-                });
-            }
-
-            // 4. Native Indonesian (jika tersedia di track asli)
+            // Asli / resmi: Indonesia native + track bahasa lain dari sumber
+            boolean officialGroup = false;
             if (!idNativeSubUrl.isEmpty()) {
-                boolean isIdNativeSelected = subEnabled && "id".equals(activeSubLang) && "raw".equals(activeEngine) && idNativeSubUrl.equals(activeSubUrl);
-                options.add("[ID] Bahasa Indonesia (Asli / Bawaan)" + (isIdNativeSelected ? " [Aktif]" : ""));
-                actions.add(() -> {
-                    subEnabled = true;
-                    activeSubLang = "id";
-                    activeEngine = "raw";
-                    activeSubUrl = idNativeSubUrl;
-                });
+                sheet.add(TvPickerSheet.group("Asli / resmi"));
+                officialGroup = true;
+                sheet.add(TvPickerSheet.row("Indonesia · resmi").sub("Dari sumber video")
+                        .selected(subEnabled && "id".equals(activeSubLang) && "raw".equals(activeEngine) && idNativeSubUrl.equals(activeSubUrl))
+                        .onClick(() -> selectSubtitle(true, "id", "raw", idNativeSubUrl)));
             }
-
-            // 5. English (Original)
-            if (!enSourceSubUrl.isEmpty() && !enSourceSubUrl.equals(customSubtitleUrl)) {
-                boolean isEnSelected = subEnabled && "en".equals(activeSubLang) && "raw".equals(activeEngine);
-                options.add("[EN] English (Original / Asli)" + (isEnSelected ? " [Aktif]" : ""));
-                actions.add(() -> {
-                    subEnabled = true;
-                    activeSubLang = "en";
-                    activeEngine = "raw";
-                    activeSubUrl = enSourceSubUrl;
-                });
-            }
-
-            // 6. Daftar track bahasa lain yang tersedia (misal Spanish, French, Japanese, dsb.)
             for (int i = 0; i < subtitleTracks.size(); i++) {
                 JSONObject s = subtitleTracks.get(i);
-                String url = s.optString("url", "");
+                final String url = s.optString("url", "");
                 String lbl = s.optString("label", "Track " + (i + 1));
-                String lang = s.optString("lang", "").toLowerCase();
-                // Lewati track English & ID native karena sudah disediakan di menu utama di atas
+                final String lang = s.optString("lang", "").toLowerCase();
+                // Lewati track English & ID native karena sudah disediakan di grup masing-masing
                 if (url.equals(enSourceSubUrl) || url.equals(idNativeSubUrl) || url.equals(customSubtitleUrl)) {
                     continue;
                 }
-                boolean isThisSelected = subEnabled && "raw".equals(activeEngine) && url.equals(activeSubUrl);
-                options.add(lbl + (isThisSelected ? " [Aktif]" : ""));
-                actions.add(() -> {
-                    subEnabled = true;
-                    activeSubLang = lang.isEmpty() ? "en" : lang;
-                    activeEngine = "raw";
-                    activeSubUrl = url;
-                });
+                if (!officialGroup) {
+                    sheet.add(TvPickerSheet.group("Asli / resmi"));
+                    officialGroup = true;
+                }
+                sheet.add(TvPickerSheet.row(lbl).sub("Track dari sumber video")
+                        .selected(subEnabled && "raw".equals(activeEngine) && url.equals(activeSubUrl))
+                        .onClick(() -> selectSubtitle(true, lang.isEmpty() ? "en" : lang, "raw", url)));
+            }
+
+            if (!enSourceSubUrl.isEmpty()) {
+                // AI Fansub (LLM Translate BYOK)
+                sheet.add(TvPickerSheet.group("AI Fansub"));
+                sheet.add(TvPickerSheet.row("AI Fansub")
+                        .sub("Terjemahan AI dari subtitle Inggris · " + configuredAiModel)
+                        .value(hasAiKey ? "SIAP" : "BUTUH KEY")
+                        .selected(subEnabled && "id".equals(activeSubLang) && "ai".equals(activeEngine))
+                        .onClick(() -> {
+                            if (!hasAiKey) {
+                                Toast.makeText(this, "Perhatian: API Key AI belum disetel (:apikey <key> di home). Menggunakan Smart Fansub & Merge sebagai fallback otomatis.", Toast.LENGTH_LONG).show();
+                            }
+                            selectSubtitle(true, "id", "ai", enSourceSubUrl);
+                        }));
+
+                // Smart Fansub & Merge (AnimeTosho ID -> OpenSubtitles ID -> Builtin + GTX+, dengan Smart Lexicon + Scene Detector)
+                sheet.add(TvPickerSheet.group("Smart Fansub & Merge"));
+                sheet.add(TvPickerSheet.row("Smart Fansub + Merge").sub("Resmi dulu, baris kosong diisi AI")
+                        .selected(subEnabled && "id".equals(activeSubLang) && ("os_merge".equals(activeEngine) || "gtx+".equals(activeEngine) || "gtx".equals(activeEngine)))
+                        .onClick(() -> selectSubtitle(true, "id", "os_merge", enSourceSubUrl)));
+
+                // English (Original)
+                if (!enSourceSubUrl.equals(customSubtitleUrl)) {
+                    sheet.add(TvPickerSheet.group("Source English"));
+                    sheet.add(TvPickerSheet.row("English · sumber").sub("Tanpa terjemahan")
+                            .selected(subEnabled && "en".equals(activeSubLang) && "raw".equals(activeEngine))
+                            .onClick(() -> selectSubtitle(true, "en", "raw", enSourceSubUrl)));
+                }
+            }
+
+            // Subtitle Kustom yang pernah dimuat
+            if (!customSubtitleName.isEmpty()) {
+                sheet.add(TvPickerSheet.group("Kustom"));
+                sheet.add(TvPickerSheet.row(customSubtitleName).mono()
+                        .sub(customSubtitleUrl.startsWith("http") ? "Dari URL" : "Subtitle kustom")
+                        .selected(subEnabled && "custom".equals(activeSubLang))
+                        .onClick(() -> selectSubtitle(true, "custom", "raw", customSubtitleUrl.isEmpty() ? activeSubUrl : customSubtitleUrl)));
             }
         }
 
-        // Opsi Muat Ulang / Terjemahkan Ulang Subtitle (Hapus Cache)
+        // Nonaktif
+        sheet.add(TvPickerSheet.group("Nonaktif"));
+        sheet.add(TvPickerSheet.row("Matikan subtitle").selected(!subEnabled)
+                .onClick(() -> selectSubtitle(false, activeSubLang, activeEngine, activeSubUrl)));
+
+        sheet.add(TvPickerSheet.divider());
+
+        // Muat ulang / terjemahkan ulang subtitle (hapus cache)
         if (subEnabled && !"raw".equals(activeEngine)) {
-            options.add("[Refresh] Terjemahkan Ulang Subtitle (Hapus Cache)");
-            actions.add(() -> {
-                Toast.makeText(this, "Menerjemahkan ulang subtitle dari awal...", Toast.LENGTH_SHORT).show();
-                applySubtitleSelection(true);
-            });
+            sheet.add(TvPickerSheet.row("Terjemahkan ulang subtitle").icon(R.drawable.ic_sheet_refresh)
+                    .onClick(() -> {
+                        Toast.makeText(this, "Menerjemahkan ulang subtitle dari awal...", Toast.LENGTH_SHORT).show();
+                        applySubtitleSelection(true);
+                    }));
         }
-
-        // Opsi pencarian subtitle Bahasa Indonesia (AnimeTosho & OpenSubtitles)
-        options.add("[+] Cari Subtitle Bahasa Indonesia (AnimeTosho & OpenSubtitles)...");
-        actions.add(this::showOpenSubtitlesSearchDialog);
-
-        // Opsi Subtitle Kustom (File Lokal / URL)
+        // Pencarian subtitle Bahasa Indonesia (AnimeTosho & OpenSubtitles)
+        sheet.add(TvPickerSheet.row("Cari subtitle Indonesia").opens(R.drawable.ic_sheet_search_line)
+                .onClick(() -> { isNavigatingToSubDialog = true; showOpenSubtitlesSearchDialog(); }));
+        // File lokal tidak tersedia di TV (tanpa file manager / SAF yang layak)
         if (!TvFocusHelper.isTv(this)) {
-            options.add("[+] Pilih File Subtitle Lokal (.srt / .vtt / .ass)...");
-            actions.add(this::openSubtitleFilePicker);
+            sheet.add(TvPickerSheet.row("Pilih file subtitle lokal").opens(R.drawable.ic_sheet_plus)
+                    .onClick(() -> { isNavigatingToSubDialog = true; openSubtitleFilePicker(); }));
         }
-
-        options.add("[+] Masukkan URL Subtitle Kustom...");
-        actions.add(this::showCustomSubtitleUrlDialog);
-
+        sheet.add(TvPickerSheet.row("Masukkan URL subtitle").opens(R.drawable.ic_sheet_plus)
+                .onClick(() -> { isNavigatingToSubDialog = true; showCustomSubtitleUrlDialog(); }));
         // Sinkronisasi Waktu Subtitle (Offset)
-        String curOffLbl = subtitleOffsetMs == 0L ? "0.0s (Normal)" : String.format(java.util.Locale.US, "%+.2fs", subtitleOffsetMs / 1000.0).replaceAll("0+s$", "s").replace(".s", ".0s");
-        options.add("[Sync] Sinkronisasi Waktu Subtitle (Offset: " + curOffLbl + ")...");
-        actions.add(this::showSubtitleOffsetPicker);
+        String curOffLbl = subtitleOffsetMs == 0L ? "0.0s" : String.format(java.util.Locale.US, "%+.2fs", subtitleOffsetMs / 1000.0).replaceAll("0+s$", "s").replace(".s", ".0s");
+        sheet.add(TvPickerSheet.row("Sinkron subtitle").value(curOffLbl).opens(0)
+                .onClick(() -> { isNavigatingToSubDialog = true; showSubtitleOffsetPicker(); }));
+        // Pengaturan Tampilan & Gaya Subtitle
+        sheet.add(TvPickerSheet.row("Gaya subtitle").sub("Posisi, latar & ukuran huruf").opens(0)
+                .onClick(() -> { isNavigatingToSubDialog = true; showSubtitleStyleDialog(); }));
+        // Pengaturan AI Fansub & Custom Prompt
+        sheet.add(TvPickerSheet.row("Pengaturan AI Fansub").sub("API key, model & custom prompt").opens(0)
+                .onClick(() -> { isNavigatingToSubDialog = true; showPlayerAiSettingsDialog(); }));
 
-        // 7. Pengaturan Tampilan & Gaya Subtitle
-        options.add("Pengaturan Tampilan (Posisi, Latar Belakang & Ukuran)...");
-        actions.add(this::showSubtitleStyleDialog);
-
-        // 8. Pengaturan AI Fansub & Custom Prompt
-        options.add("[⚙️] Pengaturan AI Fansub & Custom Prompt...");
-        actions.add(this::showPlayerAiSettingsDialog);
-
-        // 9. Matikan Subtitle
-        options.add("Matikan Subtitle" + (!subEnabled ? " [Aktif]" : ""));
-        actions.add(() -> {
-            subEnabled = false;
-        });
-
-        builder.setItems(options.toArray(new String[0]), (dialog, which) -> {
-            if (which >= 0 && which < actions.size()) {
-                String chosen = options.get(which);
-                if (chosen.contains("[+]") || chosen.contains("[Sync]") || chosen.contains("Pengaturan Tampilan") || chosen.contains("[⚙️]")) {
-                    isNavigatingToSubDialog = true;
-                }
-                actions.get(which).run();
-                if (!chosen.contains("[Refresh]") && !chosen.contains("[+]") && !chosen.contains("[Sync]") && !chosen.contains("Pengaturan Tampilan") && !chosen.contains("[⚙️]")) {
-                    getSharedPreferences("tatap_player_prefs", MODE_PRIVATE).edit()
-                            .putString("pref_sub_engine", activeEngine)
-                            .putString("pref_sub_lang", activeSubLang)
-                            .putBoolean("pref_sub_enabled", subEnabled)
-                            .apply();
-                    applySubtitleSelection();
-                    Toast.makeText(this, "Subtitle diperbarui: " + (subEnabled ? activeSubLang.toUpperCase() + " [" + activeEngine + "]" : "OFF"), Toast.LENGTH_SHORT).show();
-                }
-            }
-        });
-
-        builder.setNegativeButton("Tutup", (dialog, which) -> dialog.dismiss());
-        builder.setOnDismissListener(dialog -> {
+        sheet.onDismiss(() -> {
             if (isNavigatingToSubDialog) {
                 isNavigatingToSubDialog = false;
                 return;
@@ -4080,7 +4018,24 @@ public class PlayerActivity extends Activity {
                 }
             }
         });
-        TvFocusHelper.applyDialogTvFocus(builder.show());
+        sheet.show();
+    }
+
+    /** Terapkan pilihan subtitle dari sheet, simpan preferensi, lalu muat ulang subtitle. */
+    private void selectSubtitle(boolean enabled, String lang, String engine, String url) {
+        subEnabled = enabled;
+        if (enabled) {
+            activeSubLang = lang;
+            activeEngine = engine;
+            if (url != null && !url.isEmpty()) activeSubUrl = url;
+        }
+        getSharedPreferences("tatap_player_prefs", MODE_PRIVATE).edit()
+                .putString("pref_sub_engine", activeEngine)
+                .putString("pref_sub_lang", activeSubLang)
+                .putBoolean("pref_sub_enabled", subEnabled)
+                .apply();
+        applySubtitleSelection();
+        Toast.makeText(this, "Subtitle diperbarui: " + (subEnabled ? activeSubLang.toUpperCase() + " [" + activeEngine + "]" : "OFF"), Toast.LENGTH_SHORT).show();
     }
 
     private void openSubtitleFilePicker() {

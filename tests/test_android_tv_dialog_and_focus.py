@@ -44,7 +44,7 @@ def test_player_activity_sub_picker_focus_restoration():
 
     # Isolation of local file subtitle picker on TV
     assert "!TvFocusHelper.isTv(this)" in content
-    assert "options.add(\"[+] Pilih File Subtitle Lokal" in content
+    assert "TvPickerSheet.row(\"Pilih file subtitle lokal\")" in content
 
     # Safe fallback if file picker fails
     assert "restoreSubPickerTvFocus();" in content
