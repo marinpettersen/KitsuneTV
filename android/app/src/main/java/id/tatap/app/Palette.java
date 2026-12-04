@@ -71,6 +71,19 @@ final class Palette {
         load(a);
     }
 
+    /**
+     * Ganti tema Activity yang sudah berjalan tanpa setTheme (dipakai Player: sheet TV ikut mode
+     * Terang selama terbuka, lalu kembali gelap). Hanya View/Dialog yang dibuat setelahnya yang ikut.
+     */
+    static void restyle(Activity a, boolean light) {
+        SharedPreferences sp = a.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        int idx = accentIndex(sp);
+        a.getTheme().applyStyle(light ? R.style.Theme_Tatap_Light
+                : "amoled".equals(themeKey(sp)) ? R.style.Theme_Tatap_Amoled : R.style.Theme_Tatap, true);
+        a.getTheme().applyStyle(light ? ACCENT_STYLES_LIGHT[idx] : ACCENT_STYLES[idx], true);
+        load(a);
+    }
+
     /** Baca ulang nilai Java dari tema Activity ini (tanpa setTheme). */
     static void load(Activity a) {
         TypedArray t = a.getTheme().obtainStyledAttributes(new int[]{

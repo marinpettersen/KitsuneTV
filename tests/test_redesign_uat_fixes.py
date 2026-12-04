@@ -29,7 +29,8 @@ def test_tv_settings_sheet_matches_figma():
 
 def test_tv_focus_returns_to_opener():
     assert "final View keepFocus = isTv ? getCurrentFocus() : null;" in PLAYER
-    assert "restore.isAttachedToWindow()" in PLAYER
+    assert "private void guardFocus(View v, long ms)" in PLAYER or "private void guardFocus(View v,long ms)" in PLAYER
+    assert "restoreSheetOpenerFocus();" in PLAYER
 
 
 def test_old_copy_replaced():
@@ -42,3 +43,32 @@ def test_web_detail_close_pill_and_mobile_switch():
     m = re.search(r"#detail-page \.detail-close-hint\{[^}]*\}", CSS)
     assert m and "var(--text-secondary)" not in m.group(0)
     assert ".set-row > .set-label { flex: 1 1 200px; }" in CSS
+
+
+MAIN = (APP / "java" / "id" / "tatap" / "app" / "MainActivity.java").read_text(encoding="utf-8")
+DETAIL = (APP / "java" / "id" / "tatap" / "app" / "DetailActivity.java").read_text(encoding="utf-8")
+PALETTE = (APP / "java" / "id" / "tatap" / "app" / "Palette.java").read_text(encoding="utf-8")
+
+
+def test_round2_watched_only_near_end():
+    # Tanda Ditonton tidak boleh dipasang saat episode mulai diputar.
+    assert '.putBoolean("watched_" + slug + "_" + ep, true)' not in DETAIL
+    assert '.putBoolean("watched_" + slug + "_" + ep, true)' not in PLAYER
+    assert "static boolean isNearEnd(long posMs, long durMs)" in PLAYER
+    assert "markEpisodeWatched(slug, ep);" in PLAYER
+
+
+def test_round2_style_sheet_matches_figma():
+    assert '"Sangat bawah · 10dp", "Bawah · 22dp", "Sedang · 40dp", "Tinggi · 58dp"' in PLAYER
+    assert '"Tipis · 15%", "Transparan sedang · 30%", "Gelap · 70%", "Tanpa kotak · 0%"' in PLAYER
+    assert '"Kecil · 14sp", "Sedang · 16sp", "Besar · 19sp", "Sangat besar · 22sp"' in PLAYER
+    assert 'it.header("Lebar maksimal")' in PLAYER and 'it.header("Jumlah baris")' in PLAYER
+    assert "pendingSheetFocusLabel" in PLAYER
+
+
+def test_round2_light_sheets_and_copy():
+    assert "static void restyle(Activity a, boolean light)" in PALETTE
+    assert "Palette.restyle(this, true);" in PLAYER
+    assert '"Lewati opening"' in PLAYER and '"Lewati Opening"' not in PLAYER
+    assert 'return "Pas";' in PLAYER and 'return "Fill";' not in PLAYER
+    assert "FLAG_DIM_BEHIND" in PLAYER
