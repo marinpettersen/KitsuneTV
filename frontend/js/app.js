@@ -113,7 +113,7 @@ function setSubDelay(sec, notify){
   }
   if(notify){
     var signStr = val > 0 ? "+" : "";
-    toast("Sinkronisasi Subtitle: " + signStr + val.toFixed(2) + "s", 1500, "icon-subtitles");
+    toast("Sinkron subtitle: " + signStr + val.toFixed(2) + "s", 1500, "icon-subtitles");
   }
 }
 
@@ -1768,7 +1768,7 @@ function openPlayer(ep, resumeTime, forceRefresh){
         $("pm-spinner").classList.add("hidden");
         $("pm-status").innerHTML="ERROR: "+esc(failMsg)+" · <button id='pm-retry-btn' class='server-badge' style='background:rgba(255,255,255,0.1);border:1px solid var(--accent);color:var(--accent);cursor:pointer;border-radius:4px;padding:2px 8px;font:inherit;'>Coba Lagi ↻</button>";
         var rb=$("pm-retry-btn"); if(rb) rb.onclick=function(){ openPlayer(ep, resumeTime, true); };
-        toast("Gagal resolve stream: "+failMsg);
+        toast("Gagal memuat stream: "+failMsg);
       };
       // Semua sumber gagal: coba embed ani.pm sebagai cadangan terakhir.
       $("pm-status").textContent="semua sumber gagal, mencoba cadangan ani.pm...";
@@ -1777,7 +1777,7 @@ function openPlayer(ep, resumeTime, forceRefresh){
     }
     cur.res=r.data;
     if(r.data && r.data.is_failover){
-      toast("CDN "+(r.data.failover_from==="otakudesu"?"Otakudesu":"HiAnime")+" tidak aktif · Otomatis memutar cadangan AniChan");
+      toast("CDN "+(r.data.failover_from==="otakudesu"?"Otakudesu":"HiAnime")+" tidak aktif · memutar cadangan AniChan");
     }
     function isValidSkipInterval(inv){
       return !!(inv && typeof inv.start === "number" && typeof inv.end === "number" &&
@@ -1850,7 +1850,7 @@ function openPlayer(ep, resumeTime, forceRefresh){
     $("pm-spinner").classList.add("hidden");
     $("pm-status").innerHTML="KONEKSI GAGAL: "+esc(err&&err.message||err)+" · <button id='pm-retry-btn-err' class='server-badge' style='background:rgba(255,255,255,0.1);border:1px solid var(--accent);color:var(--accent);cursor:pointer;border-radius:4px;padding:2px 8px;font:inherit;'>Coba Lagi ↻</button>";
     var rb2=$("pm-retry-btn-err"); if(rb2) rb2.onclick=function(){ openPlayer(ep, resumeTime, true); };
-    toast("Koneksi gagal saat resolve: "+(err&&err.message||err));
+    toast("Koneksi gagal saat memuat stream: "+(err&&err.message||err));
   });
 }
 function renderVariants(){
@@ -2390,7 +2390,7 @@ function renderSubtitles(subtitles, activeUrl){
           var reader=new FileReader();
           reader.onload=function(e){
             var text=e.target.result;
-            toast("Memproses file subtitle...");
+            toast("Memproses file subtitle…");
             window.Tatap.uploadCustomSub({text:text,filename:file.name,lang:"en"}).then(function(res){
               if(res&&res.success&&res.data){
                 toast("Subtitle dimuat: "+res.data.cues_count+" cue");
@@ -2417,7 +2417,7 @@ function renderSubtitles(subtitles, activeUrl){
       var inUrl=prompt("Masukkan URL Subtitle (.srt / .vtt / .ass):");
       if(inUrl&&inUrl.trim()){
         inUrl=inUrl.trim();
-        toast("Mengunduh subtitle dari URL...");
+        toast("Mengunduh subtitle dari URL…");
         window.Tatap.uploadCustomSub({url:inUrl,filename:"URL Kustom",lang:"en"}).then(function(res){
           if(res&&res.success&&res.data){
             toast("Subtitle URL berhasil dimuat");
@@ -2478,7 +2478,7 @@ function renderSubtitles(subtitles, activeUrl){
     }else{
       cur.subLang="";
       window.Tatap.setSetting({sub_lang:""}).then(function(){}).catch(function(){});
-      toast("Subtitle: Off");
+      toast("Subtitle mati");
     }
   };
   syncArtplayerSubtitles(subtitles, activeUrl);
@@ -2946,7 +2946,7 @@ async function toggleSmartPip(){
       }
       await sourceVideo.requestPictureInPicture();
       syncPipSubtitles(true);
-      toast("Mode PiP Aktif (Hardware Accelerated)", 1500);
+      toast("Picture-in-Picture aktif", 1500);
       return;
     }catch(err){
       console.warn("Direct Native PiP request gagal:", err);
@@ -2955,7 +2955,7 @@ async function toggleSmartPip(){
     }
   }
 
-  toast("Picture-in-Picture tidak didukung di perangkat/peramban ini.", 2500);
+  toast("Picture-in-Picture tidak didukung di peramban ini", 2500);
 }
 
 function syncFullscreenSubtitles(){
@@ -3206,7 +3206,7 @@ function checkSkipTimes(currentTime){
       if(btn) btn.classList.add("hidden");
       if(artBtn) artBtn.classList.add("hidden");
       cur.activeSkipTarget = 0;
-      toast("⏩ Lewati Opening otomatis", 1500);
+      toast("Opening dilewati", 1500);
       return;
     }
     if(label) label.textContent = "Lewati Opening (S)";
@@ -3222,7 +3222,7 @@ function checkSkipTimes(currentTime){
       if(btn) btn.classList.add("hidden");
       if(artBtn) artBtn.classList.add("hidden");
       cur.activeSkipTarget = 0;
-      toast("⏩ Lewati Ending otomatis", 1500);
+      toast("Ending dilewati", 1500);
       return;
     }
     if(label) label.textContent = "Lewati Ending (S)";
@@ -3253,7 +3253,7 @@ function doSkip(){
       if(btn) btn.classList.add("hidden");
       var artBtn=$("art-aniskip-btn");
       if(artBtn) artBtn.classList.add("hidden");
-      toast("⏩ Melompat ke "+formatTime(cur.activeSkipTarget), 1500);
+      toast("Melompat ke "+formatTime(cur.activeSkipTarget), 1500);
       cur.activeSkipTarget = 0;
       return true;
     }
@@ -3409,7 +3409,7 @@ function startProgressiveChunkTranslate(sourceUrl, originalTrackUrl, mode, token
       cur.cues = parseVtt(cachedRes.text);
       paintCue();
       syncNativeTextTrack(cachedRes.text, cur.cues, "id");
-      toast("Subtitle Indonesia (" + modeLabel + ", tersimpan) siap! (" + cur.cues.length + " baris)", 2500);
+      toast("Subtitle Indonesia (" + modeLabel + ", tersimpan) siap · " + cur.cues.length + " baris", 2500);
       return;
     }
 
@@ -3482,9 +3482,9 @@ function startProgressiveChunkTranslate(sourceUrl, originalTrackUrl, mode, token
             })
           }).catch(function(){});
           if(mode === "ai" && chunkState.aiFailed){
-            toast("✨ Subtitle Indonesia selesai diterjemahkan (Fallback GTX+)", 3500);
+            toast("Subtitle Indonesia selesai diterjemahkan (Google Translate)", 3500);
           } else {
-            toast("✨ Seluruh subtitle Indonesia (" + modeLabel + ") selesai diterjemahkan!", 3500);
+            toast("Subtitle Indonesia (" + modeLabel + ") selesai diterjemahkan", 3500);
           }
         }
       }
@@ -3554,9 +3554,9 @@ function startProgressiveChunkTranslate(sourceUrl, originalTrackUrl, mode, token
                 if(chk.index === 0){
                   if(mode === "ai" && chunkState.aiFailed){
                     var errHint = chunkState.aiError ? (" (" + chunkState.aiError.slice(0, 60) + ")") : "";
-                    toast("⚠️ AI Fansub gagal" + errHint + ", beralih ke GTX+", 4500);
+                    toast("AI Fansub gagal" + errHint + ", beralih ke Google Translate", 4500);
                   } else {
-                    toast("Subtitle Indonesia (" + modeLabel + ") siap! Memuat lanjutan di latar...", 3000);
+                    toast("Subtitle Indonesia (" + modeLabel + ") siap · sisanya dimuat di latar", 3000);
                   }
                 }
               } else {
@@ -3715,7 +3715,7 @@ function switchSubtitleTrack(url, langCode){
         }
         var extra = "";
         if(res.mixed) extra = " · "+res.mixed+" baris via GTX";
-        toast("Subtitle Indonesia siap ("+tierLabel+")! ("+cur.cues.length+" baris"+extra+")", 4000);
+        toast("Subtitle Indonesia siap ("+tierLabel+") · "+cur.cues.length+" baris"+extra, 4000);
 
         // Jika mode AI Fansub dan disajikan instan via GTX+ / MT, upgrade di background saat AI selesai:
         if(trackMode === "ai" && (res.bg === "llm-translating" || res.tier === "tier2" || res.tier === "gtx+" || res.tier === "cached-gtx+" || res.tier === "aigtx" || res.tier === "cached-aigtx" || res.tier === "cached-mt")){
@@ -3736,7 +3736,7 @@ function switchSubtitleTrack(url, langCode){
                     paintCue();
                     syncNativeTextTrack(uText, cur.cues, "id");
                     var lbl = "AI Fansub" + (uModel ? " · " + uModel : "");
-                    toast("✨ Subtitle berhasil di-upgrade ke " + lbl + "!", 5000);
+                    toast("Subtitle ditingkatkan ke " + lbl, 5000);
                   });
                 }else{
                   checkUpgrade(attempt + 1);
@@ -4554,7 +4554,7 @@ function playUrl(url,referrer,sub,subRef,resumeTime,token){
                       selector: aList,
                       onSelect: function(item){
                         h.audioTrack = item.trackIdx;
-                        toast("Trek Audio: " + item.html);
+                        toast("Trek audio: " + item.html);
                         return item.html;
                       }
                     };
@@ -4764,7 +4764,7 @@ function playUrl(url,referrer,sub,subRef,resumeTime,token){
         syncNativeTextTrack(cur._rawVtt, cur.cues, cur.subLang, true);
       }
       syncPipSubtitles(state);
-      toast(state ? "Masuk ke mode Picture-in-Picture (PiP)" : "Keluar dari mode Picture-in-Picture", 1500);
+      toast(state ? "Picture-in-Picture aktif" : "Picture-in-Picture mati", 1500);
     });
 
     if(art.video){
@@ -4879,7 +4879,7 @@ function playUrl(url,referrer,sub,subRef,resumeTime,token){
       var idx = -1;
       for(var i=0; i<cur.eps.length; i++) if(cur.eps[i].ep === cur.ep) idx = i;
       if(idx >= 0 && idx < cur.eps.length - 1){
-        toast("Episode " + cur.ep + " selesai. Memutar episode berikutnya...", 1500);
+        toast("Episode " + cur.ep + " selesai · memutar episode berikutnya", 1500);
         stepEp(1);
       } else {
         closePlayer();
@@ -5093,7 +5093,7 @@ function switchQ(q){
       if(hl.q.toLowerCase() === qLow){
         if(hl.levelIdx === -1){
           window._hls.currentLevel = -1; // Auto adaptive mode
-          toast("Resolusi: AUTO (Adaptif)");
+          toast("Resolusi: otomatis");
         } else {
           window._hls.currentLevel = hl.levelIdx;
           toast("Resolusi: " + hl.q.toUpperCase());
@@ -5156,7 +5156,7 @@ function stepEp(d){
     updatePrevNext();
     var epLabel = nxt.ep ? ("Episode " + nxt.ep) : "";
     var dirLabel = d > 0 ? "Memuat episode berikutnya" : "Memuat episode sebelumnya";
-    toast("⏳ " + dirLabel + (epLabel ? " (" + epLabel + ")" : "") + "...", 2000);
+    toast(dirLabel + (epLabel ? " (" + epLabel + ")" : "") + "…", 2000);
     openPlayer(nxt.ep);
   }
   else toast(d>0 ? "Sudah berada di episode terakhir" : "Sudah berada di episode pertama", 1500);
@@ -5319,7 +5319,7 @@ function playMPV(){
     try { window.art.pause(); } catch(_){}
   }
   window.Tatap.playMPV({slug:cur.slug,title:cur.title,ep:cur.ep||1,mode:cur.mode,quality:cur.quality}).then(function(r){
-    toast(r.success?("MPV: "+r.data.picked.q):("ERROR: "+r.error));
+    toast(r.success?("MPV: "+r.data.picked.q):("Gagal membuka MPV: "+r.error));
   });
 }
 function renderContinue(){
@@ -5817,12 +5817,12 @@ function onKeyPlayer(e){
     e.preventDefault();
     if(window.art){
       window.art.muted = !window.art.muted;
-      toast(window.art.muted ? "Muted" : "Unmuted (" + Math.round((window.art.volume || 1) * 100) + "%)", 1200);
+      toast(window.art.muted ? "Suara mati" : "Suara " + Math.round((window.art.volume || 1) * 100) + "%", 1200);
     } else {
       var vM = $("vid");
       if(vM){
         vM.muted = !vM.muted;
-        toast(vM.muted ? "Muted" : "Unmuted (" + Math.round((vM.volume || 1) * 100) + "%)", 1200);
+        toast(vM.muted ? "Suara mati" : "Suara " + Math.round((vM.volume || 1) * 100) + "%", 1200);
       }
     }
     return;
@@ -6184,7 +6184,7 @@ function resetSubStyle(){
   setSubSize("m");
   setSubPos("normal");
   if(window.TatapSfx) TatapSfx.play("tick");
-  toast("Pengaturan Subtitle Direset", 1400, "icon-subtitles");
+  toast("Gaya subtitle dikembalikan ke bawaan", 1400, "icon-subtitles");
 }
 
 function syncTranslate(){
@@ -6219,7 +6219,7 @@ function setTranslate(on){
   renderSubtitles(subs, cur.activeSub);
   syncArtplayerSubtitles(subs, cur.activeSub);
   syncTranslateBtn();
-  toast("Terjemahan: " + (cur.translate ? "ON" : "OFF"), 1400, "icon-globe");
+  toast("Terjemahan " + (cur.translate ? "aktif" : "mati"), 1400, "icon-globe");
 }
 
 function renderSourceUI(){
@@ -6480,14 +6480,14 @@ function initSidebar(){
     sbHintTheme.addEventListener("click", function(e){
       e.stopPropagation();
       var t = TatapTheme.toggle();
-      toast(t === "light" ? "Mode Terang Aktif" : "Mode Gelap Aktif", 1200);
+      toast(t === "light" ? "Mode terang" : "Mode gelap", 1200);
     });
     sbHintTheme.addEventListener("keydown", function(e){
       if(e.key === "Enter" || e.key === " "){
         e.preventDefault();
         e.stopPropagation();
         var t = TatapTheme.toggle();
-        toast(t === "light" ? "Mode Terang Aktif" : "Mode Gelap Aktif", 1200);
+        toast(t === "light" ? "Mode terang" : "Mode gelap", 1200);
       }
     });
   }
@@ -6573,7 +6573,7 @@ function initSidebar(){
   var stt = $("sidebar-toggle-theme");
   if(stt) stt.addEventListener("click", function(){
     var t = TatapTheme.toggle();
-    toast(t === "light" ? "Mode Terang Aktif" : "Mode Gelap Aktif", 1200);
+    toast(t === "light" ? "Mode terang" : "Mode gelap", 1200);
   });
 
   var sup = $("sidebar-update");
@@ -7025,7 +7025,7 @@ function setAutoSkipPref(nextState){
     } catch(_){}
   }
   if(window.TatapSfx) TatapSfx.play("select");
-  toast("Lewati Opening & Ending (AniSkip): " + (nextState ? "Aktif" : "Mati"), 1500, "icon-skip");
+  toast("Lewati OP/ED otomatis " + (nextState ? "aktif" : "mati"), 1500, "icon-skip");
 }
 
 // Halaman Pengaturan (web): satu tempat untuk pengaturan yang sudah ada di sidebar, drawer, dan pemutar.
@@ -7115,10 +7115,10 @@ function checkForUpdate(manualTrigger){
       setSidebarVal("sidebar-update-val", d.has_update ? "baru" : "ok");
       if(d.has_update){
         openUpdateModal(d);
-        toast("Pembaruan KitsuneTV v" + d.latest_version + " tersedia!", 4000);
+        toast("KitsuneTV v" + d.latest_version + " tersedia", 4000);
       } else {
         if(manualTrigger){
-          toast("✓ KitsuneTV v" + d.current_version + " adalah versi terbaru!", 3000);
+          toast("KitsuneTV v" + d.current_version + " sudah versi terbaru", 3000);
         }
       }
     } else {
@@ -7128,7 +7128,7 @@ function checkForUpdate(manualTrigger){
     }
   }).catch(function(err){
     if(manualTrigger){
-      toast("Error cek update: " + (err && err.message || err), 3000);
+      toast("Gagal memeriksa update: " + (err && err.message || err), 3000);
     }
   });
 }
@@ -7659,7 +7659,7 @@ function init(){
     var en = TatapSafeMode.toggle();
     if(window.TatapSfx) TatapSfx.play("select");
     var label = en ? "Aktif (Filter Dewasa)" : "Nonaktif (Semua Konten Non-Hentai)";
-    toast("Mode Aman: " + label, 1500);
+    toast("Mode aman: " + label, 1500);
     if(window.Tui && window.Tui.loadView) window.Tui.loadView();
   });
   var popSrc = $("pop-switch-source");
@@ -7671,7 +7671,7 @@ function init(){
   if(popTheme) popTheme.addEventListener("click", function(){
     closePopover();
     var t = TatapTheme.toggle();
-    toast(t === "light" ? "Mode Terang Aktif" : "Mode Gelap Aktif", 1200);
+    toast(t === "light" ? "Mode terang" : "Mode gelap", 1200);
   });
   var popSfx = $("pop-toggle-sfx");
   if(popSfx) popSfx.addEventListener("click", function(){
@@ -7704,7 +7704,7 @@ function init(){
     } else if((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "t"){
       e.preventDefault();
       var t = TatapTheme.toggle();
-      toast(t === "light" ? "Mode Terang Aktif" : "Mode Gelap Aktif", 1200);
+      toast(t === "light" ? "Mode terang" : "Mode gelap", 1200);
     } else if(e.key === "Escape"){
       closePopover();
       var ssm = $("sub-style-modal");
@@ -7798,7 +7798,7 @@ function init(){
     var en = TatapSafeMode.toggle();
     if(window.TatapSfx) TatapSfx.play("select");
     var label = en ? "Aktif (Filter Dewasa)" : "Nonaktif (Semua Konten Non-Hentai)";
-    toast("Mode Aman: " + label, 1500);
+    toast("Mode aman: " + label, 1500);
     if(window.Tui && window.Tui.loadView) window.Tui.loadView();
   });
 
@@ -7812,7 +7812,7 @@ function init(){
   if(drawerToggleTheme) drawerToggleTheme.addEventListener("click", function(){
     closeDrawer();
     var t = TatapTheme.toggle();
-    toast(t === "light" ? "Mode Terang Aktif" : "Mode Gelap Aktif", 1200);
+    toast(t === "light" ? "Mode terang" : "Mode gelap", 1200);
   });
 
   var drawerSfx = $("drawer-toggle-sfx");
@@ -7943,7 +7943,7 @@ function init(){
         $("ai-status-prov").className = "badge-status ongoing";
       }
       setSidebarVal("sidebar-ai-val", "gratis");
-      toast("API Key AI berhasil dihapus", 2000);
+      toast("API key AI dihapus", 2000);
     });
   });
 
@@ -7964,7 +7964,7 @@ function init(){
 
     window.Tatap.setSetting(payload).then(function(){
       setSidebarVal("sidebar-ai-val", key ? "byok" : "gratis");
-      toast("Pengaturan AI Fansub berhasil disimpan!", 2500);
+      toast("Pengaturan AI Fansub disimpan", 2500);
       closeAiSettingsModal();
       if(!$("player-modal").classList.contains("hidden") && cur.subLang === "Indonesian (AI)"){
         cur._subPrefetch = null;
@@ -8004,7 +8004,7 @@ function init(){
     _subStyleSnapshot = null;
     closeSubStyleModal();
     if(window.TatapSfx) TatapSfx.play("select");
-    toast("Gaya Subtitle Disimpan", 1200, "icon-check");
+    toast("Gaya subtitle disimpan", 1200, "icon-check");
   });
   var subStyleReset = $("btn-sub-reset-style");
   if(subStyleReset) subStyleReset.addEventListener("click", resetSubStyle);
@@ -8150,7 +8150,7 @@ function manualRetryBackend(){
       var beOverlay = $("backend-error-overlay");
       if(beOverlay) beOverlay.classList.add("hidden");
       updateBackendHealth(true);
-      toast("Backend berhasil terhubung!");
+      toast("Backend terhubung");
       if(window.Tui && window.Tui.setView){
         window.Tui.setView("beranda");
       }
@@ -8181,14 +8181,14 @@ function copyBackendDebugInfo(){
   try{
     if(navigator.clipboard && navigator.clipboard.writeText){
       navigator.clipboard.writeText(info).then(function(){
-        toast("Info diagnostik disalin ke clipboard!");
+        toast("Info diagnostik disalin");
       });
     } else {
-      toast("Clipboard API tidak tersedia.");
+      toast("Clipboard tidak tersedia di peramban ini");
       console.warn(info);
     }
   }catch(_){
-    toast("Gagal menyalin, periksa console log.");
+    toast("Gagal menyalin info diagnostik");
     console.error(info);
   }
 }

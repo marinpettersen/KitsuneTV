@@ -111,7 +111,7 @@ var Tui = (function () {
         break;
       }
     }
-    $("sb-view").textContent="view: "+v;
+    setSbView(v);
     updateNavTabs(v);
     loadView();
   }
@@ -798,14 +798,11 @@ var Tui = (function () {
         if(a.is_header){
           var h=document.createElement("div");
           h.className="lane-header-banner";
+          // Judul lane dari backend berupa teks kapital panjang; tampilkan sebagai judul seksi biasa
           var isLong = a.lane === "long_running";
-          var col = isLong ? "#F59E0B" : "#38BDF8";
-          var isCompact = (S.view === "lanjutan");
-          var mTop = isCompact ? "10px" : "16px";
-          var mBtm = isCompact ? "4px" : "8px";
-          var pY = isCompact ? "6px" : "8px";
-          h.style.cssText="grid-column:1 / -1;width:100%;margin:"+mTop+" 0 "+mBtm+" 0;padding:"+pY+" 12px;background:rgba(15,23,42,0.8);border-left:4px solid "+col+";border-radius:4px;display:flex;align-items:center;justify-content:space-between;user-select:none;box-sizing:border-box;";
-          h.innerHTML="<span style='font-weight:bold;font-size:"+(isCompact?"11.5px":"12px")+";letter-spacing:0.04em;color:"+col+"'>"+(a.header_title||a.title||"")+"</span><span style='font-family:monospace;font-size:10px;color:#64748B'>"+(isLong?"[CONTINUOUS]":"[SEASONAL]")+"</span>";
+          var laneCount = 0;
+          for(var k=idx+1;k<S.items.length && !S.items[k].is_header;k++) laneCount++;
+          h.innerHTML="<span class='lane-title'>"+(isLong?"Serial panjang":"Musiman")+"</span><span class='lane-count'>"+laneCount+" judul</span>";
           grid.appendChild(h);
           return;
         }
@@ -1426,8 +1423,12 @@ var Tui = (function () {
     }catch(e){log("err: "+e.message,"err");}
   }
 
+  // Label status bar bawah memakai nama menu, bukan id view internal
+  var VIEW_LABEL={cari:"Cari",beranda:"Beranda",musim:"Musim ini",lanjutan:"Masih tayang",terbaru:"Jadwal",riwayat:"Riwayat",favorit:"Favorit",katalog:"Katalog","season-custom":"Musim"};
+  function setSbView(v){ var el=$("sb-view"); if(el) el.textContent="view: "+(VIEW_LABEL[v]||v); }
   function setViewSilent(v){
     S.view=v;S.page=1;
+    setSbView(v);
     $("pager").classList.add("hidden");
     var cSec = $("continue-sec");
     if(cSec) cSec.classList.add("hidden");
@@ -1862,7 +1863,7 @@ var Tui = (function () {
           if(window.TatapSfx) TatapSfx.play("select");
           var smLabel = nxtSafe ? "Aktif (Filter Dewasa)" : "Nonaktif (Semua Konten Non-Hentai)";
           log("mode aman: " + smLabel, "ok");
-          toast("Mode Aman: " + smLabel, 1600);
+          toast("Mode aman: " + smLabel, 1600);
           loadView();
         }
         break;
@@ -2882,7 +2883,7 @@ var Tui = (function () {
     if(btnPgPrev) btnPgPrev.addEventListener("click", function(e){ e.preventDefault(); pagePrev(); });
     var btnPgNext = $("pg-next");
     if(btnPgNext) btnPgNext.addEventListener("click", function(e){ e.preventDefault(); pageNext(); });
-    $("sb-view").textContent="view: "+S.view;
+    setSbView(S.view);
     setView("beranda");
   }
 
