@@ -4310,6 +4310,22 @@ function playUrl(url,referrer,sub,subRef,resumeTime,token){
           click: function(){ stepEp(-1); }
         },
         {
+          name: "rew-btn",
+          position: "left",
+          index: 9,
+          html: '<span class="art-ctrl-btn" title="Mundur 10 detik"><svg class="art-ctrl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></span>',
+          tooltip: "Mundur 10 detik",
+          click: function(){ art.seek = Math.max(0, art.currentTime - 10); }
+        },
+        {
+          name: "fwd-btn",
+          position: "left",
+          index: 11,
+          html: '<span class="art-ctrl-btn" title="Maju 10 detik"><svg class="art-ctrl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></span>',
+          tooltip: "Maju 10 detik",
+          click: function(){ art.seek = Math.min(art.duration || 0, art.currentTime + 10); }
+        },
+        {
           name: "next-btn",
           position: "left",
           index: 12,
