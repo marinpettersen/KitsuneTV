@@ -2066,7 +2066,8 @@ public class MainActivity extends Activity {
         }
         switchView(targetTab);
         updateActiveFilterBar();
-        showCommandOutput("> tatap$ Tampilan diatur ke: " + targetTab.toUpperCase(), false);
+        // TV: chip aktif sudah menunjukkan tampilan; banner terminal lama tidak dipakai di desain KitsuneTV.
+        if (!TvFocusHelper.isTv(this)) showCommandOutput("> tatap$ Tampilan diatur ke: " + targetTab.toUpperCase(), false);
     }
 
     private void executeCommand(String commandLine) {

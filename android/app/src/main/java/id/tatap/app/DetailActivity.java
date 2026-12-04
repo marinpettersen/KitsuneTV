@@ -647,8 +647,9 @@ public class DetailActivity extends Activity {
     private void playEpisode(int ep) {
         prefs.edit()
                 .putInt("last_ep_" + slug, ep)
-                .putBoolean("watched_" + slug + "_" + ep, true)
                 .apply();
+        // Tanda "Ditonton" dipasang PlayerActivity saat episode hampir selesai,
+        // bukan saat mulai diputar.
 
         // Rekam riwayat tontonan ke backend lokal
         new Thread(() -> {
