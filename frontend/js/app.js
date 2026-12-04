@@ -7168,7 +7168,7 @@ var TatapTheme = (function(){
     setSidebarVal("sidebar-theme-val", isLight ? "on" : "off");
 
     var metaTheme = document.querySelector('meta[name="theme-color"]');
-    if(metaTheme) metaTheme.setAttribute("content", isLight ? "#f5f5f7" : "#07080a");
+    if(metaTheme) metaTheme.setAttribute("content", isLight ? "#f4f3ef" : "#101012");
     return theme;
   }
   function toggle(){

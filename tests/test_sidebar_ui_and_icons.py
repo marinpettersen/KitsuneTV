@@ -38,9 +38,11 @@ def test_sidebar_color_harmony_in_style_css():
     assert "var(--surface)" in content
     assert "var(--border)" in content
 
-    # Pastikan styling tema terang sidebar terdefinisi
-    assert '[data-theme="light"] .app-sidebar' in style_css
-    assert '[data-theme="light"] .sidebar-nav-item' in style_css
+    # Tema terang sidebar mengikuti token Figma (--surface/--border di blok [data-theme="light"])
+    light_block = re.search(r'\[data-theme="light"\]\s*\{([^}]+)\}', style_css)
+    assert light_block, 'blok token [data-theme="light"] tidak ditemukan'
+    assert "--surface:#ffffff" in light_block.group(1)
+    assert "--border:#e3e0d9" in light_block.group(1)
 
     # Pastikan hover dan active state icon terdefinisi
     assert ".sidebar-nav-item:hover .ui-icon" in style_css
