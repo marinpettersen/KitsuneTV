@@ -98,11 +98,11 @@ def test_six_level_back_hierarchy_and_tv_focus_styling():
     app_js = APP_JS.read_text(encoding="utf-8")
     assert "handleBack" in app_js
     assert "lastBackPressTime" in app_js
-    assert "Tekan sekali lagi untuk keluar dari Tatap" in app_js
+    assert "Tekan sekali lagi untuk keluar dari KitsuneTV" in app_js
 
     activity_java = MAIN_ACTIVITY.read_text(encoding="utf-8")
     assert "lastBackPressTime" in activity_java
-    assert "Toast.makeText(this, \"Tekan sekali lagi untuk keluar dari Tatap\"" in activity_java
+    assert "Toast.makeText(this, \"Tekan sekali lagi untuk keluar dari KitsuneTV\"" in activity_java
 
 
 def test_tv_sidebar_layout_root_id_and_no_squashing():

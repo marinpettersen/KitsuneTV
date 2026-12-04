@@ -24,7 +24,7 @@
                 android:layout_height="wrap_content"
                 android:drawableStart="@drawable/ic_filter"
                 android:drawablePadding="7dp"
-                android:drawableTint="#38BDF8"
+                android:drawableTint="@color/text_accent"
                 android:text="Filter Katalog Anime"
                 android:textColor="@color/text_primary"
                 android:textSize="@dimen/text_title_large"
@@ -46,7 +46,7 @@
             android:layout_height="30dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:drawableStart="@drawable/ic_close"
-            android:drawableTint="#8892B0"
+            android:drawableTint="#8E8B86"
             android:padding="8dp" />
     </LinearLayout>
 
@@ -75,7 +75,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="URUTAN KATALOG (SORT)"
-                android:textColor="#38BDF8"
+                android:textColor="@color/text_accent"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:letterSpacing="0.04"
@@ -121,7 +121,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="12dp"
                         android:text="Skor Tertinggi"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:layout_marginEnd="6dp" />
@@ -137,7 +137,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="12dp"
                         android:text="Terbaru"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:layout_marginEnd="6dp" />
@@ -153,7 +153,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="12dp"
                         android:text="Trending"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:layout_marginEnd="6dp" />
@@ -169,7 +169,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="12dp"
                         android:text="A-Z"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:layout_marginEnd="6dp" />
@@ -185,7 +185,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="12dp"
                         android:text="Favorit"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -196,7 +196,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="TAHUN RILIS"
-                android:textColor="#38BDF8"
+                android:textColor="@color/text_accent"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:letterSpacing="0.04"
@@ -242,7 +242,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="12dp"
                         android:text="2026"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:layout_marginEnd="6dp" />
@@ -258,7 +258,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="12dp"
                         android:text="2025"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:layout_marginEnd="6dp" />
@@ -274,7 +274,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="12dp"
                         android:text="2024"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:layout_marginEnd="6dp" />
@@ -290,7 +290,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="12dp"
                         android:text="2023"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:layout_marginEnd="6dp" />
@@ -306,7 +306,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="12dp"
                         android:text="2022"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:layout_marginEnd="6dp" />
@@ -322,7 +322,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="12dp"
                         android:text="2021"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:layout_marginEnd="6dp" />
@@ -338,7 +338,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="12dp"
                         android:text="2020"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:layout_marginEnd="6dp" />
@@ -354,7 +354,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="12dp"
                         android:text="2015-2019"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:layout_marginEnd="6dp" />
@@ -370,7 +370,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="12dp"
                         android:text="2010-2014"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:layout_marginEnd="6dp" />
@@ -386,7 +386,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="12dp"
                         android:text="2000-2009"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:layout_marginEnd="6dp" />
@@ -402,7 +402,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="12dp"
                         android:text="&lt;2000"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -413,7 +413,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="MUSIM PENAYANGAN (SEASON)"
-                android:textColor="#38BDF8"
+                android:textColor="@color/text_accent"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:letterSpacing="0.04"
@@ -460,9 +460,9 @@
                         android:paddingHorizontal="12dp"
                         android:drawableStart="@drawable/ic_tab_season"
                         android:drawablePadding="5dp"
-                        android:drawableTint="#8892B0"
+                        android:drawableTint="#8E8B86"
                         android:text="Musim Semi (Spring)"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:layout_marginEnd="6dp" />
@@ -479,9 +479,9 @@
                         android:paddingHorizontal="12dp"
                         android:drawableStart="@drawable/ic_tab_season"
                         android:drawablePadding="5dp"
-                        android:drawableTint="#8892B0"
+                        android:drawableTint="#8E8B86"
                         android:text="Musim Panas (Summer)"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:layout_marginEnd="6dp" />
@@ -498,9 +498,9 @@
                         android:paddingHorizontal="12dp"
                         android:drawableStart="@drawable/ic_tab_season"
                         android:drawablePadding="5dp"
-                        android:drawableTint="#8892B0"
+                        android:drawableTint="#8E8B86"
                         android:text="Musim Gugur (Fall)"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:layout_marginEnd="6dp" />
@@ -517,9 +517,9 @@
                         android:paddingHorizontal="12dp"
                         android:drawableStart="@drawable/ic_tab_season"
                         android:drawablePadding="5dp"
-                        android:drawableTint="#8892B0"
+                        android:drawableTint="#8E8B86"
                         android:text="Musim Dingin (Winter)"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -530,7 +530,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="BULAN RILIS"
-                android:textColor="#38BDF8"
+                android:textColor="@color/text_accent"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:letterSpacing="0.04"
@@ -576,7 +576,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="10dp"
                         android:text="Jan (1)"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:layout_marginEnd="6dp" />
@@ -592,7 +592,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="10dp"
                         android:text="Feb (2)"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:layout_marginEnd="6dp" />
@@ -608,7 +608,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="10dp"
                         android:text="Mar (3)"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:layout_marginEnd="6dp" />
@@ -624,7 +624,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="10dp"
                         android:text="Apr (4)"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:layout_marginEnd="6dp" />
@@ -640,7 +640,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="10dp"
                         android:text="Mei (5)"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:layout_marginEnd="6dp" />
@@ -656,7 +656,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="10dp"
                         android:text="Jun (6)"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:layout_marginEnd="6dp" />
@@ -672,7 +672,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="10dp"
                         android:text="Jul (7)"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:layout_marginEnd="6dp" />
@@ -688,7 +688,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="10dp"
                         android:text="Agu (8)"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:layout_marginEnd="6dp" />
@@ -704,7 +704,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="10dp"
                         android:text="Sep (9)"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:layout_marginEnd="6dp" />
@@ -720,7 +720,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="10dp"
                         android:text="Okt (10)"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:layout_marginEnd="6dp" />
@@ -736,7 +736,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="10dp"
                         android:text="Nov (11)"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:layout_marginEnd="6dp" />
@@ -752,7 +752,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="10dp"
                         android:text="Des (12)"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -763,7 +763,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="FORMAT / TIPE"
-                android:textColor="#38BDF8"
+                android:textColor="@color/text_accent"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:letterSpacing="0.04"
@@ -809,7 +809,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="12dp"
                         android:text="TV Series"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:layout_marginEnd="6dp" />
@@ -825,7 +825,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="12dp"
                         android:text="Movie"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:layout_marginEnd="6dp" />
@@ -841,7 +841,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="12dp"
                         android:text="OVA"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:layout_marginEnd="6dp" />
@@ -857,7 +857,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="12dp"
                         android:text="ONA"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:layout_marginEnd="6dp" />
@@ -873,7 +873,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="12dp"
                         android:text="Special"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -884,7 +884,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="STATUS PENAYANGAN"
-                android:textColor="#38BDF8"
+                android:textColor="@color/text_accent"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:letterSpacing="0.04"
@@ -930,7 +930,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="12dp"
                         android:text="Sedang Tayang"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold"
                         android:layout_marginEnd="6dp" />
@@ -946,7 +946,7 @@
                         android:gravity="center"
                         android:paddingHorizontal="12dp"
                         android:text="Sudah Tamat"
-                        android:textColor="#8892B0"
+                        android:textColor="#8E8B86"
                         android:textSize="11sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -965,7 +965,7 @@
             android:id="@+id/btn_reset_catalog_filter"
             android:layout_width="wrap_content"
             android:layout_height="36dp"
-            android:text="[ 全解除 · HAPUS ]"
+            android:text="Hapus semua"
             android:textColor="@color/text_danger"
             android:background="@drawable/bg_menu_toggle"
             android:textSize="@dimen/text_badge"
@@ -980,8 +980,8 @@
             android:id="@+id/btn_apply_catalog_filter"
             android:layout_width="wrap_content"
             android:layout_height="36dp"
-            android:text="[ 適用 · TERAPKAN ]"
-            android:textColor="#0A0C14"
+            android:text="Terapkan"
+            android:textColor="@color/bg_root"
             android:backgroundTint="@color/accent_cyan"
             android:textSize="@dimen/text_badge"
             android:fontFamily="sans-serif-medium"

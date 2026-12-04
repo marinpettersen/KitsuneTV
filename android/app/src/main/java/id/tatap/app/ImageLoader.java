@@ -8,6 +8,7 @@ import android.util.LruCache;
 import android.widget.ImageView;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -51,13 +52,20 @@ public class ImageLoader {
     }
 
     public static void load(final String urlString, final ImageView imageView) {
+        load(urlString, imageView, 0, 0);
+    }
+
+    /** reqW/reqH = 0: ukuran kartu poster bawaan. Gambar besar (hero) memakai kunci cache tersendiri. */
+    public static void load(final String urlString, final ImageView imageView, final int wantW, final int wantH) {
         if (urlString == null || urlString.isEmpty()) {
             imageView.setImageDrawable(null);
             return;
         }
 
-        Bitmap cached = memoryCache.get(urlString);
+        final String cacheKey = wantW > 0 ? urlString + "@" + wantW : urlString;
+        Bitmap cached = memoryCache.get(cacheKey);
         if (cached != null) {
+            imageView.setTag(urlString);
             imageView.setAlpha(1.0f);
             imageView.setImageBitmap(cached);
             return;
@@ -65,23 +73,14 @@ public class ImageLoader {
 
         imageView.setTag(urlString);
         imageView.setAlpha(1.0f);
-        imageView.setImageDrawable(new android.graphics.drawable.ColorDrawable(0xFF151822));
+        imageView.setImageDrawable(new android.graphics.drawable.ColorDrawable(0xFF18181B));
         final boolean isTv = TvFocusHelper.isTv(imageView.getContext());
         executor.execute(() -> {
             try {
                 if (!urlString.equals(imageView.getTag())) {
                     return;
                 }
-                URL url = new URL(urlString);
-                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                conn.setConnectTimeout(7000);
-                conn.setReadTimeout(7000);
-                conn.setRequestProperty("User-Agent", "Mozilla/5.0");
-                conn.connect();
-
-                InputStream input = conn.getInputStream();
-                byte[] data = readFully(input);
-                conn.disconnect();
+                byte[] data = fetchBytes(imageView.getContext(), urlString);
 
                 if (!urlString.equals(imageView.getTag())) {
                     return;
@@ -93,8 +92,8 @@ public class ImageLoader {
                     BitmapFactory.decodeByteArray(data, 0, data.length, opts);
 
                     // Downsample target: TV 180x260 (hemat 63% RAM), Mobile 300x420
-                    int reqW = isTv ? 180 : 300;
-                    int reqH = isTv ? 260 : 420;
+                    int reqW = wantW > 0 ? wantW : (isTv ? 180 : 300);
+                    int reqH = wantH > 0 ? wantH : (isTv ? 260 : 420);
                     opts.inSampleSize = calculateInSampleSize(opts, reqW, reqH);
                     opts.inJustDecodeBounds = false;
                     // Gunakan format 16-bit RGB_565 (2 byte/pixel) alih-alih ARGB_8888 (4 byte/pixel)
@@ -102,7 +101,7 @@ public class ImageLoader {
 
                     Bitmap bitmap = BitmapFactory.decodeByteArray(data, 0, data.length, opts);
                     if (bitmap != null) {
-                        memoryCache.put(urlString, bitmap);
+                        memoryCache.put(cacheKey, bitmap);
                         mainHandler.post(() -> {
                             if (urlString.equals(imageView.getTag())) {
                                 if (isTv) {
@@ -119,6 +118,107 @@ public class ImageLoader {
                         });
                     }
                 }
+            } catch (Exception ignored) {}
+        });
+    }
+
+    // ---------------------------------------------------------------------
+    // Cache poster di penyimpanan (cacheDir/posters). Sebelumnya hanya LRU RAM,
+    // jadi poster yang tergusur diunduh ulang dari internet setiap kali kartu
+    // muncul lagi (scroll balik / ganti tab / buka ulang app) -> kartu kosong.
+    // ---------------------------------------------------------------------
+    private static final long DISK_CACHE_MAX_BYTES = 40L * 1024 * 1024;
+    private static final long DISK_CACHE_TRIM_TO_BYTES = 30L * 1024 * 1024;
+    private static final AtomicInteger diskWrites = new AtomicInteger(0);
+    private static volatile File diskDir;
+
+    private static File diskDir(android.content.Context ctx) {
+        File d = diskDir;
+        if (d == null && ctx != null) {
+            d = new File(ctx.getApplicationContext().getCacheDir(), "posters");
+            if (!d.exists()) d.mkdirs();
+            diskDir = d;
+        }
+        return d;
+    }
+
+    private static File diskFile(android.content.Context ctx, String url) {
+        File dir = diskDir(ctx);
+        if (dir == null) return null;
+        try {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-1");
+            byte[] h = md.digest(url.getBytes("UTF-8"));
+            StringBuilder sb = new StringBuilder(h.length * 2);
+            for (byte b : h) sb.append(String.format(java.util.Locale.US, "%02x", b));
+            return new File(dir, sb.toString());
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Ambil byte poster: disk dulu, lalu jaringan (dan simpan ke disk). Dipanggil di thread latar. */
+    private static byte[] fetchBytes(android.content.Context ctx, String urlString) throws java.io.IOException {
+        File f = diskFile(ctx, urlString);
+        if (f != null && f.isFile() && f.length() > 0) {
+            try (InputStream in = new java.io.FileInputStream(f)) {
+                byte[] cached = readFully(in);
+                if (cached != null && cached.length > 0) {
+                    f.setLastModified(System.currentTimeMillis()); // LRU sederhana
+                    return cached;
+                }
+            }
+        }
+        HttpURLConnection conn = (HttpURLConnection) new URL(urlString).openConnection();
+        conn.setConnectTimeout(7000);
+        conn.setReadTimeout(7000);
+        conn.setRequestProperty("User-Agent", "Mozilla/5.0");
+        byte[] data;
+        try {
+            conn.connect();
+            if (conn.getResponseCode() != 200) return null;
+            try (InputStream input = conn.getInputStream()) {
+                data = readFully(input);
+            }
+        } finally {
+            conn.disconnect();
+        }
+        if (data != null && data.length > 0 && f != null) {
+            File tmp = new File(f.getPath() + ".tmp");
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(tmp)) {
+                out.write(data);
+            }
+            if (!tmp.renameTo(f)) tmp.delete();
+            if (diskWrites.incrementAndGet() % 40 == 0) trimDiskCache();
+        }
+        return data;
+    }
+
+    private static void trimDiskCache() {
+        File dir = diskDir;
+        if (dir == null) return;
+        File[] files = dir.listFiles();
+        if (files == null) return;
+        long total = 0;
+        for (File f : files) total += f.length();
+        if (total <= DISK_CACHE_MAX_BYTES) return;
+        java.util.Arrays.sort(files, (a, b) -> Long.compare(a.lastModified(), b.lastModified()));
+        for (File f : files) {
+            if (total <= DISK_CACHE_TRIM_TO_BYTES) break;
+            long len = f.length();
+            if (f.delete()) total -= len;
+        }
+    }
+
+    /** Hangatkan cache disk untuk poster yang AKAN tampil (mis. halaman berikutnya). Tanpa decode. */
+    public static void prefetch(final android.content.Context ctx, final String urlString) {
+        if (ctx == null || urlString == null || urlString.isEmpty()) return;
+        if (memoryCache.get(urlString) != null) return;
+        final android.content.Context app = ctx.getApplicationContext();
+        executor.execute(() -> {
+            try {
+                File f = diskFile(app, urlString);
+                if (f != null && f.isFile() && f.length() > 0) return;
+                fetchBytes(app, urlString);
             } catch (Exception ignored) {}
         });
     }

@@ -3,6 +3,9 @@ package id.tatap.app;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import com.google.android.material.button.MaterialButton;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Bundle;
@@ -72,6 +75,8 @@ public class DetailActivity extends Activity {
     private ProgressBar pbLoading;
     private RecyclerView rvEpisodes;
     private EpisodeAdapter adapter;
+    /** Episode selesai menurut backend (ikut tersinkron antar perangkat). */
+    private final Set<Integer> syncedWatched = java.util.Collections.synchronizedSet(new HashSet<>());
 
     private SharedPreferences prefs;
     private final List<Integer> originalEpisodes = new ArrayList<>();
@@ -101,10 +106,14 @@ public class DetailActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        Palette.apply(this);
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_detail);
+        newTvLayout = TvFocusHelper.useNewTvLayout(this);
+        setContentView(newTvLayout ? R.layout.activity_detail_tv : R.layout.activity_detail);
 
         slug = getIntent().getStringExtra("slug");
+        autoplayPending = getIntent().getBooleanExtra("autoplay", false);
+        resumeEp = getIntent().getIntExtra("resume_ep", 0);
         String passedMode = getIntent().getStringExtra("mode");
         mode = (passedMode != null && !passedMode.isEmpty() && "dub".equalsIgnoreCase(passedMode)) ? "dub" : "sub";
         title = getIntent().getStringExtra("title");
@@ -157,7 +166,17 @@ public class DetailActivity extends Activity {
         tvTypeBadge.setText(badgeText);
         tvSlug.setText("Memuat episode...");
 
-        if (poster != null && !poster.isEmpty()) {
+        if (newTvLayout) {
+            // TV: key art besar di latar. Banner landscape bila ada, poster sebagai cadangan.
+            String banner = getIntent().getStringExtra("banner");
+            String posterHd = getIntent().getStringExtra("poster_hd");
+            boolean hasBanner = banner != null && !banner.isEmpty();
+            String art = hasBanner ? banner : (posterHd != null && !posterHd.isEmpty() ? posterHd : poster);
+            if (art != null && !art.isEmpty()) {
+                ivPoster.setAlpha(hasBanner ? 0.9f : 0.5f);
+                ImageLoader.load(art, ivPoster, 640, 360);
+            }
+        } else if (poster != null && !poster.isEmpty()) {
             ImageLoader.load(poster, ivPoster);
         }
 
@@ -165,11 +184,22 @@ public class DetailActivity extends Activity {
             HapticHelper.performTick(v);
             finish();
         });
-        TvFocusHelper.attachFocusScale(btnBack, 1.1f, 6f);
-        TvFocusHelper.attachFocusScale(btnQuickPlay, 1.05f, 6f);
         btnBookmark = findViewById(R.id.btn_detail_bookmark);
+        if (newTvLayout) {
+            // Gaya tombol hero beranda: putih saat difokus, transparan saat tidak.
+            attachTvPillFocus(btnBack);
+            attachTvPillFocus(btnQuickPlay);
+            // Tombol paling kiri membesar ke kanan, agar tidak terpotong tepi kolom.
+            btnQuickPlay.setPivotX(0f);
+            attachTvPillFocus(btnBookmark);
+            View tr = findViewById(R.id.btn_detail_trailer);
+            if (tr instanceof MaterialButton) attachTvPillFocus((MaterialButton) tr);
+        } else {
+            TvFocusHelper.attachFocusScale(btnBack, 1.1f, 6f);
+            TvFocusHelper.attachFocusScale(btnQuickPlay, 1.05f, 6f);
+            if (btnBookmark != null) TvFocusHelper.attachFocusScale(btnBookmark, 1.05f, 6f);
+        }
         if (btnBookmark != null) {
-            TvFocusHelper.attachFocusScale(btnBookmark, 1.05f, 6f);
             btnBookmark.setOnClickListener(v -> {
                 HapticHelper.performHeavyClick(v);
                 toggleBookmark();
@@ -178,8 +208,13 @@ public class DetailActivity extends Activity {
         }
         TvFocusHelper.attachFocusScale(btnSortOrder, 1.05f, 6f);
 
-        int epSpan = getResources().getInteger(R.integer.episode_grid_columns);
-        rvEpisodes.setLayoutManager(new GridLayoutManager(this, epSpan));
+        if (newTvLayout) {
+            // TV: satu baris episode horizontal di bawah layar.
+            rvEpisodes.setLayoutManager(new androidx.recyclerview.widget.LinearLayoutManager(this, androidx.recyclerview.widget.LinearLayoutManager.HORIZONTAL, false));
+        } else {
+            int epSpan = getResources().getInteger(R.integer.episode_grid_columns);
+            rvEpisodes.setLayoutManager(new GridLayoutManager(this, epSpan));
+        }
         adapter = new EpisodeAdapter();
         rvEpisodes.setAdapter(adapter);
         if (TvFocusHelper.isTv(this)) {
@@ -201,13 +236,13 @@ public class DetailActivity extends Activity {
         btnSortOrder.setOnClickListener(v -> {
             HapticHelper.performTick(v);
             isAscending = !isAscending;
-            btnSortOrder.setText(isAscending ? "[ 昇順 · 1 - N ]" : "[ 降順 · N - 1 ]");
+            btnSortOrder.setText(isAscending ? "Urut 1 – N" : "Urut N – 1");
             updateEpisodeDisplay();
         });
 
         btnQuickPlay.setOnClickListener(v -> {
             HapticHelper.performClick(v);
-            int targetEp = prefs.getInt("last_ep_" + slug, -1);
+            int targetEp = lastPlayedEp();
             if (targetEp <= 0) {
                 if (!originalEpisodes.isEmpty()) {
                     targetEp = originalEpisodes.get(0);
@@ -225,6 +260,107 @@ public class DetailActivity extends Activity {
         }
         loadEpisodes();
         loadRelations();
+        loadSimilar();
+    }
+
+    private String trailerUrl;
+    private boolean similarShown = false;
+
+    /** "Mirip dengan ini" + trailer dari AniList (lewat backend). */
+    private void loadSimilar() {
+        if (slug == null || slug.isEmpty()) return;
+        final String s0 = slug;
+        new Thread(() -> {
+            try {
+                String u = "http://127.0.0.1:8767/api/anime/" + URLEncoder.encode(s0, "UTF-8") + "/similar"
+                        + "?title=" + URLEncoder.encode(title != null ? title : "", "UTF-8");
+                HttpURLConnection conn = (HttpURLConnection) new URL(u).openConnection();
+                conn.setConnectTimeout(10000);
+                conn.setReadTimeout(30000);
+                java.io.InputStream in = conn.getInputStream();
+                String body = new String(readAllBytesCompat(in), java.nio.charset.StandardCharsets.UTF_8);
+                in.close();
+                conn.disconnect();
+                JSONObject res = new JSONObject(body);
+                if (!res.optBoolean("success")) return;
+                JSONObject data = res.getJSONObject("data");
+                JSONObject tr = data.optJSONObject("trailer");
+                String url = null;
+                if (tr != null && !tr.optString("id").isEmpty()) {
+                    url = "dailymotion".equals(tr.optString("site"))
+                            ? "https://www.dailymotion.com/video/" + tr.optString("id")
+                            : "https://www.youtube.com/watch?v=" + tr.optString("id");
+                }
+                List<JSONObject> items = new ArrayList<>();
+                JSONArray arr = data.optJSONArray("items");
+                if (arr != null) for (int i = 0; i < arr.length(); i++) items.add(arr.getJSONObject(i));
+                final String trailer = url;
+                runOnUiThread(() -> {
+                    if (isFinishing() || !s0.equals(slug)) return;
+                    showTrailerButton(trailer);
+                    showSimilar(items);
+                });
+            } catch (Exception ignored) {}
+        }).start();
+    }
+
+    private void showTrailerButton(String url) {
+        trailerUrl = url;
+        View b = findViewById(R.id.btn_detail_trailer);
+        if (b == null) return;
+        b.setVisibility(url != null ? View.VISIBLE : View.GONE);
+        b.setOnClickListener(v -> {
+            if (trailerUrl == null) return;
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(trailerUrl)));
+            } catch (Exception e) {
+                Toast.makeText(this, "Tidak ada aplikasi untuk memutar trailer", Toast.LENGTH_SHORT).show();
+            }
+        });
+        if (newTvLayout && b instanceof MaterialButton) applyTvPillColors((MaterialButton) b, b.hasFocus());
+    }
+
+    private void showSimilar(List<JSONObject> items) {
+        View section = findViewById(R.id.layout_detail_similar);
+        RecyclerView rv = findViewById(R.id.rv_detail_similar);
+        if (section == null || rv == null || items.isEmpty()) return;
+        float d = getResources().getDisplayMetrics().density;
+        boolean tv = TvFocusHelper.isTv(this);
+        AnimeAdapter a = new AnimeAdapter(this);
+        a.setCompactCard(Math.round((tv ? 112 : 96) * d), Math.round((tv ? 150 : 128) * d));
+        rv.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
+        rv.setAdapter(a);
+        a.setData(items);
+        section.setVisibility(View.VISIBLE);
+        if (newTvLayout) setupTvSimilarSlide(section, rv);
+    }
+
+    /**
+     * TV: bagian "Mirip dengan ini" menunggu di bawah layar. Saat fokus turun ke sana, kolom
+     * detail bergeser naik setinggi bagian itu; saat fokus kembali ke atas, posisinya pulih.
+     */
+    private void setupTvSimilarSlide(View section, RecyclerView rv) {
+        final View column = findViewById(R.id.layout_detail_tv_column);
+        if (column == null) return;
+        section.post(() -> section.setTranslationY(section.getHeight() + 16 * getResources().getDisplayMetrics().density));
+        // Turun dari baris episode ke kartu pertama "Mirip dengan ini".
+        if (rvEpisodes != null) rvEpisodes.setNextFocusDownId(R.id.rv_detail_similar);
+        rv.setNextFocusUpId(R.id.rv_episodes);
+        getWindow().getDecorView().getViewTreeObserver().addOnGlobalFocusChangeListener((oldF, newF) -> {
+            boolean in = newF != null && isDescendant(section, newF);
+            if (in == similarShown) return;
+            similarShown = in;
+            float shift = section.getHeight() + 16 * getResources().getDisplayMetrics().density;
+            column.animate().translationY(in ? -shift : 0f).setDuration(220).start();
+            section.animate().translationY(in ? 0f : shift).setDuration(220).start();
+        });
+    }
+
+    private static boolean isDescendant(View parent, View v) {
+        for (android.view.ViewParent p = v.getParent(); p != null; p = p.getParent()) {
+            if (p == parent) return true;
+        }
+        return v == parent;
     }
 
     private void updateTvFocusChains() {
@@ -270,8 +406,9 @@ public class DetailActivity extends Activity {
         lastResumeTimeMs = SystemClock.uptimeMillis();
         updateQuickPlayButton();
         if (adapter != null) {
-            adapter.notifyDataSetChanged();
+            adapter.refreshWatched();
         }
+        loadWatchedFromBackend();
         updateTvFocusChains();
         if (TvFocusHelper.isTv(this)) {
             // Alihkan fokus remote TV ke tombol lanjutkan atau daftar episode (jangan tertinggal di btnBack)
@@ -296,37 +433,193 @@ public class DetailActivity extends Activity {
                 return true;
             }
         }
+        // TV: dari "Mirip dengan ini", atas/back kembali ke baris episode. Posisi layout tidak ikut
+        // bergeser bersama animasi, jadi pencarian fokus bawaan bisa melompat ke tombol Putar.
+        if (newTvLayout && similarShown && event.getAction() == KeyEvent.ACTION_DOWN
+                && (event.getKeyCode() == KeyEvent.KEYCODE_DPAD_UP || event.getKeyCode() == KeyEvent.KEYCODE_BACK)
+                && rvEpisodes != null && rvEpisodes.getChildCount() > 0) {
+            if (event.getRepeatCount() == 0) rvEpisodes.requestFocus();
+            return true;
+        }
         return super.dispatchKeyEvent(event);
     }
 
+    private void attachTvPillFocus(View v) {
+        if (v == null) return;
+        v.setFocusable(true);
+        v.setFocusableInTouchMode(false);
+        v.setOnFocusChangeListener((view, hasFocus) -> {
+            float s = hasFocus ? 1.06f : 1f;
+            view.animate().cancel();
+            view.animate().scaleX(s).scaleY(s).setDuration(80).withLayer().start();
+            if (view instanceof com.google.android.material.button.MaterialButton) {
+                applyTvPillColors((com.google.android.material.button.MaterialButton) view, hasFocus);
+            }
+        });
+    }
+
+    private static void applyTvPillColors(com.google.android.material.button.MaterialButton b, boolean focused) {
+        int fg = focused ? 0xFF101012 : 0xFFF2F0EC;
+        b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(focused ? 0xFFF2F0EC : 0x33FFFFFF));
+        b.setStrokeWidth(0);
+        b.setTextColor(fg);
+        b.setIconTint(android.content.res.ColorStateList.valueOf(fg));
+    }
+
     private void updateQuickPlayButton() {
-        int lastEp = prefs.getInt("last_ep_" + slug, -1);
+        int lastEp = lastPlayedEp();
+        if (newTvLayout && btnQuickPlay instanceof com.google.android.material.button.MaterialButton) {
+            com.google.android.material.button.MaterialButton mb = (com.google.android.material.button.MaterialButton) btnQuickPlay;
+            mb.setIconResource(R.drawable.ic_play);
+            mb.setText(lastEp > 0 ? "Lanjutkan · Ep " + lastEp : "Putar · Ep 1");
+            applyTvPillColors(mb, mb.hasFocus());
+            return;
+        }
         if (btnQuickPlay instanceof com.google.android.material.button.MaterialButton) {
             com.google.android.material.button.MaterialButton mb = (com.google.android.material.button.MaterialButton) btnQuickPlay;
             mb.setAllCaps(false);
             mb.setIconResource(R.drawable.ic_play);
             if (lastEp > 0) {
-                mb.setText("Lanjutkan · 第 " + lastEp + " 話");
-                mb.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF00F0FF));
-                mb.setTextColor(0xFF0A0C14);
-                mb.setIconTint(android.content.res.ColorStateList.valueOf(0xFF0A0C14));
-                mb.setStrokeColor(android.content.res.ColorStateList.valueOf(0xFF00F0FF));
+                mb.setText("Lanjutkan · Ep " + lastEp);
+                mb.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Palette.accent));
+                mb.setTextColor(0xFF101012);
+                mb.setIconTint(android.content.res.ColorStateList.valueOf(0xFF101012));
+                mb.setStrokeColor(android.content.res.ColorStateList.valueOf(Palette.accent));
                 mb.setStrokeWidth((int) (1 * getResources().getDisplayMetrics().density));
             } else {
-                mb.setText("Putar · 第 1 話");
-                mb.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF00F0FF));
-                mb.setTextColor(0xFF0A0C14);
-                mb.setIconTint(android.content.res.ColorStateList.valueOf(0xFF0A0C14));
-                mb.setStrokeColor(android.content.res.ColorStateList.valueOf(0xFF00F0FF));
+                mb.setText("Putar · Ep 1");
+                mb.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Palette.accent));
+                mb.setTextColor(0xFF101012);
+                mb.setIconTint(android.content.res.ColorStateList.valueOf(0xFF101012));
+                mb.setStrokeColor(android.content.res.ColorStateList.valueOf(Palette.accent));
                 mb.setStrokeWidth((int) (1 * getResources().getDisplayMetrics().density));
             }
         } else {
             if (lastEp > 0) {
-                btnQuickPlay.setText("Lanjutkan · 第 " + lastEp + " 話");
+                btnQuickPlay.setText("Lanjutkan · Ep " + lastEp);
             } else {
-                btnQuickPlay.setText("Putar · 第 1 話");
+                btnQuickPlay.setText("Putar · Ep 1");
             }
         }
+    }
+
+    private boolean autoplayPending = false;
+    /** Episode terakhir dari riwayat (mis. tersinkron dari perangkat lain); dipakai bila progres lokal kosong. */
+    private int resumeEp = 0;
+
+    private int lastPlayedEp() {
+        int ep = prefs.getInt("last_ep_" + slug, -1);
+        return ep > 0 ? ep : (resumeEp > 0 ? resumeEp : -1);
+    }
+    /** Tampilan TV baru (key art + baris episode); false = layout klasik. */
+    private boolean newTvLayout = false;
+
+    /** Ambil daftar episode selesai dari backend, lalu gabungkan ke tanda lokal. */
+    private void loadWatchedFromBackend() {
+        if (slug == null || slug.isEmpty()) return;
+        final String s0 = slug;
+        new Thread(() -> {
+            try {
+                String u = "http://127.0.0.1:8767/api/progress/watched?slug=" + URLEncoder.encode(s0, "UTF-8");
+                HttpURLConnection conn = (HttpURLConnection) new URL(u).openConnection();
+                conn.setConnectTimeout(2000);
+                conn.setReadTimeout(3000);
+                java.io.InputStream in = conn.getInputStream();
+                String body = new String(readAllBytesCompat(in), java.nio.charset.StandardCharsets.UTF_8);
+                in.close();
+                conn.disconnect();
+                JSONArray arr = new JSONObject(body).optJSONObject("data").optJSONArray("episodes");
+                Set<Integer> got = new HashSet<>();
+                if (arr != null) for (int i = 0; i < arr.length(); i++) got.add(arr.optInt(i));
+                runOnUiThread(() -> {
+                    if (isFinishing() || !s0.equals(slug)) return;
+                    syncedWatched.clear();
+                    syncedWatched.addAll(got);
+                    if (adapter != null) adapter.refreshWatched();
+                });
+            } catch (Exception ignored) {}
+        }).start();
+    }
+
+    private static byte[] readAllBytesCompat(java.io.InputStream in) throws java.io.IOException {
+        java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+        byte[] buf = new byte[4096];
+        int n;
+        while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+        return bo.toByteArray();
+    }
+
+    private boolean isEpisodeWatched(int ep) {
+        return syncedWatched.contains(ep) || prefs.getBoolean("watched_" + slug + "_" + ep, false);
+    }
+
+    /** Menu tahan OK / tekan lama pada ubin episode. */
+    private void showEpisodeActions(int ep) {
+        final boolean watched = isEpisodeWatched(ep);
+        final List<Integer> earlier = new ArrayList<>();
+        for (int e : originalEpisodes) if (e < ep) earlier.add(e);
+        List<String> labels = new ArrayList<>();
+        labels.add(watched ? "Tandai belum ditonton" : "Tandai sudah ditonton");
+        if (!earlier.isEmpty()) labels.add("Tandai Ep " + earlier.get(0) + "\u2013" + earlier.get(earlier.size() - 1) + " sudah ditonton");
+        labels.add("Putar episode ini");
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Episode " + ep)
+                .setItems(labels.toArray(new String[0]), (d, which) -> {
+                    String pick = labels.get(which);
+                    if (pick.startsWith("Putar")) {
+                        playEpisode(ep);
+                    } else if (pick.startsWith("Tandai Ep")) {
+                        setEpisodesWatched(earlier, true);
+                    } else {
+                        List<Integer> one = new ArrayList<>();
+                        one.add(ep);
+                        setEpisodesWatched(one, !watched);
+                    }
+                })
+                .setNegativeButton("Batal", null)
+                .show();
+    }
+
+    private void setEpisodesWatched(List<Integer> eps, boolean watched) {
+        if (eps.isEmpty()) return;
+        SharedPreferences.Editor ed = prefs.edit();
+        SharedPreferences.Editor pe = getSharedPreferences("tatap_player_prefs", MODE_PRIVATE).edit();
+        for (int e : eps) {
+            if (watched) {
+                ed.putBoolean("watched_" + slug + "_" + e, true);
+                syncedWatched.add(e);
+            } else {
+                ed.remove("watched_" + slug + "_" + e);
+                pe.remove("prog_" + slug + "_" + e).remove("dur_" + slug + "_" + e);
+                syncedWatched.remove(e);
+            }
+        }
+        ed.apply();
+        pe.apply();
+        if (adapter != null) adapter.refreshWatched();
+        Toast.makeText(this, (eps.size() == 1 ? "Episode " + eps.get(0) : eps.size() + " episode")
+                + (watched ? " ditandai sudah ditonton" : " ditandai belum ditonton"), Toast.LENGTH_SHORT).show();
+        final String s0 = slug;
+        final List<Integer> copy = new ArrayList<>(eps);
+        new Thread(() -> {
+            try {
+                JSONObject b = new JSONObject();
+                b.put("slug", s0);
+                b.put("episodes", new JSONArray(copy));
+                b.put("watched", watched);
+                HttpURLConnection conn = (HttpURLConnection) new URL("http://127.0.0.1:8767/api/progress/watched").openConnection();
+                conn.setRequestMethod("POST");
+                conn.setRequestProperty("Content-Type", "application/json");
+                conn.setDoOutput(true);
+                conn.setConnectTimeout(2000);
+                conn.setReadTimeout(5000);
+                java.io.OutputStream os = conn.getOutputStream();
+                os.write(b.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                os.close();
+                conn.getResponseCode();
+                conn.disconnect();
+            } catch (Exception ignored) {}
+        }).start();
     }
 
     private void playEpisode(int ep) {
@@ -366,6 +659,7 @@ public class DetailActivity extends Activity {
         intent.putExtra("title", title);
         intent.putExtra("poster", poster);
         intent.putExtra("type", type);
+        if (synopsis != null) intent.putExtra("synopsis", synopsis.length() > 600 ? synopsis.substring(0, 600) : synopsis);
         intent.putIntegerArrayListExtra("episode_list", new ArrayList<>(originalEpisodes));
         startActivity(intent);
     }
@@ -424,6 +718,16 @@ public class DetailActivity extends Activity {
                         if (pbLoading != null) pbLoading.setVisibility(View.GONE);
                         originalEpisodes.clear();
                         originalEpisodes.addAll(list);
+                        if (autoplayPending && !list.isEmpty() && btnQuickPlay != null) {
+                            // Dari tombol "Lanjutkan" di hero beranda TV: langsung putar.
+                            autoplayPending = false;
+                            int playEp = getIntent().getIntExtra("play_ep", 0);
+                            if (playEp > 0 && list.contains(playEp)) {
+                                btnQuickPlay.post(() -> playEpisode(playEp));
+                            } else {
+                                btnQuickPlay.post(() -> btnQuickPlay.performClick());
+                            }
+                        }
                         if ((synopsis == null || synopsis.trim().isEmpty() || apiSynopsis.length() > synopsis.length()) && !apiSynopsis.trim().isEmpty()) {
                             synopsis = apiSynopsis;
                             setupSynopsis(apiSynopsis);
@@ -527,14 +831,14 @@ public class DetailActivity extends Activity {
             if (statusVal != null && !statusVal.trim().isEmpty()) {
                 String sLower = statusVal.trim().toLowerCase();
                 if (sLower.contains("finish") || sLower.contains("tamat") || sLower.contains("completed")) {
-                    tvStatus.setText("完結 · TAMAT");
+                    tvStatus.setText("Tamat");
                     tvStatus.setBackgroundResource(R.drawable.bg_detail_status_finished);
-                    tvStatus.setTextColor(0xFFFF5252);
+                    tvStatus.setTextColor(0xFFE0645C);
                     tvStatus.setVisibility(View.VISIBLE);
                 } else if (sLower.contains("releas") || sLower.contains("airing") || sLower.contains("ongoing")) {
-                    tvStatus.setText("放送中 · ON AIR");
+                    tvStatus.setText("Sedang tayang");
                     tvStatus.setBackgroundResource(R.drawable.bg_detail_status_ongoing);
-                    tvStatus.setTextColor(0xFF00E676);
+                    tvStatus.setTextColor(0xFF6FBF8A);
                     tvStatus.setVisibility(View.VISIBLE);
                 } else {
                     tvStatus.setVisibility(View.GONE);
@@ -661,7 +965,7 @@ public class DetailActivity extends Activity {
         layoutSynopsis.setVisibility(View.VISIBLE);
         tvSynopsis.setText(synopsisText.trim());
         isSynopsisExpanded = false;
-        final int defaultLines = TvFocusHelper.isTv(this) ? 3 : 2;
+        final int defaultLines = TvFocusHelper.isTv(this) && !newTvLayout ? 3 : 2;
         tvSynopsis.setMaxLines(defaultLines);
         btnToggleSynopsis.setText("Selengkapnya ▼");
 
@@ -698,7 +1002,7 @@ public class DetailActivity extends Activity {
             }
             ranges.add(new EpisodeRange(1, total, "Semua (" + total + ")", true));
 
-            int lastPlayedEp = prefs.getInt("last_ep_" + slug, -1);
+            int lastPlayedEp = lastPlayedEp();
             activeRange = ranges.get(0);
             if (lastPlayedEp > 0) {
                 for (int i = 0; i < ranges.size() - 1; i++) {
@@ -740,18 +1044,20 @@ public class DetailActivity extends Activity {
         private final List<Integer> episodes = new ArrayList<>();
         private int cachedLastPlayedEp = -1;
         private final Set<Integer> cachedWatchedSet = new HashSet<>();
+        private final boolean tvLayout = newTvLayout;
 
         public void setEpisodes(List<Integer> list) {
             episodes.clear();
+            if (list != null) episodes.addAll(list);
+            refreshWatched();
+        }
+
+        /** Hitung ulang status tonton (tanda lokal + backend) lalu gambar ulang. */
+        public void refreshWatched() {
             cachedWatchedSet.clear();
-            cachedLastPlayedEp = prefs.getInt("last_ep_" + slug, -1);
-            if (list != null) {
-                episodes.addAll(list);
-                for (int ep : list) {
-                    if (prefs.getBoolean("watched_" + slug + "_" + ep, false)) {
-                        cachedWatchedSet.add(ep);
-                    }
-                }
+            cachedLastPlayedEp = lastPlayedEp();
+            for (int ep : episodes) {
+                if (isEpisodeWatched(ep)) cachedWatchedSet.add(ep);
             }
             notifyDataSetChanged();
         }
@@ -759,7 +1065,7 @@ public class DetailActivity extends Activity {
         @NonNull
         @Override
         public EpisodeViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_episode, parent, false);
+            View view = LayoutInflater.from(parent.getContext()).inflate(tvLayout ? R.layout.item_episode_tv : R.layout.item_episode, parent, false);
             return new EpisodeViewHolder(view);
         }
 
@@ -770,30 +1076,47 @@ public class DetailActivity extends Activity {
 
             if (ep == cachedLastPlayedEp) {
                 // Last played episode: Apple System Blue (Nomor Saja) / Flat Electric Cyan
-                holder.card.setCardBackgroundColor(0xFF142436);
-                holder.card.setStrokeColor(0xFF00F0FF);
-                holder.tvTitle.setTextColor(0xFF00F0FF);
+                holder.card.setCardBackgroundColor(0xFF2A2116);
+                holder.card.setStrokeColor(Palette.accent);
+                holder.tvTitle.setTextColor(Palette.accent);
                 holder.tvTitle.setTypeface(null, android.graphics.Typeface.BOLD);
                 holder.tvBadge.setVisibility(View.GONE);
             } else if (cachedWatchedSet.contains(ep)) {
                 // Watched episode: Flat Muted Surface
-                holder.card.setCardBackgroundColor(0xFF121520);
-                holder.card.setStrokeColor(0xFF1F2436);
+                holder.card.setCardBackgroundColor(Palette.surface);
+                holder.card.setStrokeColor(0xFF26262B);
                 holder.tvTitle.setTextColor(0xFF71798E);
                 holder.tvTitle.setTypeface(null, android.graphics.Typeface.NORMAL);
                 holder.tvBadge.setVisibility(View.GONE);
             } else {
                 // Unwatched episode: Flat Anime Surface
-                holder.card.setCardBackgroundColor(0xFF181C2B);
-                holder.card.setStrokeColor(0xFF22273D);
+                holder.card.setCardBackgroundColor(Palette.surfaceElevated);
+                holder.card.setStrokeColor(Palette.border);
                 holder.tvTitle.setTextColor(0xFFFFFFFF);
                 holder.tvTitle.setTypeface(null, android.graphics.Typeface.NORMAL);
                 holder.tvBadge.setVisibility(View.GONE);
             }
 
+            if (tvLayout) {
+                // Ubin TV punya ruang untuk status tonton.
+                if (ep == cachedLastPlayedEp) {
+                    holder.tvBadge.setText("Terakhir ditonton");
+                    holder.tvBadge.setTextColor(Palette.accent);
+                    holder.tvBadge.setVisibility(View.VISIBLE);
+                } else if (cachedWatchedSet.contains(ep)) {
+                    holder.tvBadge.setText("Sudah ditonton");
+                    holder.tvBadge.setTextColor(0xFF71798E);
+                    holder.tvBadge.setVisibility(View.VISIBLE);
+                }
+            }
+
             holder.itemView.setOnClickListener(v -> {
                 HapticHelper.performClick(v);
                 playEpisode(ep);
+            });
+            holder.itemView.setOnLongClickListener(v -> {
+                showEpisodeActions(ep);
+                return true;
             });
         }
 
@@ -812,7 +1135,8 @@ public class DetailActivity extends Activity {
                 card = itemView.findViewById(R.id.card_episode);
                 tvTitle = itemView.findViewById(R.id.tv_ep_title);
                 tvBadge = itemView.findViewById(R.id.tv_ep_status_badge);
-                TvFocusHelper.attachFocusScale(itemView, 1.08f, 6f);
+                if (tvLayout) TvFocusHelper.attachCardFocus(card);
+                else TvFocusHelper.attachFocusScale(itemView, 1.08f, 6f);
             }
         }
     }
@@ -842,12 +1166,12 @@ public class DetailActivity extends Activity {
             boolean isSel = (selectedRange != null && selectedRange.label.equals(r.label));
             if (isSel) {
                 holder.card.setCardBackgroundColor(0xFF1E293B);
-                holder.card.setStrokeColor(0xFF38BDF8);
-                holder.tvLabel.setTextColor(0xFF38BDF8);
+                holder.card.setStrokeColor(Palette.accent);
+                holder.tvLabel.setTextColor(Palette.accent);
             } else {
-                holder.card.setCardBackgroundColor(0xFF161B26);
+                holder.card.setCardBackgroundColor(0xFF1A1A1D);
                 holder.card.setStrokeColor(0xFF2A3347);
-                holder.tvLabel.setTextColor(0xFF94A3B8);
+                holder.tvLabel.setTextColor(0xFFA3A09A);
             }
             holder.itemView.setOnClickListener(v -> {
                 HapticHelper.performTick(v);
@@ -951,7 +1275,7 @@ public class DetailActivity extends Activity {
             holder.tvTitle.setText(relTitle);
 
             if ("PREQUEL".equalsIgnoreCase(relType)) {
-                holder.tvBadge.setTextColor(0xFF38BDF8); // Cyan
+                holder.tvBadge.setTextColor(Palette.accent); // Cyan
             } else if ("SEQUEL".equalsIgnoreCase(relType)) {
                 holder.tvBadge.setTextColor(0xFFC084FC); // Purple
             } else if ("MOVIE".equalsIgnoreCase(relFormat)) {
@@ -959,7 +1283,7 @@ public class DetailActivity extends Activity {
             } else if ("OVA".equalsIgnoreCase(relFormat) || "SPECIAL".equalsIgnoreCase(relFormat) || "ONA".equalsIgnoreCase(relFormat)) {
                 holder.tvBadge.setTextColor(0xFF34D399); // Emerald / Mint
             } else {
-                holder.tvBadge.setTextColor(0xFF94A3B8); // Slate
+                holder.tvBadge.setTextColor(0xFFA3A09A); // Slate
             }
 
             holder.itemView.setOnClickListener(v -> {
@@ -1023,25 +1347,32 @@ public class DetailActivity extends Activity {
     private void updateBookmarkUI(boolean bookmarked) {
         this.isBookmarked = bookmarked;
         if (btnBookmark == null) return;
+        if (newTvLayout && btnBookmark instanceof com.google.android.material.button.MaterialButton) {
+            com.google.android.material.button.MaterialButton mb = (com.google.android.material.button.MaterialButton) btnBookmark;
+            mb.setText(bookmarked ? "Tersimpan" : "Favorit");
+            mb.setIconResource(bookmarked ? R.drawable.ic_star_filled : R.drawable.ic_star_outline);
+            applyTvPillColors(mb, mb.hasFocus());
+            return;
+        }
         if (bookmarked) {
-            btnBookmark.setText("[ 推し · TERSIMPAN ]");
-            btnBookmark.setTextColor(0xFFFFB800);
+            btnBookmark.setText("Tersimpan");
+            btnBookmark.setTextColor(0xFFD9B25C);
             btnBookmark.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF2A2210));
             if (btnBookmark instanceof com.google.android.material.button.MaterialButton) {
                 com.google.android.material.button.MaterialButton mb = (com.google.android.material.button.MaterialButton) btnBookmark;
                 mb.setAllCaps(false);
                 mb.setIconResource(R.drawable.ic_star_filled);
-                mb.setIconTint(android.content.res.ColorStateList.valueOf(0xFFFFB800));
+                mb.setIconTint(android.content.res.ColorStateList.valueOf(0xFFD9B25C));
             }
         } else {
-            btnBookmark.setText("[ ＋ 推し · FAVORIT ]");
-            btnBookmark.setTextColor(0xFF00F0FF);
-            btnBookmark.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF181C2B));
+            btnBookmark.setText("+ Favorit");
+            btnBookmark.setTextColor(Palette.accent);
+            btnBookmark.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Palette.surfaceElevated));
             if (btnBookmark instanceof com.google.android.material.button.MaterialButton) {
                 com.google.android.material.button.MaterialButton mb = (com.google.android.material.button.MaterialButton) btnBookmark;
                 mb.setAllCaps(false);
                 mb.setIconResource(R.drawable.ic_star_outline);
-                mb.setIconTint(android.content.res.ColorStateList.valueOf(0xFF00F0FF));
+                mb.setIconTint(android.content.res.ColorStateList.valueOf(Palette.accent));
             }
         }
     }

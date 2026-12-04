@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Id beranda TV dideklarasikan di main agar kode Java tetap terkompilasi untuk flavor mobile. -->
+<resources>
+    <item name="btn_tab_beranda" type="id" />
+    <item name="rv_home_rows" type="id" />
+</resources>

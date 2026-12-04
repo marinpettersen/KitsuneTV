@@ -112,7 +112,7 @@ def test_dialog_command_help_descriptions_use_sans_serif():
         content = f.read()
 
     # Title should not be monospace
-    assert 'android:text="Daftar Perintah (:command)"' in content
+    assert 'android:text="Menu"' in content
     # Descriptions of commands should use sans-serif and text_caption
     assert 'android:fontFamily="sans-serif"' in content
     assert 'android:textSize="@dimen/text_caption"' in content

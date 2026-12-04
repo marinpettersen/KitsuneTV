@@ -73,15 +73,15 @@ def test_design_language_consistency_top_and_bottom():
     css_content = STYLE_CSS.read_text(encoding="utf-8")
 
     # Top bar gradient & shadow
-    assert "linear-gradient(180deg,rgba(14,16,21,0.98)" in css_content or "linear-gradient(180deg, rgba(14, 16, 21, 0.98)" in css_content
+    assert "linear-gradient(180deg,rgba(17,17,19,0.98)" in css_content or "linear-gradient(180deg, rgba(14, 16, 21, 0.98)" in css_content
     assert "0 4px 20px" in css_content
 
     # Bottom bar symmetrical complementary gradient & upward shadow
-    assert "linear-gradient(0deg,rgba(14,16,21,0.98)" in css_content or "linear-gradient(0deg, rgba(14, 16, 21, 0.98)" in css_content
+    assert "linear-gradient(0deg,rgba(17,17,19,0.98)" in css_content or "linear-gradient(0deg, rgba(14, 16, 21, 0.98)" in css_content
     assert "0 -4px 20px" in css_content
 
     # Matching surface backgrounds for tabs and search input
-    assert "background:rgba(18,21,28,0.85)" in css_content or "background: rgba(18, 21, 28, 0.85)" in css_content
+    assert "background:rgba(23,23,26,0.85)" in css_content or "background: rgba(23, 23, 26, 0.85)" in css_content
     assert "border-radius:10px" in css_content or "border-radius: 10px" in css_content or "border-radius:9px" in css_content
 
 
@@ -92,7 +92,7 @@ def test_javascript_event_listeners_wired():
 
     # Brand click handler
     assert "head-brand" in app_js
-    assert 'setView("musim")' in app_js or "setView('musim')" in app_js
+    assert 'setView("beranda")' in app_js or "setView('beranda')" in app_js
 
     # Forward slash keyboard shortcut in term.js focuses bottom search prompt
     assert 'e.key==="/"' in term_js or 'e.key === "/"' in term_js

@@ -47,9 +47,9 @@ def test_focused_card_zoom_transform_and_elevation():
 
     # Verify zoom scale on selected/focused card
     assert ".poster-card.sel" in content
-    assert "scale(1.20)" in content or "scale(1.15)" in content
-    assert "scale(1.28)" in content
-    assert "scale(1.30)" in content
+    assert "scale(1.20)" not in content  # kartu tidak lagi zoom besar
+    assert "scale(1.04)" in content and "scale(1.28)" not in content
+    assert "scale(1.30)" not in content
 
     # Verify z-index elevation so zoomed card pops above adjacent cards
     assert "z-index:45" in content or "z-index: 45" in content or "z-index:25" in content
@@ -67,7 +67,7 @@ def test_zoomed_card_visual_glow_and_image_scale():
     # Image scales smoothly inside zoomed card
     assert "scale(1.08)" in content or "scale(1.06)" in content
     # Box shadow glow
-    assert "rgba(56,189,248" in content
+    assert "rgba(232,162,92" in content
     # TV focus zoom
     assert ".poster-card.tv-focus" in content
     # Light theme zoom

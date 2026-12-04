@@ -623,6 +623,10 @@ def _model_chain(prov: str, model: str):
     chain = [model]
     if prov in FREE_TIER_CATALOG:
         chain += FREE_TIER_CATALOG[prov].get("chain", [])
+    # Model live (dari fetch_live_models) menggantikan katalog yang mungkin sudah pensiun.
+    for (cp, _), (_, res) in list(_LIVE_MODELS_CACHE.items()):
+        if cp == prov:
+            chain += [m["id"] for m in res.get("models", [])[:6]]
     seen, out = set(), []
     for m in chain:
         if m and m not in seen:
@@ -3231,3 +3235,75 @@ async def call_mymemory_translate(cues, src, tgt, timeout=30.0):
 def estimate_chars(cues):
     """Total chars for quota accounting."""
     return sum(len(c.get("text", "")) for c in (cues or []))
+
+
+# ---- Daftar model live dari provider (mengikuti key pengguna) ----------------
+# Katalog di atas hanya cadangan: nama model gratis sering berganti/pensiun.
+_LIVE_MODELS_CACHE = {}
+_LIVE_MODELS_TTL = 3600
+_NON_CHAT = _re.compile(r"embed|tts|whisper|guard|imagen|image|veo|audio|native-audio|live|aqa|robotics|computer-use|moderation|transcribe|playai|orpheus|lyria|music", _re.I)
+
+
+def _sort_live(prov: str, ids):
+    pref = FREE_TIER_CATALOG.get(prov, {}).get("chain", [])
+    rank = {m: i for i, m in enumerate(pref)}
+    return sorted(set(ids), key=lambda m: (rank.get(m, len(rank)), m))
+
+
+async def fetch_live_models(apikey: str, apiurl: str = "") -> dict:
+    """Ambil model yang benar-benar tersedia untuk key ini (endpoint /models OpenAI-compatible).
+
+    Return {"provider", "source": "live"|"catalog", "models": [{"id","tag","desc"}]}.
+    OpenRouter: hanya model berharga 0 (gratis). Gemini: hanya keluarga Flash/Gemma yang punya
+    kuota gratis. Gagal/tidak dikenal -> katalog bawaan.
+    """
+    key = (apikey or "").strip()
+    prov = detect_provider_from_key(key)[0] if key else detect_provider(apiurl)
+    cat = FREE_TIER_CATALOG.get(prov, {})
+    fallback = {"provider": prov, "source": "catalog", "models": list(cat.get("models", []))}
+    base = cat.get("url")
+    if not base or (not key and prov != "openrouter"):
+        return fallback
+
+    import hashlib
+    ck = (prov, hashlib.sha256(key.encode()).hexdigest()[:16])
+    hit = _LIVE_MODELS_CACHE.get(ck)
+    if hit and _time.time() - hit[0] < _LIVE_MODELS_TTL:
+        return hit[1]
+
+    headers = {"Authorization": "Bearer " + key} if key else {}
+    try:
+        async with _httpx.AsyncClient(timeout=8.0) as client:
+            r = await client.get(base.rstrip("/") + "/models", headers=headers)
+        if r.status_code != 200:
+            return fallback
+        data = r.json().get("data") or []
+    except Exception:
+        return fallback
+
+    ids = []
+    for m in data:
+        mid = str(m.get("id") or "")
+        if mid.startswith("models/"):
+            mid = mid[7:]
+        if not mid or _NON_CHAT.search(mid):
+            continue
+        if prov == "openrouter":
+            p = m.get("pricing") or {}
+            if str(p.get("prompt")) not in ("0", "0.0") or str(p.get("completion")) not in ("0", "0.0"):
+                continue
+        elif prov == "google":
+            if not (("gemini" in mid and "flash" in mid) or mid.startswith("gemma-3")):
+                continue
+        ids.append(mid)
+    if not ids:
+        return fallback
+
+    desc = {m["id"]: m for m in cat.get("models", [])}
+    models = []
+    for mid in _sort_live(prov, ids)[:40]:
+        known = desc.get(mid)
+        models.append({"id": mid, "tag": known["tag"] if known else "Gratis", "desc": known["desc"] if known else ""})
+    out = {"provider": prov, "source": "live", "models": models}
+    _LIVE_MODELS_CACHE[ck] = (_time.time(), out)
+    return out

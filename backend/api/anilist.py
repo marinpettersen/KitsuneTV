@@ -380,6 +380,92 @@ query ($id: Int) {
 """
 
 
+SIMILAR_QUERY = """
+query ($search: String, $id: Int) {
+  Media(search: $search, id: $id, type: ANIME) {
+    id
+    trailer { id site thumbnail }
+    relations { edges { relationType node { id type format } } }
+    recommendations(sort: RATING_DESC, perPage: 16) {
+      nodes {
+        rating
+        mediaRecommendation {
+          id
+          title { romaji english }
+          format
+          seasonYear
+          averageScore
+          isAdult
+          genres
+          coverImage { large }
+        }
+      }
+    }
+  }
+}
+"""
+
+_ADULT_GENRES = {"hentai", "ecchi", "erotica"}
+
+
+def anime_similar(search_query: str):
+    """Rekomendasi AniList ("Mirip dengan ini") + trailer untuk satu judul.
+    Return {"trailer": {"site","id","thumbnail"} | None, "items": [...]}. Judul dewasa dibuang."""
+    out = {"trailer": None, "items": []}
+    if not search_query or not search_query.strip() or _is_rate_limited():
+        return out
+    def fetch(variables):
+        try:
+            r = _get_al_client().post(ANILIST_URL, json={"query": SIMILAR_QUERY, "variables": variables})
+            if r.status_code != 200:
+                _record_rate_limit(r)
+                return {}
+            return (r.json().get("data") or {}).get("Media") or {}
+        except Exception:
+            return {}
+
+    media = fetch({"search": search_query.strip()})
+    if not media:
+        return out
+    nodes = list(((media.get("recommendations") or {}).get("nodes") or []))
+    if len(nodes) < 4:
+        # Sekuel sering hanya punya sedikit rekomendasi: tambahkan milik prekuel/induknya.
+        prequels = [((e or {}).get("node") or {}) for e in ((media.get("relations") or {}).get("edges") or [])
+                    if (e or {}).get("relationType") in ("PREQUEL", "PARENT")]
+        prequels = [n for n in prequels if n.get("type") == "ANIME" and n.get("id")]
+        # Utamakan prekuel berformat TV, bukan shorts/OVA.
+        prequels.sort(key=lambda n: 0 if n.get("format") == "TV" else 1)
+        if prequels:
+            nodes += ((fetch({"id": prequels[0]["id"]}).get("recommendations") or {}).get("nodes") or [])
+    tr = media.get("trailer") or {}
+    if tr.get("id") and (tr.get("site") or "").lower() in ("youtube", "dailymotion"):
+        out["trailer"] = {"site": tr["site"].lower(), "id": tr["id"], "thumbnail": tr.get("thumbnail") or ""}
+    seen = {media.get("id")}
+    for node in nodes:
+        m = (node or {}).get("mediaRecommendation") or {}
+        if not m.get("id") or m.get("isAdult") or m["id"] in seen:
+            continue
+        seen.add(m["id"])
+        genres = [g for g in (m.get("genres") or []) if g]
+        if any(g.lower() in _ADULT_GENRES for g in genres):
+            continue
+        t = m.get("title") or {}
+        title = t.get("english") or t.get("romaji") or ""
+        if not title or "hentai" in title.lower():
+            continue
+        out["items"].append({
+            "anilist_id": m["id"],
+            "title": title,
+            "title_romaji": t.get("romaji") or title,
+            "format": m.get("format") or "",
+            "year": m.get("seasonYear"),
+            "score": round((m.get("averageScore") or 0) / 10.0, 1),
+            "genres": genres,
+            "poster": (m.get("coverImage") or {}).get("large") or "",
+        })
+    return out
+
+
 def anime_relations(search_query: str):
     """Ambil relasi franchise anime (Prequel, Sequel, Parent, Side Story, dll) dari AniList,
     termasuk menelusuri rantai prekuel ke belakang untuk menemukan karya awal (Season 1)."""

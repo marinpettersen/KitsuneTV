@@ -17,7 +17,7 @@ def test_web_desktop_player_cinema_polish():
     assert "linear-gradient(180deg,rgba(255,255,255,0.06)" in css
     assert ".sub-size{display:inline-flex;gap:2px;background:rgba(255,255,255,0.05)" in css
     assert ".gesture-osd{" in css
-    assert "box-shadow:0 0 8px rgba(56,189,248,0.55)" in css
+    assert "0 0 8px rgba(232,162,92,0.55)" not in css  # tanpa glow aksen
     assert ".ambient-stage{position:relative;border-radius:10px;border:1px solid rgba(255,255,255,0.08)" in css
 
 
@@ -61,8 +61,8 @@ def test_android_exoplayer_layout_and_timebar_polish():
 
     java_text = PLAYER_JAVA.read_text(encoding="utf-8")
     assert "DefaultTimeBar" in java_text
-    assert "dtb.setPlayedColor(0xFF38BDF8)" in java_text
-    assert "dtb.setScrubberColor(0xFF38BDF8)" in java_text
+    assert "dtb.setPlayedColor(0xFFE8A25C)" in java_text
+    assert "dtb.setScrubberColor(0xFFE8A25C)" in java_text
     assert "R.drawable.bg_player_bottom_scrim" in java_text
     assert "R.drawable.bg_exo_play_center" in java_text
     assert "R.drawable.bg_exo_icon_btn" in java_text

@@ -24,7 +24,8 @@ def test_dialog_command_help_cleaned_up_items():
         assert item_id not in content, f"ID redundan {item_id} masih ditemukan di dialog_command_help.xml"
 
 def test_dialog_command_help_retained_items():
-    """Memverifikasi bahwa 12 item perintah utilitas/sistem/AI tetap dipertahankan di dialog_command_help.xml."""
+    """Item menu yang tersisa setelah dikelompokkan (Tontonan, Subtitle AI, Aplikasi).
+    Preset key/model AI digabung ke satu item "Pengaturan AI" (cmd_item_ai)."""
     xml_path = os.path.join(ROOT_DIR, "android", "app", "src", "main", "res", "layout", "dialog_command_help.xml")
     with open(xml_path, "r", encoding="utf-8") as f:
         content = f.read()
@@ -34,11 +35,6 @@ def test_dialog_command_help_retained_items():
         "cmd_item_source",
         "cmd_item_ping",
         "cmd_item_ai",
-        "cmd_item_apikey",
-        "cmd_item_gemini",
-        "cmd_item_groq",
-        "cmd_item_ollama",
-        "cmd_item_model",
         "cmd_item_logs",
         "cmd_item_update",
         "cmd_item_clear",
@@ -82,11 +78,6 @@ def test_main_activity_show_command_help_dialog_sync():
         "cmd_item_source",
         "cmd_item_ping",
         "cmd_item_ai",
-        "cmd_item_apikey",
-        "cmd_item_gemini",
-        "cmd_item_groq",
-        "cmd_item_ollama",
-        "cmd_item_model",
         "cmd_item_logs",
         "cmd_item_update",
         "cmd_item_clear",

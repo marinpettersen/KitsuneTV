@@ -105,7 +105,7 @@ public class AppUpdateManager {
 
         isChecking = true;
         if (listener != null) {
-            listener.onStatus("> tatap$ Memeriksa pembaruan rilis Tatap...", false);
+            listener.onStatus("> kitsune$ Memeriksa pembaruan rilis KitsuneTV...", false);
         }
         Toast.makeText(activity, "Memeriksa pembaruan rilis...", Toast.LENGTH_SHORT).show();
 
@@ -155,9 +155,9 @@ public class AppUpdateManager {
                         showUpdateDialog(activity, data);
                     } else {
                         if (listener != null) {
-                            listener.onStatus("> tatap$ Tatap v" + currentVer + " adalah versi terbaru.", false);
+                            listener.onStatus("> kitsune$ KitsuneTV v" + currentVer + " adalah versi terbaru.", false);
                         }
-                        Toast.makeText(activity, "✓ Tatap v" + currentVer + " sudah versi terbaru!", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(activity, "✓ KitsuneTV v" + currentVer + " sudah versi terbaru!", Toast.LENGTH_SHORT).show();
                     }
                 });
 
@@ -180,7 +180,7 @@ public class AppUpdateManager {
 
                 // 1. Direct Tier 1: GitHub REST API
                 try {
-                    URL u = new URL("https://api.github.com/repos/asfaraguest/tatap/releases/latest");
+                    URL u = new URL("https://api.github.com/repos/marinpettersen/tatap/releases/latest");
                     HttpURLConnection c = (HttpURLConnection) u.openConnection();
                     c.setRequestProperty("User-Agent", "Tatap-App/Android");
                     c.setRequestProperty("Accept", "application/vnd.github.v3+json");
@@ -203,7 +203,7 @@ public class AppUpdateManager {
                 // 2. Direct Tier 2: GitHub Web Releases Redirect (Bebas Rate-Limit 403)
                 if (data == null) {
                     try {
-                        URL u = new URL("https://github.com/asfaraguest/tatap/releases/latest");
+                        URL u = new URL("https://github.com/marinpettersen/tatap/releases/latest");
                         HttpURLConnection c = (HttpURLConnection) u.openConnection();
                         c.setInstanceFollowRedirects(false);
                         c.setRequestProperty("User-Agent", "Mozilla/5.0 (Android; Mobile)");
@@ -222,7 +222,7 @@ public class AppUpdateManager {
                 // 3. Direct Tier 3: GitHub Raw Fastly CDN (VERSION)
                 if (data == null) {
                     try {
-                        URL u = new URL("https://raw.githubusercontent.com/asfaraguest/tatap/main/VERSION");
+                        URL u = new URL("https://raw.githubusercontent.com/marinpettersen/tatap/main/VERSION");
                         HttpURLConnection c = (HttpURLConnection) u.openConnection();
                         c.setRequestProperty("User-Agent", "Tatap-App/Android");
                         c.setConnectTimeout(8000);
@@ -234,7 +234,7 @@ public class AppUpdateManager {
                             if (latestClean != null) {
                                 latestClean = latestClean.trim().replaceFirst("^v", "");
                                 String tag = "v" + latestClean;
-                                data = buildReleasePayload(activity, latestClean, tag, "Tatap " + tag, "Pembaruan rilis " + tag + " terdeteksi dari repositori resmi.", "https://github.com/asfaraguest/tatap/releases/tag/" + tag);
+                                data = buildReleasePayload(activity, latestClean, tag, "Tatap " + tag, "Pembaruan rilis " + tag + " terdeteksi dari repositori resmi.", "https://github.com/marinpettersen/tatap/releases/tag/" + tag);
                             }
                         }
                         c.disconnect();
@@ -254,8 +254,8 @@ public class AppUpdateManager {
                             if (listener != null) listener.onStatus("> tatap$ Pembaruan rilis v" + latestVer + " tersedia!", false);
                             showUpdateDialog(activity, finalData);
                         } else {
-                            if (listener != null) listener.onStatus("> tatap$ Tatap v" + currentVer + " adalah versi terbaru.", false);
-                            Toast.makeText(activity, "✓ Tatap v" + currentVer + " sudah versi terbaru!", Toast.LENGTH_SHORT).show();
+                            if (listener != null) listener.onStatus("> kitsune$ KitsuneTV v" + currentVer + " adalah versi terbaru.", false);
+                            Toast.makeText(activity, "✓ KitsuneTV v" + currentVer + " sudah versi terbaru!", Toast.LENGTH_SHORT).show();
                         }
                     });
                     return;
@@ -294,13 +294,13 @@ public class AppUpdateManager {
             data.put("release_name", name);
             data.put("notes", notes != null ? notes : "");
             data.put("body", notes != null ? notes : "");
-            data.put("release_url", htmlUrl != null ? htmlUrl : ("https://github.com/asfaraguest/tatap/releases/tag/" + tag));
+            data.put("release_url", htmlUrl != null ? htmlUrl : ("https://github.com/marinpettersen/tatap/releases/tag/" + tag));
 
             boolean hasUpdate = compareSemVer(latestVer, installedVer) > 0;
             data.put("has_update", hasUpdate);
 
             JSONObject assets = new JSONObject();
-            String base = "https://github.com/asfaraguest/tatap/releases/download/" + tag;
+            String base = "https://github.com/marinpettersen/tatap/releases/download/" + tag;
             assets.put("android", base + "/tatap-release-" + tag + ".apk");
             assets.put("android_tv", base + "/tatap-tv-release-" + tag + ".apk");
             assets.put("windows", base + "/tatap-windows-x64-portable.zip");
@@ -363,7 +363,7 @@ public class AppUpdateManager {
         String currentVer = data.optString("current_version", getInstalledVersion(activity));
         String latestVer = data.optString("latest_version", currentVer);
         String notes = data.optString("notes", data.optString("body", ""));
-        String releaseUrl = data.optString("release_url", "https://github.com/asfaraguest/tatap/releases/latest");
+        String releaseUrl = data.optString("release_url", "https://github.com/marinpettersen/tatap/releases/latest");
 
         if (tvBadge != null) {
             tvBadge.setText("v" + currentVer + " ➔ v" + latestVer);
@@ -648,7 +648,7 @@ public class AppUpdateManager {
             conn.setInstanceFollowRedirects(true);
             conn.setConnectTimeout(15000);
             conn.setReadTimeout(30000);
-            conn.setRequestProperty("User-Agent", "Tatap-Android (https://github.com/asfaraguest/tatap)");
+            conn.setRequestProperty("User-Agent", "Tatap-Android (https://github.com/marinpettersen/tatap)");
 
             int status = conn.getResponseCode();
             if (status == HttpURLConnection.HTTP_MOVED_PERM ||
@@ -686,7 +686,7 @@ public class AppUpdateManager {
                 this.pendingApkFile = apkFile;
                 new AlertDialog.Builder(activity)
                         .setTitle("Izin Pemasangan Aplikasi")
-                        .setMessage("Tatap memerlukan izin untuk memasang pembaruan langsung dari berkas APK resmi bertanda tangan. Silakan aktifkan 'Izinkan dari sumber ini' pada layar pengaturan.")
+                        .setMessage("KitsuneTV memerlukan izin untuk memasang pembaruan langsung dari berkas APK resmi bertanda tangan. Silakan aktifkan 'Izinkan dari sumber ini' pada layar pengaturan.")
                         .setPositiveButton("Buka Pengaturan", (d, w) -> {
                             try {
                                 Intent intent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES);

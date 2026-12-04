@@ -119,5 +119,7 @@ dependencies {
     implementation 'androidx.media3:media3-exoplayer:1.2.1'
     implementation 'androidx.media3:media3-exoplayer-hls:1.2.1'
     implementation 'androidx.media3:media3-ui:1.2.1'
+    // QR untuk "Atur dari HP" (tempel API key dari HP ke TV). Java murni, tanpa native lib.
+    implementation 'com.google.zxing:core:3.5.3'
 }
 

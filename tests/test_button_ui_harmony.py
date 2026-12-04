@@ -13,7 +13,7 @@ def test_button_squircle_tokens():
 
     # 3. Quick Play primary CTA
     assert re.search(r'\.btn-quick-play\s*\{[^}]*border-radius:\s*8px', content), ".btn-quick-play must have 8px squircle radius"
-    assert re.search(r'\.btn-quick-play\s*\{[^}]*color:\s*#04101c', content), ".btn-quick-play must have #04101c dark contrast text"
+    assert re.search(r'\.btn-quick-play\s*\{[^}]*color:\s*#1a1206', content), ".btn-quick-play must have #1a1206 dark contrast text"
 
     # 4. Detail action buttons & chips
     assert re.search(r'\.detail-action-btn\s*\{[^}]*border-radius:\s*8px', content), ".detail-action-btn must have 8px squircle radius"
@@ -24,9 +24,9 @@ def test_button_squircle_tokens():
 
     # 6. AniSkip buttons
     assert re.search(r'\.art-aniskip-btn\s*\{[^}]*border-radius:\s*8px', content), ".art-aniskip-btn must have 8px squircle radius"
-    assert re.search(r'\.art-aniskip-btn\s*\{[^}]*color:\s*#04101c', content), ".art-aniskip-btn must have #04101c text"
+    assert re.search(r'\.art-aniskip-btn\s*\{[^}]*color:\s*#1a1206', content), ".art-aniskip-btn must have #1a1206 text"
     assert re.search(r'\.pm-skip-btn\s*\{[^}]*border-radius:\s*8px', content), ".pm-skip-btn must have 8px squircle radius"
-    assert re.search(r'\.pm-skip-btn\s*\{[^}]*color:\s*#04101c', content), ".pm-skip-btn must have #04101c text"
+    assert re.search(r'\.pm-skip-btn\s*\{[^}]*color:\s*#1a1206', content), ".pm-skip-btn must have #1a1206 text"
 
     # 7. Modal Buttons
     assert re.search(r'\.ai-actions-row\s+\.btn-primary[^{]*\{[^}]*border-radius:\s*8px', content), ".btn-primary must have 8px squircle radius"
@@ -40,8 +40,8 @@ def test_toast_and_art_notice_hud():
 
     # Global Toast HUD (Top Right Corner)
     assert re.search(r'\.toast\s*\{[^}]*border-radius:\s*8px', content), ".toast must have 8px radius"
-    assert re.search(r'\.toast\s*\{[^}]*background:\s*rgba\(13,\s*17,\s*26', content), ".toast must have obsidian dark background"
-    assert re.search(r'\.toast\s*\{[^}]*border:\s*1px solid rgba\(56,\s*189,\s*248,\s*0\.45\)', content), ".toast must have cyan border"
+    assert re.search(r'\.toast\s*\{[^}]*background:\s*rgba\(18,\s*18,\s*20', content), ".toast must have graphite dark background"
+    assert re.search(r'\.toast\s*\{[^}]*border:\s*1px solid rgba\(232,\s*162,\s*92,\s*0\.45\)', content), ".toast must have accent border"
     assert re.search(r'\.toast\s*\{[^}]*top:\s*72px', content), ".toast must float at top: 72px"
     assert re.search(r'\.toast\s*\{[^}]*right:\s*24px', content), ".toast must align to right: 24px"
 
@@ -49,7 +49,7 @@ def test_toast_and_art_notice_hud():
     assert re.search(r'\.art-video-player\s+\.art-notice\s*\{[^}]*top:\s*20px', content), ".art-notice must float at top: 20px"
     assert re.search(r'\.art-video-player\s+\.art-notice\s*\{[^}]*right:\s*20px', content), ".art-notice must align to right: 20px"
     assert re.search(r'\.art-video-player\s+\.art-notice-inner\s*\{[^}]*border-radius:\s*8px', content), ".art-notice-inner must have 8px radius"
-    assert re.search(r'\.art-video-player\s+\.art-notice-inner\s*\{[^}]*border:\s*1px solid rgba\(56,\s*189,\s*248,\s*0\.45\)', content), ".art-notice-inner must have cyan border"
+    assert re.search(r'\.art-video-player\s+\.art-notice-inner\s*\{[^}]*border:\s*1px solid rgba\(232,\s*162,\s*92,\s*0\.45\)', content), ".art-notice-inner must have accent border"
 
 def test_button_spring_micro_physics():
     css_path = Path(__file__).resolve().parent.parent / "frontend" / "css" / "style.css"

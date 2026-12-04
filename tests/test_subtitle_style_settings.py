@@ -39,7 +39,7 @@ def test_subtitle_style_settings_in_app_js():
     # 4. Pastikan pilihan warna font mendukung putih, kuning emas, cyan cyber, hijau lembut, sakura pink
     assert "#ffffff" in app_js
     assert "#facc15" in app_js
-    assert "#38bdf8" in app_js
+    assert "#e8a25c" in app_js
     assert "#4ade80" in app_js
     assert "#f472b6" in app_js
 

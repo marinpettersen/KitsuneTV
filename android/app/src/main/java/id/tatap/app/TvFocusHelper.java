@@ -26,7 +26,6 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 
 public class TvFocusHelper {
-    private static final int COLOR_FOCUSED_STROKE = Color.parseColor("#0A84FF");
     private static final int COLOR_NORMAL_STROKE = Color.parseColor("#2C2C34");
 
     public static boolean isTv(Context context) {
@@ -46,6 +45,22 @@ public class TvFocusHelper {
         return !pm.hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN);
     }
 
+    /** Tampilan TV non-Klasik (hero beranda + detail dengan key art). Bisa diganti di Menu. */
+    public static boolean useNewTvLayout(Context context) {
+        return isTv(context) && !"klasik".equals(homeLayout(context));
+    }
+
+    /**
+     * Tata letak Beranda TV: "modern" (hero + baris), "grid" (hero + kisi poster) atau "klasik"
+     * (baris tanpa hero). Pengaturan lama pref_tv_layout_new (Baru/Klasik) tetap dihormati.
+     */
+    public static String homeLayout(Context context) {
+        android.content.SharedPreferences sp = context.getSharedPreferences("tatap_player_prefs", Context.MODE_PRIVATE);
+        String v = sp.getString("pref_tv_home_layout", null);
+        if ("modern".equals(v) || "grid".equals(v) || "klasik".equals(v)) return v;
+        return sp.getBoolean("pref_tv_layout_new", true) ? "modern" : "klasik";
+    }
+
     public static void attachFocusScale(final View view, final float targetScale, final float elevationDp) {
         if (view == null) return;
         view.setFocusable(true);
@@ -61,6 +76,8 @@ public class TvFocusHelper {
                     .scaleX(scale)
                     .scaleY(scale)
                     .setDuration(80)
+                    // withLayer() dipertahankan: diukur di MiTV-MOSR4, tanpa layer
+                    // jank navigasi grid naik (kartu digambar ulang tiap frame animasi).
                     .withLayer()
                     .setInterpolator(new android.view.animation.DecelerateInterpolator())
                     .start();
@@ -73,11 +90,21 @@ public class TvFocusHelper {
             // Sorot border secara dinamis tanpa mengubah strokeWidth (mencegah requestLayout & outline thrashing)
             if (v instanceof MaterialCardView) {
                 MaterialCardView card = (MaterialCardView) v;
-                card.setStrokeColor(hasFocus ? COLOR_FOCUSED_STROKE : COLOR_NORMAL_STROKE);
+                card.setStrokeColor(hasFocus ? Palette.accent : COLOR_NORMAL_STROKE);
+                // Cincin tebal sebagai foreground: hanya invalidate, tidak memicu layout ulang.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && isTv(card.getContext())) {
+                    if (card.getTag(R.id.tag_orig_foreground) == null) {
+                        card.setTag(R.id.tag_orig_foreground, card.getForeground() != null ? card.getForeground() : NO_FOREGROUND);
+                    }
+                    Object orig = card.getTag(R.id.tag_orig_foreground);
+                    card.setForeground(hasFocus
+                            ? androidx.core.content.ContextCompat.getDrawable(card.getContext(), R.drawable.bg_card_focus_ring)
+                            : (orig instanceof android.graphics.drawable.Drawable ? (android.graphics.drawable.Drawable) orig : null));
+                }
             } else if (v instanceof MaterialButton) {
                 MaterialButton btn = (MaterialButton) v;
-                btn.setStrokeColor(ColorStateList.valueOf(hasFocus ? COLOR_FOCUSED_STROKE : Color.parseColor("#33FFFFFF")));
-                btn.setBackgroundTintList(ColorStateList.valueOf(hasFocus ? Color.parseColor("#1E2B45") : Color.parseColor("#CC161B26")));
+                btn.setStrokeColor(ColorStateList.valueOf(hasFocus ? Palette.accent : Color.parseColor("#33FFFFFF")));
+                btn.setBackgroundTintList(ColorStateList.valueOf(hasFocus ? Color.parseColor("#2A2620") : Color.parseColor("#CC1A1A1D")));
             } else if (v instanceof ImageButton
                     || (v != null && (v.getId() == androidx.media3.ui.R.id.exo_rew
                     || v.getId() == androidx.media3.ui.R.id.exo_rew_with_amount
@@ -93,16 +120,18 @@ public class TvFocusHelper {
             } else if (v.getBackground() instanceof GradientDrawable) {
                 GradientDrawable gd = (GradientDrawable) v.getBackground().mutate();
                 if (hasFocus) {
-                    gd.setStroke((int) (2f * density), COLOR_FOCUSED_STROKE);
+                    gd.setStroke((int) (2f * density), Palette.accent);
                 } else {
-                    gd.setStroke((int) (1f * density), Color.parseColor("#2B3448"));
+                    gd.setStroke((int) (1f * density), Color.parseColor("#33302B"));
                 }
             }
         });
     }
 
+    private static final Object NO_FOREGROUND = new Object();
+
     public static void attachCardFocus(final MaterialCardView card) {
-        attachFocusScale(card, 1.04f, 0f);
+        attachFocusScale(card, 1.07f, 6f);
     }
 
     /**

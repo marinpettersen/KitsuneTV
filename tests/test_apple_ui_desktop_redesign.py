@@ -27,11 +27,11 @@ def test_focus_visible_decoupled_from_tv_focus():
     # .tv-focus has TV specifications
     assert ".tv-focus {" in css or ".tv-focus\n{" in css
     assert "transform: scale(1.06) !important;" in css
-    assert "outline: 3px solid var(--accent, #38bdf8) !important;" in css
+    assert "outline: 3px solid var(--accent, #e8a25c) !important;" in css
 
     # :focus-visible is decoupled and uses calm Apple focus ring
     assert ":focus-visible {" in css or ":focus-visible\n{" in css
-    assert "box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px rgba(56, 189, 248, 0.45) !important;" in css
+    assert "box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px rgba(232,162,92, 0.45) !important;" in css
 
 
 def test_term_js_and_app_js_tv_focus_gating():
@@ -77,8 +77,8 @@ def test_poster_card_media_and_badges_refined():
 
     assert ".poster-card{background:transparent" in css or ".poster-card { background: transparent" in css
     assert ".pc-badge-ep{color:var(--accent)" in css
-    assert ".pc-badge-tamat{color:#34d399" in css
-    assert ".pc-badge-long{color:#fbbf24" in css
+    assert ".pc-badge-tamat{color:#6fbf8a" in css
+    assert ".pc-badge-long{color:#d9b25c" in css
 
 
 def test_mobile_and_android_compatibility_unbroken():

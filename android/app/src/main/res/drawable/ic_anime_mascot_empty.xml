@@ -6,12 +6,12 @@
 
     <!-- Anime Aura Glow (Cyan Soft Halo) -->
     <path
-        android:fillColor="#1500F0FF"
+        android:fillColor="#15E8A25C"
         android:pathData="M48,8 C26,8 8,26 8,48 C8,70 26,88 48,88 C70,88 88,70 88,48 C88,26 70,8 48,8 Z" />
 
     <!-- Cat Ears / Nekomimi Headset Left -->
     <path
-        android:fillColor="#FF2A85"
+        android:fillColor="#E8A25C"
         android:pathData="M24,28 L34,10 L38,30 Z" />
     <path
         android:fillColor="#FFD1E3"
@@ -19,7 +19,7 @@
 
     <!-- Cat Ears / Nekomimi Headset Right -->
     <path
-        android:fillColor="#FF2A85"
+        android:fillColor="#E8A25C"
         android:pathData="M72,28 L62,10 L58,30 Z" />
     <path
         android:fillColor="#FFD1E3"
@@ -42,22 +42,22 @@
 
     <!-- Anime Headphone Band -->
     <path
-        android:strokeColor="#00F0FF"
+        android:strokeColor="#E8A25C"
         android:strokeWidth="2.5"
         android:fillColor="#00000000"
         android:pathData="M24,40 C24,24 35,18 48,18 C61,18 72,24 72,40" />
 
     <!-- Headphone Cups Left & Right -->
     <path
-        android:fillColor="#00F0FF"
+        android:fillColor="#E8A25C"
         android:pathData="M20,38 L25,38 L25,48 L20,48 Z" />
     <path
-        android:fillColor="#00F0FF"
+        android:fillColor="#E8A25C"
         android:pathData="M71,38 L76,38 L76,48 L71,48 Z" />
 
     <!-- Anime Big Eyes Left -->
     <path
-        android:fillColor="#00F0FF"
+        android:fillColor="#E8A25C"
         android:pathData="M35,46 C35,43 38,41 40,41 C42,41 43,43 43,46 C43,49 42,51 40,51 C38,51 35,49 35,46 Z" />
     <path
         android:fillColor="#FFFFFF"
@@ -65,7 +65,7 @@
 
     <!-- Anime Big Eyes Right -->
     <path
-        android:fillColor="#00F0FF"
+        android:fillColor="#E8A25C"
         android:pathData="M53,46 C53,43 54,41 56,41 C58,41 61,43 61,46 C61,49 58,51 56,51 C54,51 53,49 53,46 Z" />
     <path
         android:fillColor="#FFFFFF"
@@ -73,15 +73,15 @@
 
     <!-- Anime Blush (Pink Cheeks) -->
     <path
-        android:fillColor="#33FF2A85"
+        android:fillColor="#33E8A25C"
         android:pathData="M31,50 C31,48 33,48 35,48 C37,48 37,50 35,52 C33,52 31,51 31,50 Z" />
     <path
-        android:fillColor="#33FF2A85"
+        android:fillColor="#33E8A25C"
         android:pathData="M59,50 C59,48 61,48 63,48 C65,48 65,50 63,52 C61,52 59,51 59,50 Z" />
 
     <!-- Cute Smiling Anime Mouth -->
     <path
-        android:strokeColor="#FF2A85"
+        android:strokeColor="#E8A25C"
         android:strokeWidth="1.2"
         android:strokeLineCap="round"
         android:fillColor="#00000000"
@@ -91,13 +91,13 @@
     <!-- Screen/Frame Background (Flat Slate) -->
     <path
         android:fillColor="#151928"
-        android:strokeColor="#00F0FF"
+        android:strokeColor="#E8A25C"
         android:strokeWidth="1.5"
         android:pathData="M22,64 L74,64 C76,64 78,66 78,68 L78,82 C78,84 76,86 74,86 L22,86 C20,86 18,84 18,82 L18,68 C18,66 20,64 22,64 Z" />
 
     <!-- Cute Empty Screen Content (Kanji Watermark & Scanline) -->
     <path
-        android:strokeColor="#3000F0FF"
+        android:strokeColor="#30E8A25C"
         android:strokeWidth="1"
         android:pathData="M26,72 L70,72 M26,78 L56,78" />
 

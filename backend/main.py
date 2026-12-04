@@ -6,12 +6,13 @@ from fastapi.responses import JSONResponse, FileResponse, Response, StreamingRes
 from fastapi.staticfiles import StaticFiles
 from contextlib import asynccontextmanager
 from config import APP_PORT, APP_HOST, HI_BASE, HI_UA
-from database import init_db, get_search_cache, set_search_cache, get_episode_cache, get_episode_cache_modes, set_episode_cache, update_episode_cache_skip_times, delete_episode_cache, clear_episode_cache_for_slug, get_cached_episode, cache_episode, add_history, get_history, clear_history, save_progress, get_progress, clear_progress, add_bookmark, remove_bookmark, get_bookmarks, is_bookmarked, clear_bookmarks, get_setting, get_settings_bulk, set_setting, get_browse_cache, set_browse_cache, get_slug_map, set_slug_map, get_mal_map, set_mal_map, get_subtitle_cache, set_subtitle_cache, delete_subtitle_cache, clear_os_merge_subtitle_cache, get_today_char_count, add_today_char_count
+from database import init_db, get_search_cache, set_search_cache, get_episode_cache, get_episode_cache_modes, set_episode_cache, update_episode_cache_skip_times, delete_episode_cache, clear_episode_cache_for_slug, get_cached_episode, cache_episode, add_history, get_history, remove_history, clear_history, save_progress, get_progress, clear_progress, get_watched_episodes, set_episodes_watched, get_progress_map, _is_watched_row, add_bookmark, remove_bookmark, get_bookmarks, is_bookmarked, clear_bookmarks, get_setting, get_settings_bulk, set_setting, get_browse_cache, set_browse_cache, get_slug_map, set_slug_map, get_mal_map, set_mal_map, get_subtitle_cache, set_subtitle_cache, delete_subtitle_cache, clear_os_merge_subtitle_cache, get_today_char_count, add_today_char_count
 from api import hianime as hi
 from api import anilist as al
 from api import otakudesu as otaku
 from api import aniskip
 from api import anichan
+from api import anipm
 import httpx
 
 # ---------------------------------------------------------------------------
@@ -137,6 +138,11 @@ async def lifespan(app: FastAPI):
     # bersifat "ignore on read" — tanpa sweeper ini tabel cache (terutama
     # subtitle_cache yang menyimpan payload VTT utuh) tumbuh tanpa batas.
     try:
+        from api import sync as _sync
+        _spawn_background(_sync.run_forever())
+    except Exception:
+        pass
+    try:
         from database import purge_expired_caches
         removed = await purge_expired_caches()
         total = sum(v for v in removed.values() if v)
@@ -196,6 +202,27 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Penjaga akses lokal: backend menyimpan API key AI dan bisa diubah/dimatikan lewat API,
+# jadi situs lain yang dibuka di browser yang sama tidak boleh memanggilnya.
+# - Origin asing ditolak (blokir pencurian key, CSRF ke /api/settings & /api/shutdown).
+# - Host non-lokal ditolak saat bind ke loopback (blokir DNS rebinding).
+# /api/ping dikecualikan karena bootscreen file:// (Origin "null") memakainya untuk menunggu backend.
+_LOCAL_ORIGIN_RE = re.compile(r"^https?://(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$")
+_LOCAL_HOSTNAMES = {"127.0.0.1", "localhost", "[::1]", "testserver", "test"}  # 2 terakhir: host test-client, tidak bisa di-resolve DNS
+
+
+@app.middleware("http")
+async def _local_only_guard(request, call_next):
+    if request.url.path != "/api/ping":
+        origin = request.headers.get("origin")
+        if origin and not _LOCAL_ORIGIN_RE.match(origin):
+            return JSONResponse({"success": False, "error": "origin ditolak"}, status_code=403)
+        if APP_HOST in ("127.0.0.1", "localhost", "::1"):
+            host = re.sub(r":\d+$", "", (request.headers.get("host") or "").lower())
+            if host and host not in _LOCAL_HOSTNAMES:
+                return JSONResponse({"success": False, "error": "host ditolak"}, status_code=403)
+    return await call_next(request)
+
 def ok(data):
     return {"success": True, "data": data}
 def fail(msg):
@@ -248,7 +275,7 @@ async def check_update(force: bool = False):
 
     def build_official_assets(ver_clean):
         tag = f"v{ver_clean}" if not ver_clean.startswith("v") else ver_clean
-        base = f"https://github.com/asfaraguest/tatap/releases/download/{tag}"
+        base = f"https://github.com/marinpettersen/tatap/releases/download/{tag}"
         return {
             "android": f"{base}/tatap-release-{tag}.apk",
             "android_tv": f"{base}/tatap-tv-release-{tag}.apk",
@@ -258,7 +285,7 @@ async def check_update(force: bool = False):
 
     curr_clean = re.sub(r"^v", "", CURRENT_VERSION)
     headers = {
-        "User-Agent": f"Tatap-App/{CURRENT_VERSION} (https://github.com/asfaraguest/tatap)",
+        "User-Agent": f"Tatap-App/{CURRENT_VERSION} (https://github.com/marinpettersen/tatap)",
         "Accept": "application/vnd.github.v3+json, text/html;q=0.9, */*;q=0.8"
     }
 
@@ -267,7 +294,7 @@ async def check_update(force: bool = False):
 
     # TIER 1: GitHub REST API
     try:
-        url_api = "https://api.github.com/repos/asfaraguest/tatap/releases/latest"
+        url_api = "https://api.github.com/repos/marinpettersen/tatap/releases/latest"
         async with httpx.AsyncClient(timeout=12.0, follow_redirects=True) as client:
             resp = await client.get(url_api, headers=headers)
         if resp.status_code == 200:
@@ -312,7 +339,7 @@ async def check_update(force: bool = False):
                 "notes": notes_body,
                 "body": notes_body,
                 "published_at": rel_data.get("published_at") or "",
-                "release_url": rel_data.get("html_url") or f"https://github.com/asfaraguest/tatap/releases/tag/{tag_name}",
+                "release_url": rel_data.get("html_url") or f"https://github.com/marinpettersen/tatap/releases/tag/{tag_name}",
                 "assets": assets_out
             }
         else:
@@ -323,7 +350,7 @@ async def check_update(force: bool = False):
     # TIER 2: GitHub Web Releases Redirect (Bypasses API rate-limits 403 on CGNAT / cellular)
     if not out_payload:
         try:
-            url_web = "https://github.com/asfaraguest/tatap/releases/latest"
+            url_web = "https://github.com/marinpettersen/tatap/releases/latest"
             async with httpx.AsyncClient(timeout=12.0, follow_redirects=True) as client:
                 r_web = await client.get(url_web, headers=headers)
             if r_web.status_code == 200:
@@ -364,7 +391,7 @@ async def check_update(force: bool = False):
     # TIER 3: GitHub Raw Fastly CDN (VERSION & CHANGELOG.md)
     if not out_payload:
         try:
-            url_raw_ver = "https://raw.githubusercontent.com/asfaraguest/tatap/main/VERSION"
+            url_raw_ver = "https://raw.githubusercontent.com/marinpettersen/tatap/main/VERSION"
             async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as client:
                 r_raw = await client.get(url_raw_ver, headers=headers)
             if r_raw.status_code == 200 and r_raw.text.strip():
@@ -386,7 +413,7 @@ async def check_update(force: bool = False):
                     "notes": f"Pembaruan rilis Tatap {tag_name} terdeteksi dari repositori resmi.",
                     "body": f"Pembaruan rilis Tatap {tag_name} terdeteksi dari repositori resmi.",
                     "published_at": "",
-                    "release_url": f"https://github.com/asfaraguest/tatap/releases/tag/{tag_name}",
+                    "release_url": f"https://github.com/marinpettersen/tatap/releases/tag/{tag_name}",
                     "assets": build_official_assets(latest_clean)
                 }
         except Exception as e:
@@ -775,6 +802,8 @@ async def _build_airing_payload(page, safe_mode_int):
             "id": slug,
             "title": title,
             "poster": cover.get("large") or cover.get("medium") or "",
+            "banner": m.get("bannerImage") or "",
+            "poster_hd": cover.get("extraLarge") or "",
             "type": _format_to_type(m.get("format")),
             "eps": tot,
             "sub": tot,
@@ -1009,6 +1038,8 @@ async def seasonal(which: str = Query("", pattern="^(now|prev|airing)$|^$"),
                 "id": slug,
                 "title": title,
                 "poster": cover.get("large") or cover.get("medium") or "",
+                "banner": m.get("bannerImage") or "",
+                "poster_hd": cover.get("extraLarge") or "",
                 "type": _format_to_type(m.get("format")),
                 "eps": eps_tot,
                 "sub": eps_rel,
@@ -1571,6 +1602,47 @@ async def anime_detail_endpoint(slug: str):
     except Exception as e:
         return fail(str(e))
 
+@app.get("/api/anime/{slug}/similar")
+async def anime_similar_endpoint(slug: str, title: str = Query("")):
+    """"Mirip dengan ini" (rekomendasi AniList yang punya slug stream) + trailer."""
+    try:
+        if "hentai" in (slug or "").lower() or "hentai" in (title or "").lower():
+            return fail("Konten genre Hentai diblokir")
+        cache_key = f"similar_v1|{slug}"
+        cached = await get_browse_cache(cache_key, ttl=86400 * 3)
+        if cached:
+            return ok(cached)
+        loop = asyncio.get_running_loop()
+        search_query = title.strip() if title else slug.rsplit("-", 1)[0].replace("-", " ")
+        raw = await loop.run_in_executor(None, lambda: al.anime_similar(search_query))
+        sem = asyncio.Semaphore(3)
+
+        async def match(item):
+            async with sem:
+                s = await _match_slug_one(loop, item["title"], item["title_romaji"])
+            if s and s != slug and "hentai" not in s.lower():
+                fmt = (item.get("format") or "").upper()
+                return {
+                    "id": s, "slug": s, "title": item["title"], "poster": item["poster"],
+                    "score": item["score"], "year": item["year"] or "",
+                    "type": "TV" if fmt in ("TV", "TV_SHORT") else fmt,
+                    "genres": item["genres"],
+                }
+            return None
+
+        matched = await asyncio.gather(*(match(i) for i in raw["items"][:12]), return_exceptions=True)
+        items, seen = [], set()
+        for x in matched:
+            if isinstance(x, dict) and x["slug"] not in seen:
+                seen.add(x["slug"])
+                items.append(x)
+        data = {"slug": slug, "trailer": raw["trailer"], "items": items[:10]}
+        if items or raw["trailer"]:
+            await set_browse_cache(cache_key, data)
+        return ok(data)
+    except Exception as e:
+        return fail(str(e))
+
 @app.get("/api/anime/{slug}/relations")
 async def anime_relations_endpoint(slug: str, title: str = Query("")):
     """Ambil daftar season/prekuel/sekuel terkait untuk anime yang sedang dibuka."""
@@ -1862,6 +1934,39 @@ async def episode_skip_times(mal_id: str = Query(""), title: str = Query(""), sl
     except Exception as e:
         return fail(str(e))
 
+
+@app.get("/api/anipm/embed")
+async def anipm_embed(slug: str = Query(""), title: str = Query(""), ep: int = Query(1), mode: str = Query("sub"),
+                      sub: str = Query("id"), t: int = Query(0)):
+    """Cadangan terakhir: URL embed ani.pm untuk judul ini (dicari via AniList, tanpa judul dewasa)."""
+    try:
+        if "hentai" in (slug or "").lower() or "hentai" in (title or "").lower():
+            return fail("Konten genre Hentai diblokir")
+        query = (title or "").strip() or re.sub(r"-[a-z0-9]{5,10}$|-\d+$", "", slug or "").replace("-", " ").strip()
+        if not query:
+            return fail("Judul kosong")
+        cache_key = f"anipm_id_v1|{query.lower()}"
+        cached = await get_browse_cache(cache_key, ttl=86400 * 30)
+        anilist_id = int((cached or {}).get("anilist_id") or 0)
+        if not anilist_id:
+            loop = asyncio.get_running_loop()
+            anilist_id = await loop.run_in_executor(None, lambda: anipm.find_anilist_id(query))
+            if not anilist_id:
+                return fail(f"'{query}' tidak ditemukan di AniList untuk ani.pm")
+            await set_browse_cache(cache_key, {"anilist_id": anilist_id})
+        return ok({
+            "url": anipm.embed_url(anilist_id, ep, mode, sub, t),
+            "origin": anipm.ANIPM_BASE,
+            "anilist_id": anilist_id,
+        })
+    except Exception as e:
+        return fail(str(e))
+
+@app.get("/api/anipm/player")
+async def anipm_player():
+    """Halaman pemutar ani.pm mandiri untuk WebView Android/TV (parameter dibaca oleh JS-nya)."""
+    return Response(content=anipm.PLAYER_HTML, media_type="text/html; charset=utf-8",
+                    headers={"Cache-Control": "no-store"})
 
 @app.get("/api/stream/resolve")
 @app.get("/api/episode")
@@ -3872,9 +3977,56 @@ async def shutdown():
     threading.Thread(target=_do_exit, daemon=True).start()
     return ok({"message": "Server shutting down..."})
 
+_history_refresh_at = 0.0
+
+
+def _max_episode(payload) -> int:
+    try:
+        return max(int(e.get("ep") or 0) for e in (payload or {}).get("episodes") or [])
+    except (ValueError, TypeError, AttributeError):
+        return 0
+
+
+async def _refresh_history_episodes(slugs):
+    """Segarkan daftar episode judul di riwayat (paling banyak tiap 30 menit) agar badge
+    "Episode baru" muncul tanpa harus membuka detail. Satu per satu supaya tidak membebani sumber."""
+    for slug in slugs:
+        try:
+            if await get_browse_cache(f"episodes_v1|{slug}", ttl=6 * 3600) is None:
+                await episodes(slug)
+        except Exception:
+            pass
+
+
+async def _enrich_history(rows):
+    """Tambahkan latest_ep (dari cache daftar episode), ep_done, dan new_episode."""
+    prog = await get_progress_map([r.get("slug") for r in rows])
+    for r in rows:
+        slug = r.get("slug") or ""
+        ep = int(r.get("episode") or 0)
+        cached = await get_browse_cache(f"episodes_v1|{slug}", ttl=14 * 24 * 3600) if slug else None
+        latest = _max_episode(cached)
+        p, d = prog.get((slug, ep), (0, 0))
+        done = _is_watched_row(p, d)
+        r["latest_ep"] = latest
+        r["ep_done"] = done
+        r["new_episode"] = bool(done and latest > ep)
+    return rows
+
+
 @app.get("/api/history")
 async def history():
-    return ok(await get_history())
+    global _history_refresh_at
+    rows = await get_history()
+    try:
+        rows = await _enrich_history(rows)
+    except Exception:
+        pass
+    now = time.time()
+    if rows and now - _history_refresh_at > 1800:
+        _history_refresh_at = now
+        asyncio.create_task(_refresh_history_episodes([r["slug"] for r in rows[:8] if r.get("slug")]))
+    return ok(rows)
 
 @app.post("/api/history")
 async def save_hist(body: dict = None):
@@ -3888,11 +4040,19 @@ async def save_hist(body: dict = None):
         body.get("poster", ""),
         body.get("type", "")
     )
+    _sync_poke()
+    return ok(True)
+
+@app.delete("/api/history/{slug}")
+async def del_hist_one(slug: str):
+    await remove_history(slug)
+    _sync_poke()
     return ok(True)
 
 @app.delete("/api/history")
 async def del_hist():
     await clear_history()
+    _sync_poke()
     return ok(True)
 
 def _format_time_sec(sec: int) -> str:
@@ -3944,7 +4104,31 @@ async def save_watch_progress(body: dict = None):
     progress = int(body.get("progress", 0))
     duration = int(body.get("duration", 0))
     await save_progress(slug, int(ep_val), progress, duration)
+    _sync_poke()
     return ok(True)
+
+@app.get("/api/progress/watched")
+async def list_watched_episodes(slug: str = Query("")):
+    if not slug:
+        return fail("Slug wajib diisi")
+    return ok({"slug": slug, "episodes": await get_watched_episodes(slug)})
+
+@app.post("/api/progress/watched")
+async def mark_watched_episodes(body: dict = None):
+    """Body: {slug, episodes: [int], watched: bool}. Dipakai menu tandai ditonton di detail."""
+    body = body or {}
+    slug = (body.get("slug") or "").strip()
+    try:
+        eps = [int(e) for e in (body.get("episodes") or [])]
+    except (TypeError, ValueError):
+        return fail("Episode harus berupa angka")
+    if not slug or not eps:
+        return fail("Slug dan episode wajib diisi")
+    if len(eps) > 5000:
+        return fail("Terlalu banyak episode")
+    n = await set_episodes_watched(slug, eps, bool(body.get("watched", True)))
+    _sync_poke()
+    return ok({"updated": n})
 
 @app.delete("/api/progress")
 async def delete_watch_progress(slug: str = Query(""), ep: int = Query(None), episode: int = Query(None), body: dict = None):
@@ -3954,6 +4138,7 @@ async def delete_watch_progress(slug: str = Query(""), ep: int = Query(None), ep
     if not s:
         return fail("Slug wajib diisi")
     await clear_progress(s, int(e) if e is not None else None)
+    _sync_poke()
     return ok(True)
 
 @app.get("/api/bookmarks")
@@ -3976,6 +4161,7 @@ async def save_bookmark(body: dict = None):
         eps=str(body.get("eps", "")),
         score=float(body.get("score") or 0.0)
     )
+    _sync_poke()
     return ok(True)
 
 @app.delete("/api/bookmarks/{slug}")
@@ -3983,18 +4169,61 @@ async def delete_one_bookmark(slug: str):
     slug_clean = (slug or "").strip()
     _ANIME_FAILOVER_CACHE.pop(slug_clean, None)
     await remove_bookmark(slug_clean)
+    _sync_poke()
     return ok(True)
 
 @app.delete("/api/bookmarks")
 async def del_all_bookmarks():
     _ANIME_FAILOVER_CACHE.clear()
     await clear_bookmarks()
+    _sync_poke()
     return ok(True)
+
+def _sync_poke():
+    """Riwayat/progres/favorit berubah: kirim ke perangkat lain sebentar lagi (bila sinkron aktif)."""
+    try:
+        from api import sync
+        sync.poke()
+    except Exception:
+        pass
+
+@app.get("/api/sync")
+async def sync_status_api():
+    from api import sync
+    return ok(await sync.status())
+
+@app.post("/api/sync")
+async def sync_action_api(body: dict = None):
+    """action: new (buat kode), join (pakai kode dari perangkat lain), now (sinkron sekarang), off,
+    ai (enabled: true/false, ikut sinkronkan pengaturan AI terenkripsi)."""
+    from api import sync
+    body = body or {}
+    action = str(body.get("action") or "now")
+    if action in ("new", "join"):
+        code = sync.new_code() if action == "new" else str(body.get("code") or "").strip()
+        if not sync.CODE_RE.match(code):
+            return fail("Kode sinkron tidak valid")
+        await sync.set_code(code)
+    elif action == "off":
+        await sync.set_code("")
+    elif action == "ai":
+        await sync.set_ai(bool(body.get("enabled")))
+    elif action != "now":
+        return fail("Aksi tidak dikenal")
+    if action != "off" and await get_setting("sync_code", ""):
+        await sync.sync_now()
+    return ok(await sync.status())
 
 @app.get("/api/bookmarks/check")
 async def check_bookmark(slug: str = ""):
     return ok({"bookmarked": await is_bookmarked(slug)})
 
+
+def _mask_key(v):
+    """Key AI tidak pernah dikirim utuh ke UI: cukup prefix (untuk deteksi provider) + 4 akhir."""
+    if not v:
+        return ""
+    return "****" if len(v) <= 12 else v[:8] + "…" + v[-4:]
 
 @app.get("/api/settings")
 async def get_set():
@@ -4016,7 +4245,7 @@ async def get_set():
         "sub_lang": _v("sub_lang", "English"),
         # Translate API (opsional). User isi via settings panel. Fallback ke
         # MyMemory kalau kosong. translate_apikey tidak pernah di-log.
-        "translate_apikey": _v("translate_apikey", ""),
+        "translate_apikey": _mask_key(_v("translate_apikey", "")),
         "translate_model": _v("translate_model", "gemini-3.1-flash-lite"),
         "translate_apiurl": _v("translate_apiurl", "https://generativelanguage.googleapis.com/v1beta/openai"),
         "translate_custom_prompt": _v("translate_custom_prompt", ""),
@@ -4032,7 +4261,10 @@ async def set_set(body: dict = None):
         if isinstance(val, str):
             val = val.strip().strip("\"'").strip()
             body["translate_apikey"] = val
-            if val:
+            # Form web mengirim balik nilai tersamar dari GET: jangan timpa key asli.
+            if val and val == _mask_key(await get_setting("translate_apikey", "")):
+                body.pop("translate_apikey")
+            elif val:
                 from api.translate import detect_provider_from_key
                 _, inferred_model, inferred_url = detect_provider_from_key(val)
                 if not body.get("translate_model"):
@@ -4040,11 +4272,31 @@ async def set_set(body: dict = None):
                 if not body.get("translate_apiurl"):
                     body["translate_apiurl"] = inferred_url
 
+    ai_changed = False
     for k in ("quality", "mode", "player", "sub_lang", "preferred_source", "safe_mode",
               "translate_apikey", "translate_model", "translate_apiurl", "translate_custom_prompt"):
         if k in body:
+            if k.startswith("translate_") and str(body[k] or "") != str(await get_setting(k, "") or ""):
+                ai_changed = True
             await set_setting(k, body[k])
+    if ai_changed:
+        from api import sync
+        await sync.mark_ai_changed()
+        _sync_poke()
     return await get_set()
+
+@app.post("/api/translate/models")
+async def get_translate_models_api(body: dict = None):
+    """Model yang tersedia untuk API key: key dari body (baru diketik) atau key tersimpan.
+    Nilai tersamar dari GET /api/settings dianggap 'pakai key tersimpan'."""
+    from api.translate import fetch_live_models
+    body = body or {}
+    stored = await get_setting("translate_apikey", "")
+    key = str(body.get("apikey") or "").strip()
+    if not key or key == _mask_key(stored):
+        key = stored
+    apiurl = str(body.get("apiurl") or "") or await get_setting("translate_apiurl", "")
+    return ok(await fetch_live_models(key, apiurl))
 
 @app.get("/api/translate/providers")
 async def get_translate_providers_api():

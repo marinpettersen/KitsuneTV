@@ -1,5 +1,5 @@
 var Tui = (function () {
-  var S = {view:"katalog",items:[],sel:-1,page:1,total:1,filter:{},promptFoc:false,seasonFilter:null,prevSel:-1,selApplied:-1,geom:null,cols:1};
+  var S = {view:"beranda",items:[],sel:-1,page:1,total:1,filter:{},promptFoc:false,seasonFilter:null,prevSel:-1,selApplied:-1,geom:null,cols:1};
   var MAXLOG = 200;
 
   function $(id){return document.getElementById(id);}
@@ -95,6 +95,7 @@ var Tui = (function () {
     if(cfBtn) cfBtn.classList.toggle("hidden", v !== "katalog");
     switch(v){
       case "cari":$("results-title").textContent="cari judul";$("empty-state").style.display="";break;
+      case "beranda":$("results-title").textContent="Beranda";break;
       case "musim":$("results-title").textContent="Tayang musim ini";break;
       case "lanjutan":$("results-title").textContent="Masih tayang (lanjut)";break;
       case "riwayat":$("results-title").textContent="Riwayat Menonton";break;
@@ -116,9 +117,49 @@ var Tui = (function () {
     loadView();
   }
 
+  // Menu utama diringkas: Jelajah (musim) memuat Musim ini, Masih tayang, Semua (katalog)
+  // dan Genre; Koleksi (riwayat) memuat Riwayat dan Favorit. Pilihannya tampil sebagai chip.
+  var NAV_GROUP_OF = {lanjutan:"musim", katalog:"musim", favorit:"riwayat"};
+  var NAV_GROUPS = {
+    musim: [["musim","Musim ini"],["lanjutan","Masih tayang"],["katalog","Semua"],["genre","Genre"]],
+    riwayat: [["riwayat","Riwayat"],["favorit","Favorit"]]
+  };
+  function renderGroupTabs(v){
+    var bar = $("group-tabs-bar");
+    if(!bar) return;
+    var g = NAV_GROUPS[NAV_GROUP_OF[v] || v];
+    bar.classList.toggle("hidden", !g);
+    bar.innerHTML = "";
+    if(!g) return;
+    g.forEach(function(it){
+      var key = it[0];
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "ep-range-chip";
+      b.tabIndex = 0;
+      b.textContent = it[1];
+      var active = key === "genre" ? (v === "katalog" && !!S.genreFilter)
+        : key === "katalog" ? (v === "katalog" && !S.genreFilter)
+        : key === v;
+      b.classList.toggle("active", active);
+      b.addEventListener("click", function(){
+        if(key === "genre"){ openGenreModal(); return; }
+        if(key === "katalog" && S.view === "katalog"){
+          if(S.genreFilter){ clearGenreFilter(); renderGroupTabs("katalog"); }
+          else openCatalogFilterModal();
+          return;
+        }
+        setView(key);
+      });
+      bar.appendChild(b);
+    });
+  }
+
   function updateNavTabs(v){
+    renderGroupTabs(v);
+    var navKey = NAV_GROUP_OF[v] || v;
     document.querySelectorAll(".nav-tab-btn").forEach(function(btn){
-      btn.classList.toggle("active", btn.getAttribute("data-view") === v);
+      btn.classList.toggle("active", btn.getAttribute("data-view") === navKey);
     });
     document.querySelectorAll(".drawer-item[data-view]").forEach(function(item){
       item.classList.toggle("active", item.getAttribute("data-view") === v);
@@ -239,6 +280,7 @@ var Tui = (function () {
   }
 
   async function loadView(){
+    if(S.view==="beranda"){ renderHome(); return; }
     if(S.view==="cari"){
       if(S.searchQuery){
         doSearch(S.searchQuery, S.page);
@@ -319,8 +361,160 @@ var Tui = (function () {
       } else {
         $("results-meta").textContent=S.items.length+" item"+(d.cached?" · cached":"");
       }
-      renderResults();renderPager();
+      if(!isCollectionView()){ S.selectMode=false; S.picked={}; }
+      renderResults();renderPager();renderCollectionMeta();
     }catch(e){log("err: "+(e&&e.message||e),"err");}
+  }
+
+  // ---------------------------------------------------------------- Beranda
+  // Baris yang sama dengan beranda TV (android TvHomeRows): judul baris + kartu horizontal.
+  var HOME_ROWS = [
+    {title:"Lanjutkan menonton", view:"riwayat", load:function(){return window.Tatap.history();}},
+    {title:"Tayang hari ini", view:"terbaru", load:function(){return window.Tatap.schedule("today");}},
+    {title:"Musim ini", view:"musim", load:function(){return window.Tatap.seasonNow(1);}},
+    {title:"Masih tayang", view:"lanjutan", load:function(){return window.Tatap.stillAiring(1);}},
+    {title:"Favorit", view:"favorit", load:function(){return window.Tatap.bookmarks();}},
+    {title:"Populer", view:"katalog", load:function(){return window.Tatap.catalog(1);}}
+  ];
+
+  function homeItems(r){
+    if(!r || !r.success) return [];
+    var d = r.data || {};
+    var arr = Array.isArray(d) ? d : (d.items || d.results || []);
+    return arr.filter(function(a){ return a && !a.is_header && (a.id || a.slug); }).slice(0, 20);
+  }
+
+  // Tanda khas KitsuneTV: garis tipis "Ep x/y" di dasar poster, hanya untuk judul yang masih berjalan.
+  function addEpProgress(media, a){
+    var m = String(a.eps_counter || "").match(/^\s*(\d+)\s*\/\s*(\d+)\s*$/);
+    if(!m) return;
+    var cur = +m[1], tot = +m[2];
+    if(!(cur > 0 && cur < tot)) return;
+    var track = document.createElement("div");
+    track.className = "pc-progress-track";
+    var fill = document.createElement("div");
+    fill.className = "pc-progress-fill";
+    fill.style.width = Math.round(cur / tot * 100) + "%";
+    track.appendChild(fill);
+    media.appendChild(track);
+  }
+
+  function homeCard(a, rowView){
+    var id = a.id || a.slug;
+    var card = document.createElement("div");
+    card.className = "poster-card";
+    card.tabIndex = 0;
+    var media = document.createElement("div");
+    media.className = "pc-media";
+    var poster = (window.App && window.App.sanitizePosterUrl) ? window.App.sanitizePosterUrl(a.poster) : a.poster;
+    if(poster){
+      var im = document.createElement("img");
+      im.loading = "lazy"; im.decoding = "async"; im.alt = a.title || ""; im.src = poster;
+      im.onerror = function(){ this.style.display = "none"; };
+      media.appendChild(im);
+    }
+    var ep = a.episode ? String(a.episode) : (a.eps_counter || "");
+    if(ep){
+      var tag = document.createElement("span");
+      tag.className = "pc-badge-tag pc-badge-ep";
+      tag.textContent = "Ep " + ep;
+      media.appendChild(tag);
+    }
+    if(a.type){
+      var tp = document.createElement("span");
+      tp.className = "pc-badge-type";
+      tp.textContent = String(a.type).toUpperCase();
+      media.appendChild(tp);
+    }
+    if(rowView === "riwayat" && a.progress >= 15){
+      var tr = document.createElement("div"); tr.className = "pc-progress-track";
+      var fl = document.createElement("div"); fl.className = "pc-progress-fill";
+      fl.style.width = Math.min(100, Math.max(5, Math.round(a.progress / 1440 * 100))) + "%";
+      tr.appendChild(fl); media.appendChild(tr);
+    } else addEpProgress(media, a);
+    card.appendChild(media);
+    var body = document.createElement("div");
+    body.className = "poster-body";
+    var b = document.createElement("b");
+    b.textContent = a.title || ""; b.title = a.title || "";
+    body.appendChild(b);
+    var meta = document.createElement("div");
+    meta.className = "poster-meta";
+    if(rowView === "terbaru" && a.time) meta.textContent = a.time + " WIB";
+    else if(rowView === "riwayat" && a.progress >= 15 && window.App && App.formatTimeSec) meta.textContent = "Berhenti di " + App.formatTimeSec(a.progress);
+    else meta.textContent = [a.season, a.year].filter(Boolean).join(" ");
+    body.appendChild(meta);
+    card.appendChild(body);
+    function open(){ if(window.App && App.openTitle) App.openTitle(id, a.title, a.poster, a.type, a.eps_counter, a); }
+    card.addEventListener("click", open);
+    card.addEventListener("keydown", function(e){
+      if(e.key === "Enter" || e.key === " "){ e.preventDefault(); open(); }
+    });
+    return card;
+  }
+
+  function renderHome(){
+    var box = $("results");
+    box.innerHTML = "";
+    $("results-title").textContent = "Beranda";
+    $("results-meta").textContent = "";
+    var wrap = document.createElement("div");
+    wrap.className = "home-rows";
+    box.appendChild(wrap);
+    var token = S.homeToken = (S.homeToken || 0) + 1;
+    HOME_ROWS.forEach(function(def){
+      var sec = document.createElement("section");
+      sec.className = "home-row hidden";
+      wrap.appendChild(sec); // slot dibuat dulu agar urutan baris tetap walau data datang acak
+      Promise.resolve(def.load()).then(function(r){
+        if(token !== S.homeToken || S.view !== "beranda") return;
+        var items = homeItems(r);
+        if(!items.length) return;
+        var head = document.createElement("button");
+        head.className = "home-row-title";
+        head.textContent = def.title;
+        head.title = "Lihat semua";
+        head.addEventListener("click", function(){ setView(def.view); });
+        var track = document.createElement("div");
+        track.className = "home-track";
+        items.forEach(function(a){ track.appendChild(homeCard(a, def.view)); });
+        sec.appendChild(head);
+        sec.appendChild(track);
+        sec.classList.remove("hidden");
+      }).catch(function(){});
+    });
+  }
+
+  function homeNav(key){
+    var rows = Array.prototype.slice.call(document.querySelectorAll("#results .home-row:not(.hidden)"));
+    if(!rows.length) return;
+    var act = document.activeElement;
+    var cur = act && act.closest ? act.closest(".home-row .poster-card") : null;
+    if(!cur){ homeFocus(rows[0].querySelector(".poster-card")); return; }
+    var row = cur.closest(".home-row");
+    var cards = Array.prototype.slice.call(row.querySelectorAll(".poster-card"));
+    var i = cards.indexOf(cur);
+    if(key === "ArrowRight"){ if(cards[i + 1]) homeFocus(cards[i + 1]); return; }
+    if(key === "ArrowLeft"){
+      if(cards[i - 1]) homeFocus(cards[i - 1]);
+      else { var nav = document.querySelector(".sidebar-nav-item.nav-tab-btn.active"); if(nav) nav.focus(); }
+      return;
+    }
+    var ri = rows.indexOf(row) + (key === "ArrowDown" ? 1 : -1);
+    if(ri < 0 || ri >= rows.length) return;
+    var x = cur.getBoundingClientRect().left, best = null, bestDist = Infinity;
+    rows[ri].querySelectorAll(".poster-card").forEach(function(c){
+      var dist = Math.abs(c.getBoundingClientRect().left - x);
+      if(dist < bestDist){ bestDist = dist; best = c; }
+    });
+    homeFocus(best);
+  }
+
+  function homeFocus(card){
+    if(!card) return;
+    card.focus({preventScroll: true});
+    card.closest(".home-row").scrollIntoView({block: "center", behavior: "smooth"});
+    card.scrollIntoView({block: "nearest", inline: "nearest", behavior: "smooth"});
   }
 
   function renderRecents(){
@@ -346,6 +540,147 @@ var Tui = (function () {
       })(r[i]);
     }
     renderPager();
+  }
+
+  // ---- Koleksi: hapus satu / beberapa judul dari Riwayat atau Favorit.
+  // Penghapusan ikut tersinkron ke perangkat lain lewat tombstone di backend.
+  S.selectMode=false; S.picked={};
+  function isCollectionView(){ return S.view==="riwayat"||S.view==="favorit"; }
+  function collectionWord(){ return S.view==="riwayat"?"riwayat":"favorit"; }
+
+  function closeCardMenu(){
+    var m=document.getElementById("card-menu");
+    if(m) m.remove();
+    document.removeEventListener("mousedown",cardMenuOutside,true);
+  }
+  function cardMenuOutside(e){
+    var m=document.getElementById("card-menu");
+    if(m&&!m.contains(e.target)) closeCardMenu();
+  }
+  function openCardMenu(anchor,a){
+    closeCardMenu();
+    var m=document.createElement("div");
+    m.id="card-menu";
+    m.className="card-menu";
+    m.setAttribute("role","menu");
+    function item(label,cls,fn){
+      var b=document.createElement("button");
+      b.type="button"; b.className="card-menu-item"+(cls?" "+cls:""); b.setAttribute("role","menuitem");
+      b.textContent=label;
+      b.addEventListener("click",function(e){e.stopPropagation();closeCardMenu();fn();});
+      b.addEventListener("keydown",function(e){
+        if(e.key==="Escape"){e.preventDefault();e.stopPropagation();closeCardMenu();var c=anchor.closest(".poster-card");if(c)c.focus();}
+        else if(e.key==="ArrowDown"||e.key==="ArrowUp"){
+          e.preventDefault();e.stopPropagation();
+          var all=[].slice.call(m.querySelectorAll(".card-menu-item")),i=all.indexOf(b);
+          all[(i+(e.key==="ArrowDown"?1:all.length-1))%all.length].focus();
+        }
+      });
+      m.appendChild(b);
+      return b;
+    }
+    var first=item("Buka","",function(){ App.openTitle(a.id||a.slug,a.title,a.poster,a.type,a.eps_counter,a); });
+    item("Pilih beberapa","",function(){ startSelect(a); });
+    item("Hapus dari "+collectionWord(),"danger",function(){ confirmRemove([a]); });
+    document.body.appendChild(m);
+    var r=anchor.getBoundingClientRect(), w=m.offsetWidth, h=m.offsetHeight;
+    var left=Math.min(window.innerWidth-w-8,Math.max(8,r.right-w));
+    var top=r.bottom+6+h>window.innerHeight?Math.max(8,r.top-h-6):r.bottom+6;
+    m.style.left=left+"px"; m.style.top=top+"px";
+    setTimeout(function(){document.addEventListener("mousedown",cardMenuOutside,true);},0);
+    first.focus();
+  }
+
+  function collectionAll(){ return (S.view==="riwayat"?S.rawHistory:S.rawBookmarks)||S.items; }
+  function startSelect(a){
+    S.selectMode=true; S.picked={};
+    if(a) S.picked[a.id||a.slug]=true;
+    renderResults(); renderCollectionMeta();
+  }
+  function stopSelect(){
+    S.selectMode=false; S.picked={};
+    renderResults(); renderCollectionMeta();
+  }
+  function togglePick(a){
+    var k=a.id||a.slug;
+    if(S.picked[k]) delete S.picked[k]; else S.picked[k]=true;
+    var keep=S.sel;
+    renderResults(); renderCollectionMeta();
+    if(keep>=0){ S.sel=keep; renderSel(); }
+  }
+  function pickedItems(){
+    return collectionAll().filter(function(x){return S.picked[x.id||x.slug];});
+  }
+
+  // Baris info di atas grid saat mode pilih: jumlah terpilih + aksi.
+  function renderCollectionMeta(){
+    var meta=$("results-meta");
+    if(!meta||!isCollectionView()||!S.selectMode) return;
+    var all=collectionAll();
+    var n=pickedItems().length;
+    meta.innerHTML="";
+    var span=document.createElement("span");
+    span.textContent=n+" dipilih";
+    meta.appendChild(span);
+    function btn(label,cls,fn){
+      var b=document.createElement("button");
+      b.type="button"; b.className="link-btn"+(cls?" "+cls:""); b.textContent=label;
+      b.addEventListener("click",function(e){e.stopPropagation();fn();});
+      meta.appendChild(document.createTextNode(" · "));
+      meta.appendChild(b);
+      return b;
+    }
+    btn(n===all.length?"Batal pilih semua":"Pilih semua","",function(){
+      if(n===all.length) S.picked={}; else all.forEach(function(x){S.picked[x.id||x.slug]=true;});
+      renderResults(); renderCollectionMeta();
+    });
+    var del=btn("Hapus","danger",function(){ if(n) confirmRemove(pickedItems()); });
+    if(!n) del.disabled=true;
+    btn("Selesai","",stopSelect);
+  }
+
+  function confirmRemove(list){
+    var ov=$("collection-confirm");
+    if(!ov||!list.length) return;
+    var hist=S.view==="riwayat";
+    var one=list.length===1;
+    $("collection-confirm-title").textContent=one
+      ?"Hapus dari "+(hist?"riwayat":"favorit")+"?"
+      :"Hapus "+list.length+" judul dari "+(hist?"riwayat":"favorit")+"?";
+    $("collection-confirm-body").textContent=one
+      ?(list[0].title||list[0].slug)+(hist?" hilang dari riwayat. Progres episode tetap tersimpan.":" hilang dari favorit.")
+      :"Juga terhapus di perangkat lain yang tersinkron.";
+    var back=document.activeElement;
+    ov.classList.remove("hidden"); ov.style.display="flex";
+    var ok=$("collection-confirm-ok"), no=$("collection-confirm-cancel");
+    function close(){
+      ov.classList.add("hidden"); ov.style.display="";
+      ok.onclick=null; no.onclick=null; ov.onkeydown=null;
+      if(back&&back.focus&&document.body.contains(back)) back.focus();
+    }
+    no.onclick=close;
+    ov.onkeydown=function(e){ if(e.key==="Escape"){e.preventDefault();e.stopPropagation();close();} };
+    ok.onclick=async function(){
+      ok.disabled=true;
+      try{ await removeItems(list,hist); }finally{ ok.disabled=false; close(); }
+    };
+    no.focus();
+  }
+
+  async function removeItems(list,hist){
+    var done=0;
+    for(var i=0;i<list.length;i++){
+      var slug=list[i].id||list[i].slug;
+      if(!slug) continue;
+      try{
+        var r=hist?await window.Tatap.removeHistory(slug):await window.Tatap.removeBookmark(slug);
+        if(!(r&&r.success===false)) done++;
+      }catch(e){}
+    }
+    log(done+" judul dihapus dari "+(hist?"riwayat":"favorit")+(done<list.length?" ("+(list.length-done)+" gagal)":""),done===list.length?"ok":"err");
+    S.selectMode=false; S.picked={};
+    await loadView();
+    if(window.App&&App.renderContinue) App.renderContinue();
   }
 
   function renderResults(){
@@ -408,6 +743,16 @@ var Tui = (function () {
           }
         });
         d.addEventListener("keydown",function(e){
+          if((e.key==="Delete"||e.key==="Backspace")&&isCollectionView()&&!isUnavail&&!S.selectMode){
+            e.preventDefault();
+            confirmRemove([a]);
+            return;
+          }
+          if((e.key==="Enter"||e.key===" ")&&S.selectMode&&!isUnavail){
+            e.preventDefault();
+            togglePick(a);
+            return;
+          }
           if(e.key==="Enter"||e.key===" "){
             e.preventDefault();
             if(!isUnavail){
@@ -452,6 +797,24 @@ var Tui = (function () {
           bad.textContent="?";
           bad.title="Tidak ada di hianime";
           media.appendChild(bad);
+        }else if(S.view==="riwayat"||S.view==="favorit"){
+          if(S.selectMode){
+            var ck=document.createElement("span");
+            ck.className="pc-check"+(S.picked[a.id||a.slug]?" on":"");
+            ck.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+            media.appendChild(ck);
+            if(S.picked[a.id||a.slug]) d.classList.add("picked");
+          }else{
+            var more=document.createElement("button");
+            more.type="button";
+            more.className="pc-more";
+            more.tabIndex=-1;
+            more.title="Opsi";
+            more.setAttribute("aria-label","Opsi untuk "+(a.title||""));
+            more.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>';
+            more.addEventListener("click",function(e){e.stopPropagation();e.preventDefault();openCardMenu(more,a);});
+            media.appendChild(more);
+          }
         }else if(a.score&&a.score>0){
           var sc=document.createElement("span");
           sc.className="pc-score";
@@ -476,7 +839,7 @@ var Tui = (function () {
           if(a.badge==="ONGOING"&&a.eps_counter){
             bText=a.eps_counter;
           } else if(S.view==="terbaru" && /^\d+$/.test(String(bText))){
-            bText="EP "+bText;
+            bText="Ep "+bText;
           }
           bgTag.textContent=bText;
           media.appendChild(bgTag);
@@ -498,6 +861,8 @@ var Tui = (function () {
           progFill.style.width=pct+"%";
           progTrack.appendChild(progFill);
           media.appendChild(progTrack);
+        } else {
+          addEpProgress(media, a);
         }
 
         d.appendChild(media);
@@ -544,6 +909,7 @@ var Tui = (function () {
 
         if(!isUnavail){
           d.addEventListener("click",function(){
+            if(S.selectMode){ togglePick(a); return; }
             if(typeof App==="undefined"){log("App belum siap, coba lagi","err");return;}
             S.sel = idx;
             renderSel();
@@ -1307,6 +1673,7 @@ var Tui = (function () {
     var args=parts.slice(1).join(" ");
     switch(cmd){
       case "cari":if(!args){log("usage: cari <judul>","err");}else{startSearch(args);}break;
+      case "beranda":case "home":setView("beranda");break;
       case "musim":setView("musim");break;
       case "lanjutan":setView("lanjutan");break;
       case "katalog":setView("katalog");break;
@@ -1342,20 +1709,20 @@ var Tui = (function () {
           nxt = "hianime";
         }else if(target === "anichan" || target === "ani"){
           nxt = "anichan";
+        }else if(target === "anipm" || target === "ani.pm"){
+          nxt = "anipm";
         }else if(!target){
-          if(curSrc === "hianime") nxt = "otakudesu";
-          else if(curSrc === "otakudesu") nxt = "anichan";
-          else nxt = "hianime";
+          nxt = "";
         }else{
-          log("usage: :switch [hianime|otaku|anichan]","err");
+          log("usage: :switch [hianime|otaku|anichan|anipm]","err");
           break;
         }
         if(window.App && window.App.switchSource){
           var resSrc = window.App.switchSource(nxt);
-          var srcLabel = resSrc === "otakudesu" ? "Otakudesu (Sub Indo)" : (resSrc === "anichan" ? "AniChan (Failover Stream)" : "HiAnime");
+          var srcLabel = resSrc === "anipm" ? "ani.pm (embed)" : resSrc === "otakudesu" ? "Otakudesu (Sub Indo)" : (resSrc === "anichan" ? "AniChan (Failover Stream)" : "HiAnime");
           log("sumber streaming beralih ke: " + srcLabel, "ok");
         }else{
-          if(window.Tatap && window.Tatap.setSetting){
+          if(nxt && nxt !== "anipm" && window.Tatap && window.Tatap.setSetting){
             window.Tatap.setSetting({ preferred_source: nxt }).catch(function(){});
           }
           log("sumber streaming default: " + nxt, "ok");
@@ -1463,7 +1830,7 @@ var Tui = (function () {
                 log("pembaruan tersedia: v" + ures.data.latest_version + " — " + ures.data.release_name,"ok");
                 log("kunjungi: " + ures.data.release_url,"ok");
               } else {
-                log("Tatap v" + ures.data.current_version + " adalah versi terbaru. Tidak ada update.","ok");
+                log("KitsuneTV v" + ures.data.current_version + " adalah versi terbaru. Tidak ada update.","ok");
               }
             } else {
               log("gagal cek update: " + (ures&&ures.error||"unknown"),"err");
@@ -1566,7 +1933,8 @@ var Tui = (function () {
 
     // Quick View Switching via Number Keys 1 - 6
     if(!e.ctrlKey && !e.metaKey && !e.altKey && e.key >= "1" && e.key <= "6"){
-      var viewMap = {"1":"katalog", "2":"musim", "3":"terbaru", "4":"lanjutan", "5":"riwayat", "6":"favorit"};
+      // Urutan sama dengan menu (dan sidebar TV): Musim ini, Masih tayang, Jadwal, Riwayat, Favorit, Katalog
+      var viewMap = {"1":"musim", "2":"lanjutan", "3":"terbaru", "4":"riwayat", "5":"favorit", "6":"katalog"};
       if(viewMap[e.key]){
         e.preventDefault();
         setView(viewMap[e.key]);
@@ -1586,6 +1954,14 @@ var Tui = (function () {
 
     var isTxt = false;
     var cols = getGridCols();
+
+    // Beranda: panah pindah antar kartu dalam baris & antar baris (kolom terdekat), sama seperti di TV.
+    if(S.view==="beranda" && (e.key==="ArrowLeft"||e.key==="ArrowRight"||e.key==="ArrowUp"||e.key==="ArrowDown")){
+      if(isInteractiveTarget && !isCatalogCard) return;
+      e.preventDefault();
+      homeNav(e.key);
+      return;
+    }
 
     // Grid Navigation Accelerators: Home, End, PageUp, PageDown
     if(e.key==="Home"){
@@ -1760,7 +2136,7 @@ var Tui = (function () {
   }
   function cycleView(dir){
     if(typeof dir !== "number") dir = 1;
-    var ord=["cari","musim","terbaru","lanjutan","riwayat","favorit","katalog"];
+    var ord=["cari","beranda","musim","lanjutan","terbaru","riwayat","favorit","katalog"];
     var idx=ord.indexOf(S.view);
     if(idx < 0) idx = 0;
     var nextIdx = (idx + dir + ord.length) % ord.length;
@@ -2276,7 +2652,7 @@ var Tui = (function () {
     var btnPgNext = $("pg-next");
     if(btnPgNext) btnPgNext.addEventListener("click", function(e){ e.preventDefault(); pageNext(); });
     $("sb-view").textContent="view: "+S.view;
-    setView("katalog");
+    setView("beranda");
   }
 
   return {boot:boot,log:log,clearLog:clearLog,setView:setView,loadView:loadView,moveSel:moveSel,renderSel:renderSel,blurCards:blurCards,openSelected:openSelected,startSearch:startSearch,doSearch:doSearch,renderResults:renderResults,renderPager:renderPager,renderRecents:renderRecents,cmdUsage:cmdUsage,openGenreModal:openGenreModal,closeGenreModal:closeGenreModal,openCatalogFilterModal:openCatalogFilterModal,closeCatalogFilterModal:closeCatalogFilterModal,getGridCols:getGridCols,applyGenreFilter:function(genreOrSlug){applyGenreFilter(slugifyGenre(genreOrSlug));},slugifyGenre:slugifyGenre,view:function(){return S.view;},state:function(){return S;},updateSearchClearBtn:updateSearchClearBtn,pageNext:pageNext,pagePrev:pagePrev,cycleView:cycleView};

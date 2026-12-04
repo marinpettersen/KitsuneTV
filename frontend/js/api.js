@@ -46,6 +46,7 @@ ping:function(){return jget("/api/ping");},
 health:function(){return jget("/api/health");},
 history:function(){return jget("/api/history");},
 saveHist:function(b){return jpost("/api/history",b);},
+removeHistory:function(slug){return jdel("/api/history/"+encodeURIComponent(slug));},
 getProgress:function(slug,ep){return jget("/api/progress?slug="+encodeURIComponent(slug)+"&ep="+encodeURIComponent(ep));},
 saveProgress:function(slug,ep,progress,duration){return jpost("/api/progress",{slug:slug,episode:ep,progress:progress,duration:duration||0});},
 deleteProgress:function(slug,ep){return jdel("/api/progress?slug="+encodeURIComponent(slug)+"&ep="+encodeURIComponent(ep));},
@@ -67,6 +68,8 @@ searchOpenSubtitles:function(title,slug,ep,lang,season,altTitle){
   return jget(u);
 },
 mergeOpenSubtitle:function(b){return jpost("/api/player/sub_opensubtitles_merge",b);},
+// ani.pm: URL embed cadangan terakhir (iframe) untuk judul + episode ini.
+anipmEmbed:function(slug,title,ep,mode,sub,t){return jget("/api/anipm/embed?slug="+encodeURIComponent(slug||"")+"&title="+encodeURIComponent(title||"")+"&ep="+(ep||1)+"&mode="+(mode||"sub")+"&sub="+encodeURIComponent(sub||"id")+"&t="+Math.max(0,Math.floor(t||0)));},
 wallpaper:function(menu){return jget("/api/wallpaper?menu="+encodeURIComponent(menu||"katalog"));},
 wallpapers:function(){return jget("/api/wallpapers");}
 };

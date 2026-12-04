@@ -1,33 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Background & Surface Colors (Flat Anime Kuro Palette) -->
-    <color name="bg_root">#0A0C14</color>
-    <color name="bg_surface">#121520</color>
-    <color name="bg_surface_elevated">#181C2B</color>
-    <color name="border_soft">#22273D</color>
-    <color name="border_focus">#00F0FF</color>
+    <!-- Latar, permukaan, garis dan aksen kini warna tema: res/color/*.xml + values/themes.xml (Palette.java) -->
 
     <!-- Semantic Typography Colors -->
-    <color name="text_primary">#FFFFFF</color>
-    <color name="text_secondary">#DCE2F0</color>
-    <color name="text_muted">#8A94A8</color>
-    <color name="text_dim">#5E687A</color>
-    <color name="text_hint">#485265</color>
-    <color name="text_accent">#00F0FF</color>
-    <color name="text_success">#00E676</color>
-    <color name="text_warning">#FFB800</color>
-    <color name="text_danger">#FF1744</color>
-
-    <!-- UI Accent Tokens (Flat Anime Electric Cyan & Sakura Neon) -->
-    <color name="accent_cyan">#00F0FF</color>
-    <color name="accent_cyan_glow">#3300F0FF</color>
-    <color name="accent_sakura">#FF2A85</color>
-    <color name="accent_sakura_soft">#26FF2A85</color>
-    <color name="hud_background">#E60A0C14</color>
+    <color name="text_primary">#F2F0EC</color>
+    <color name="text_secondary">#D6D3CD</color>
+    <color name="text_muted">#8E8B86</color>
+    <color name="text_dim">#6B6964</color>
+    <color name="text_hint">#55534F</color>
+    <color name="text_success">#6FBF8A</color>
+    <color name="text_warning">#D9B25C</color>
+    <color name="text_danger">#E0645C</color>
 
     <!-- Modern Glassmorphism & Translucent Accents -->
-    <color name="bg_glass_card">#20121520</color>
-    <color name="bg_glass_capsule">#E6121520</color>
     <color name="badge_glass_scrim">#8A000000</color>
-    <color name="tab_pill_active">#1F00F0FF</color>
 </resources>

@@ -105,22 +105,20 @@ def test_main_activity_java_riwayat_wiring():
     assert "btnTabRiwayat" in content, "btnTabRiwayat field must exist in MainActivity"
     assert "btnTabRiwayat = findViewById(R.id.btn_tab_riwayat);" in content
 
-    # Check tvTabs array in setupTvLayout
-    tvtabs_pattern = re.compile(r'TextView\[\]\s+tvTabs\s*=\s*new\s+TextView\[\]\s*\{([^}]+)\};')
-    match = tvtabs_pattern.search(content)
-    assert match is not None, "tvTabs array must be declared in setupTvLayout"
-    tabs_str = match.group(1).replace(" ", "").replace("\n", "")
-    expected_tabs = "btnTabMusim,btnTabAiring,btnTabJadwal,btnTabRiwayat,btnTabFavorit,btnTabKatalog,btnTabGenre"
-    assert tabs_str == expected_tabs, f"tvTabs sequence mismatch! Expected {expected_tabs}, got {tabs_str}"
+    # Sidebar diringkas: tab sidebar yang tampil dihitung navTabs() (Beranda, Jadwal, Jelajah, Koleksi).
+    # Riwayat jadi tab grup "Koleksi" dengan chip Riwayat/Favorit.
+    assert "TextView[] tvTabs = navTabs();" in content
+    assert "tabsWithBeranda(btnTabJadwal, btnTabMusim, btnTabAiring, btnTabRiwayat, btnTabFavorit, btnTabKatalog, btnTabGenre)" in content
 
     # Check getTabIconRes mapping
-    assert "if (id == R.id.btn_tab_riwayat) return R.drawable.ic_tab_history;" in content
+    assert "if (id == R.id.btn_tab_riwayat) return R.drawable.ic_tab_favorite;" in content
 
     # Check getTabTitleString mapping
-    assert "if (id == R.id.btn_tab_riwayat) return \"Riwayat\";" in content
+    assert "if (id == R.id.btn_tab_riwayat) return \"Koleksi\";" in content
+    assert 'KOLEKSI_KEYS = {"riwayat", "favorit"}' in content
 
     # Check updateTabButtons appearance call
-    assert "setTabAppearance(btnTabRiwayat, isRiwayat);" in content
+    assert "setTabAppearance(btnTabRiwayat, isRiwayat || isFavorit);" in content
 
     # Check click listener calls resetFiltersToTab("riwayat")
     assert "btnTabRiwayat.setOnClickListener(v ->" in content

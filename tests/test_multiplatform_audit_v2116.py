@@ -94,8 +94,8 @@ def test_android_mobile_and_tv_fixes_a1_to_a6():
     assert "tabDataCache.clear();" in main_act
     assert 'switchDefaultSource("");' in main_act
 
-    # A4: showCommandHelpDialog uses activateSearchInput() for TV compatibility
-    assert main_act.count("activateSearchInput();") >= 5
+    # A4: showCommandHelpDialog memakai activateSearchInput() (item :season); preset AI kini lewat dialog Pengaturan AI
+    assert main_act.count("activateSearchInput();") >= 3
 
     # A5: DetailActivity SeasonAdapter passes mode extra
     assert 'intent.putExtra("mode", mode);' in detail_act

@@ -14,7 +14,7 @@ def test_bootscreen_html_exists_and_valid():
         content = f.read()
     
     assert "<!DOCTYPE html>" in content
-    assert "Tatap Anime" in content
+    assert "KitsuneTV" in content
     assert "http://127.0.0.1:8767/api/ping" in content or "targetUrl + \"/api/ping\"" in content
     assert "window.location.replace" in content
     assert "progress-bar" in content

@@ -4,43 +4,43 @@
     android:id="@+id/layout_tv_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="horizontal"
+    android:orientation="vertical"
     android:focusableInTouchMode="true"
     android:clipToPadding="false"
     android:background="@color/bg_root">
 
-    <!-- LEFT SIDEBAR (Apple Docked Sidebar ~210dp) -->
+    <!-- MENU ATAS: logo, tab, lalu pencarian + status + Menu di kanan -->
     <LinearLayout
         android:id="@+id/layout_tv_sidebar"
-        android:layout_width="210dp"
-        android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:background="@color/bg_surface"
-        android:paddingStart="16dp"
-        android:paddingEnd="12dp"
-        android:paddingTop="20dp"
-        android:paddingBottom="16dp">
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="@color/bg_root"
+        android:paddingStart="28dp"
+        android:paddingEnd="28dp">
 
         <!-- App Brand Logo (Apple Flat Logotype) -->
         <LinearLayout
             android:id="@+id/layout_tv_brand"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:paddingHorizontal="6dp"
-            android:layout_marginBottom="12dp">
+            android:layout_marginEnd="28dp">
 
             <TextView
                 android:id="@+id/tv_app_logo"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="TATAP"
+                android:text="Kitsune"
+                android:drawableStart="@drawable/ic_kitsune_mark"
+                android:drawablePadding="8dp"
+                android:gravity="center_vertical"
                 android:textColor="@color/text_primary"
                 android:textSize="18sp"
                 android:fontFamily="sans-serif-medium"
-                android:letterSpacing="0.08"
-                android:textStyle="bold" />
+                android:letterSpacing="0"/>
 
             <TextView
                 android:id="@+id/tv_badge_tv"
@@ -57,15 +57,201 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
+
+        <!-- Vertical Navigation Tabs List -->
+        <HorizontalScrollView
+            android:id="@+id/layout_tabs_segmented"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:fillViewport="true"
+            android:scrollbars="none"
+            android:overScrollMode="never">
+
+            <LinearLayout
+                android:id="@+id/layout_tabs_container"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <!-- 0. Beranda (baris ala Netflix) -->
+                <TextView
+                    android:id="@+id/btn_tab_beranda"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginEnd="4dp"
+                    android:background="@drawable/bg_tv_sidebar_item"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:nextFocusUp="@+id/layout_search_box"
+                    android:nextFocusDown="@+id/btn_tab_musim"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="10dp"
+                    android:drawableStart="@drawable/ic_tab_home"
+                    android:drawablePadding="8dp"
+                    android:text="Beranda"
+                    android:textColor="@color/text_primary"
+                    android:textSize="13sp"
+                    android:fontFamily="sans-serif-medium" />
+
+                <!-- 1. Musim Ini -->
+                <TextView
+                    android:id="@+id/btn_tab_musim"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginEnd="4dp"
+                    android:background="@drawable/bg_tv_sidebar_item"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:nextFocusUp="@+id/layout_search_box"
+                    android:nextFocusDown="@+id/btn_tab_airing"
+                    android:nextFocusRight="@+id/rv_anime_grid"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="10dp"
+                    android:drawableStart="@drawable/ic_tab_season"
+                    android:drawablePadding="8dp"
+                    android:text="Musim Ini"
+                    android:textColor="@color/text_primary"
+                    android:textSize="13sp"
+                    android:fontFamily="sans-serif-medium" />
+
+                <!-- 2. Masih Tayang -->
+                <TextView
+                    android:id="@+id/btn_tab_airing"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginEnd="4dp"
+                    android:background="@drawable/bg_tv_sidebar_item"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:nextFocusUp="@+id/btn_tab_musim"
+                    android:nextFocusDown="@+id/btn_tab_jadwal"
+                    android:nextFocusRight="@+id/rv_anime_grid"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="10dp"
+                    android:drawableStart="@drawable/ic_tab_airing"
+                    android:drawablePadding="8dp"
+                    android:text="Masih Tayang"
+                    android:textColor="@color/text_muted"
+                    android:textSize="13sp"
+                    android:fontFamily="sans-serif-medium" />
+
+                <!-- 3. Jadwal Rilis -->
+                <TextView
+                    android:id="@+id/btn_tab_jadwal"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginEnd="4dp"
+                    android:background="@drawable/bg_tv_sidebar_item"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:nextFocusUp="@+id/btn_tab_airing"
+                    android:nextFocusDown="@+id/btn_tab_riwayat"
+                    android:nextFocusRight="@+id/rv_anime_grid"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="10dp"
+                    android:drawableStart="@drawable/ic_tab_schedule"
+                    android:drawablePadding="8dp"
+                    android:text="Jadwal"
+                    android:textColor="@color/text_muted"
+                    android:textSize="13sp"
+                    android:fontFamily="sans-serif-medium" />
+
+                <!-- 4. Riwayat Tontonan -->
+                <TextView
+                    android:id="@+id/btn_tab_riwayat"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginEnd="4dp"
+                    android:background="@drawable/bg_tv_sidebar_item"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:nextFocusUp="@+id/btn_tab_jadwal"
+                    android:nextFocusDown="@+id/btn_tab_favorit"
+                    android:nextFocusRight="@+id/rv_anime_grid"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="10dp"
+                    android:drawableStart="@drawable/ic_tab_history"
+                    android:drawablePadding="8dp"
+                    android:text="Riwayat"
+                    android:textColor="@color/text_muted"
+                    android:textSize="13sp"
+                    android:fontFamily="sans-serif-medium" />
+
+                <!-- 5. Favorit -->
+                <TextView
+                    android:id="@+id/btn_tab_favorit"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginEnd="4dp"
+                    android:background="@drawable/bg_tv_sidebar_item"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:nextFocusUp="@+id/btn_tab_riwayat"
+                    android:nextFocusDown="@+id/btn_tab_katalog"
+                    android:nextFocusRight="@+id/rv_anime_grid"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="10dp"
+                    android:drawableStart="@drawable/ic_tab_favorite"
+                    android:drawablePadding="8dp"
+                    android:text="Favorit"
+                    android:textColor="@color/text_muted"
+                    android:textSize="13sp"
+                    android:fontFamily="sans-serif-medium" />
+
+                <!-- 6. Katalog Lengkap -->
+                <TextView
+                    android:id="@+id/btn_tab_katalog"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginEnd="4dp"
+                    android:background="@drawable/bg_tv_sidebar_item"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:nextFocusUp="@+id/btn_tab_favorit"
+                    android:nextFocusDown="@+id/btn_tab_genre"
+                    android:nextFocusRight="@+id/rv_anime_grid"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="10dp"
+                    android:drawableStart="@drawable/ic_tab_catalog"
+                    android:drawablePadding="8dp"
+                    android:text="Katalog"
+                    android:textColor="@color/text_muted"
+                    android:textSize="13sp"
+                    android:fontFamily="sans-serif-medium" />
+
+                <!-- 7. Genre Filter -->
+                <TextView
+                    android:id="@+id/btn_tab_genre"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginEnd="4dp"
+                    android:background="@drawable/bg_tv_sidebar_item"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:nextFocusUp="@+id/btn_tab_katalog"
+                    android:nextFocusDown="@+id/btn_status_power"
+                    android:nextFocusRight="@+id/rv_anime_grid"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="10dp"
+                    android:drawableStart="@drawable/ic_tab_genre"
+                    android:drawablePadding="8dp"
+                    android:text="Genre"
+                    android:textColor="@color/text_muted"
+                    android:textSize="13sp"
+                    android:fontFamily="sans-serif-medium" />
+            </LinearLayout>
+        </HorizontalScrollView>
         <!-- Quick Search Bar (Compact Apple Style) -->
         <LinearLayout
             android:id="@+id/layout_search_box"
-            android:layout_width="match_parent"
+            android:layout_width="220dp"
             android:layout_height="36dp"
             android:background="@drawable/bg_search_box"
             android:gravity="center_vertical"
             android:paddingHorizontal="10dp"
-            android:layout_marginBottom="12dp"
+            android:layout_marginEnd="10dp"
             android:focusable="true"
             android:nextFocusDown="@+id/btn_tab_musim"
             android:nextFocusRight="@+id/rv_anime_grid">
@@ -102,179 +288,13 @@
                 android:background="?attr/selectableItemBackgroundBorderless" />
         </LinearLayout>
 
-        <!-- Vertical Navigation Tabs List -->
-        <ScrollView
-            android:id="@+id/layout_tabs_segmented"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:fillViewport="true"
-            android:scrollbars="none"
-            android:overScrollMode="never">
-
-            <LinearLayout
-                android:id="@+id/layout_tabs_container"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
-
-                <!-- 1. Musim Ini -->
-                <TextView
-                    android:id="@+id/btn_tab_musim"
-                    android:layout_width="match_parent"
-                    android:layout_height="38dp"
-                    android:layout_marginBottom="4dp"
-                    android:background="@drawable/bg_tv_sidebar_item"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:nextFocusUp="@+id/layout_search_box"
-                    android:nextFocusDown="@+id/btn_tab_airing"
-                    android:nextFocusRight="@+id/rv_anime_grid"
-                    android:gravity="center_vertical"
-                    android:paddingHorizontal="10dp"
-                    android:drawableStart="@drawable/ic_tab_season"
-                    android:drawablePadding="8dp"
-                    android:text="Musim Ini"
-                    android:textColor="@color/text_primary"
-                    android:textSize="13sp"
-                    android:fontFamily="sans-serif-medium" />
-
-                <!-- 2. Masih Tayang -->
-                <TextView
-                    android:id="@+id/btn_tab_airing"
-                    android:layout_width="match_parent"
-                    android:layout_height="38dp"
-                    android:layout_marginBottom="4dp"
-                    android:background="@drawable/bg_tv_sidebar_item"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:nextFocusUp="@+id/btn_tab_musim"
-                    android:nextFocusDown="@+id/btn_tab_jadwal"
-                    android:nextFocusRight="@+id/rv_anime_grid"
-                    android:gravity="center_vertical"
-                    android:paddingHorizontal="10dp"
-                    android:drawableStart="@drawable/ic_tab_airing"
-                    android:drawablePadding="8dp"
-                    android:text="Masih Tayang"
-                    android:textColor="@color/text_muted"
-                    android:textSize="13sp"
-                    android:fontFamily="sans-serif-medium" />
-
-                <!-- 3. Jadwal Rilis -->
-                <TextView
-                    android:id="@+id/btn_tab_jadwal"
-                    android:layout_width="match_parent"
-                    android:layout_height="38dp"
-                    android:layout_marginBottom="4dp"
-                    android:background="@drawable/bg_tv_sidebar_item"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:nextFocusUp="@+id/btn_tab_airing"
-                    android:nextFocusDown="@+id/btn_tab_riwayat"
-                    android:nextFocusRight="@+id/rv_anime_grid"
-                    android:gravity="center_vertical"
-                    android:paddingHorizontal="10dp"
-                    android:drawableStart="@drawable/ic_tab_schedule"
-                    android:drawablePadding="8dp"
-                    android:text="Jadwal"
-                    android:textColor="@color/text_muted"
-                    android:textSize="13sp"
-                    android:fontFamily="sans-serif-medium" />
-
-                <!-- 4. Riwayat Tontonan -->
-                <TextView
-                    android:id="@+id/btn_tab_riwayat"
-                    android:layout_width="match_parent"
-                    android:layout_height="38dp"
-                    android:layout_marginBottom="4dp"
-                    android:background="@drawable/bg_tv_sidebar_item"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:nextFocusUp="@+id/btn_tab_jadwal"
-                    android:nextFocusDown="@+id/btn_tab_favorit"
-                    android:nextFocusRight="@+id/rv_anime_grid"
-                    android:gravity="center_vertical"
-                    android:paddingHorizontal="10dp"
-                    android:drawableStart="@drawable/ic_tab_history"
-                    android:drawablePadding="8dp"
-                    android:text="Riwayat"
-                    android:textColor="@color/text_muted"
-                    android:textSize="13sp"
-                    android:fontFamily="sans-serif-medium" />
-
-                <!-- 5. Favorit -->
-                <TextView
-                    android:id="@+id/btn_tab_favorit"
-                    android:layout_width="match_parent"
-                    android:layout_height="38dp"
-                    android:layout_marginBottom="4dp"
-                    android:background="@drawable/bg_tv_sidebar_item"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:nextFocusUp="@+id/btn_tab_riwayat"
-                    android:nextFocusDown="@+id/btn_tab_katalog"
-                    android:nextFocusRight="@+id/rv_anime_grid"
-                    android:gravity="center_vertical"
-                    android:paddingHorizontal="10dp"
-                    android:drawableStart="@drawable/ic_tab_favorite"
-                    android:drawablePadding="8dp"
-                    android:text="Favorit"
-                    android:textColor="@color/text_muted"
-                    android:textSize="13sp"
-                    android:fontFamily="sans-serif-medium" />
-
-                <!-- 6. Katalog Lengkap -->
-                <TextView
-                    android:id="@+id/btn_tab_katalog"
-                    android:layout_width="match_parent"
-                    android:layout_height="38dp"
-                    android:layout_marginBottom="4dp"
-                    android:background="@drawable/bg_tv_sidebar_item"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:nextFocusUp="@+id/btn_tab_favorit"
-                    android:nextFocusDown="@+id/btn_tab_genre"
-                    android:nextFocusRight="@+id/rv_anime_grid"
-                    android:gravity="center_vertical"
-                    android:paddingHorizontal="10dp"
-                    android:drawableStart="@drawable/ic_tab_catalog"
-                    android:drawablePadding="8dp"
-                    android:text="Katalog"
-                    android:textColor="@color/text_muted"
-                    android:textSize="13sp"
-                    android:fontFamily="sans-serif-medium" />
-
-                <!-- 7. Genre Filter -->
-                <TextView
-                    android:id="@+id/btn_tab_genre"
-                    android:layout_width="match_parent"
-                    android:layout_height="38dp"
-                    android:layout_marginBottom="4dp"
-                    android:background="@drawable/bg_tv_sidebar_item"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:nextFocusUp="@+id/btn_tab_katalog"
-                    android:nextFocusDown="@+id/btn_status_power"
-                    android:nextFocusRight="@+id/rv_anime_grid"
-                    android:gravity="center_vertical"
-                    android:paddingHorizontal="10dp"
-                    android:drawableStart="@drawable/ic_tab_genre"
-                    android:drawablePadding="8dp"
-                    android:text="Genre"
-                    android:textColor="@color/text_muted"
-                    android:textSize="13sp"
-                    android:fontFamily="sans-serif-medium" />
-            </LinearLayout>
-        </ScrollView>
-
         <!-- Bottom Controls: Server Status & Menu (Apple Flat Row) -->
         <LinearLayout
             android:id="@+id/layout_tv_bottom_controls"
-            android:layout_width="match_parent"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:paddingTop="8dp">
+            android:gravity="center_vertical">
 
             <ImageView
                 android:id="@+id/btn_status_power"
@@ -288,14 +308,14 @@
                 android:nextFocusRight="@+id/btn_toggle_menu"
                 android:padding="8dp"
                 android:src="@drawable/ic_server"
-                app:tint="#30D158"
+                app:tint="#6FBF8A"
                 android:contentDescription="Status Backend Server" />
 
             <TextView
                 android:id="@+id/btn_toggle_menu"
-                android:layout_width="0dp"
+                android:layout_width="wrap_content"
                 android:layout_height="36dp"
-                android:layout_weight="1"
+                android:paddingHorizontal="12dp"
                 android:layout_marginStart="8dp"
                 android:background="@drawable/bg_menu_toggle"
                 android:clickable="true"
@@ -315,21 +335,15 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Hairline Vertical Divider -->
-    <View
-        android:layout_width="1dp"
-        android:layout_height="match_parent"
-        android:background="@color/border_soft" />
-
-    <!-- RIGHT WIDESCREEN MAIN CATALOG AREA (Full Vertical Height) -->
+    <!-- AREA KONTEN (di bawah menu atas) -->
     <LinearLayout
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
         android:layout_weight="1"
         android:orientation="vertical"
-        android:paddingStart="18dp"
-        android:paddingEnd="24dp"
-        android:paddingTop="16dp"
+        android:paddingStart="28dp"
+        android:paddingEnd="28dp"
+        android:paddingTop="4dp"
         android:paddingBottom="12dp">
 
         <!-- Command Banner -->
@@ -402,7 +416,7 @@
                     android:layout_marginStart="4dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:drawableStart="@drawable/ic_close"
-                    android:drawableTint="#0A84FF"
+                    android:drawableTint="@color/text_accent"
                     android:padding="5dp" />
             </LinearLayout>
 
@@ -461,7 +475,7 @@
                 android:layout_marginEnd="8dp"
                 android:drawableStart="@drawable/ic_filter"
                 android:drawablePadding="5dp"
-                android:drawableTint="#0A84FF"
+                android:drawableTint="@color/text_accent"
                 android:text="Filter"
                 android:textColor="@color/text_accent"
                 android:textSize="@dimen/text_subhead"
@@ -712,6 +726,152 @@
                     </LinearLayout>
                 </FrameLayout>
             </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+
+            <!-- Beranda TV: hero (anime yang disorot) di atas, baris horizontal di bawahnya -->
+            <FrameLayout
+                android:id="@+id/layout_tv_home"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@color/bg_root"
+                android:visibility="gone">
+
+                <ImageView
+                    android:id="@+id/iv_hero_backdrop"
+                    android:layout_width="match_parent"
+                    android:layout_height="290dp"
+                    android:layout_marginStart="180dp"
+                    android:scaleType="centerCrop"
+                    android:importantForAccessibility="no" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="290dp"
+                    android:background="@drawable/bg_hero_fade_left" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="290dp"
+                    android:layout_marginStart="180dp"
+                    android:background="@drawable/bg_hero_fade_edges" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="150dp"
+                    android:layout_marginTop="141dp"
+                    android:background="@drawable/bg_hero_fade_bottom" />
+
+                <LinearLayout
+                    android:id="@+id/layout_hero_info"
+                    android:layout_width="480dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_marginTop="20dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tv_hero_kicker"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:textColor="@color/text_accent"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/tv_hero_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:ellipsize="end"
+                        android:fontFamily="sans-serif-medium"
+                        android:maxLines="2"
+                        android:lineSpacingMultiplier="0.95"
+                        android:textColor="#FFF2F0EC"
+                        android:textSize="26sp" />
+
+                    <!-- Chip info: skor, musim, episode, format, genre -->
+                    <LinearLayout
+                        android:id="@+id/layout_hero_chips"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="horizontal" />
+
+                    <TextView
+                        android:id="@+id/tv_hero_synopsis"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:ellipsize="end"
+                        android:maxLines="2"
+                        android:lineSpacingMultiplier="1.1"
+                        android:textColor="#FF9C9890"
+                        android:textSize="13sp" />
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/btn_hero_play"
+                            android:layout_width="wrap_content"
+                            android:layout_height="44dp"
+                            android:background="@drawable/bg_hero_play"
+                            android:drawableStart="@drawable/ic_play"
+                            android:drawablePadding="8dp"
+                            android:drawableTint="@color/hero_button_fg"
+                            android:focusable="true"
+                            android:clickable="true"
+                            android:fontFamily="sans-serif-medium"
+                            android:gravity="center_vertical"
+                            android:paddingStart="16dp"
+                            android:paddingEnd="20dp"
+                            android:text="Tonton"
+                            android:textColor="@color/hero_button_fg"
+                            android:textSize="14sp" />
+
+                        <ImageView
+                            android:id="@+id/btn_hero_fav"
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:layout_marginStart="12dp"
+                            android:background="@drawable/bg_hero_round"
+                            android:clickable="true"
+                            android:contentDescription="Favorit"
+                            android:focusable="true"
+                            android:padding="11dp"
+                            android:src="@drawable/ic_add"
+                            android:tint="@color/hero_button_fg" />
+
+                        <ImageView
+                            android:id="@+id/btn_hero_info"
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:layout_marginStart="12dp"
+                            android:background="@drawable/bg_hero_round"
+                            android:clickable="true"
+                            android:contentDescription="Detail"
+                            android:focusable="true"
+                            android:padding="11dp"
+                            android:src="@drawable/ic_info"
+                            android:tint="@color/hero_button_fg" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rv_home_rows"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_marginTop="226dp"
+                    android:paddingBottom="24dp"
+                    android:clipToPadding="false"
+                    android:clipChildren="true"
+                    android:descendantFocusability="afterDescendants"
+                    android:overScrollMode="never"
+                    android:scrollbars="none" />
+            </FrameLayout>
 
             <!-- Floating Transparent Pagination Bar -->
             <LinearLayout

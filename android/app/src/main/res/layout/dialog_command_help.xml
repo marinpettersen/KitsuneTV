@@ -11,13 +11,13 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
-        android:paddingBottom="8dp">
+        android:paddingBottom="4dp">
 
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Daftar Perintah (:command)"
+            android:text="Menu"
             android:textColor="@color/text_primary"
             android:textSize="@dimen/text_title_large"
             android:fontFamily="sans-serif-medium" />
@@ -28,22 +28,22 @@
             android:layout_height="30dp"
             android:background="@drawable/bg_menu_toggle"
             android:drawableStart="@drawable/ic_close"
-            android:drawableTint="@color/accent_cyan"
+            android:drawableTint="@color/text_secondary"
             android:padding="7dp" />
     </LinearLayout>
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Ketuk salah satu perintah di bawah ini untuk menjalankannya langsung:"
+        android:text="Perintah di kanan juga bisa diketik di kolom cari"
         android:textColor="@color/text_muted"
         android:textSize="@dimen/text_caption"
         android:fontFamily="sans-serif"
-        android:layout_marginBottom="10dp" />
+        android:layout_marginBottom="12dp" />
 
     <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="320dp"
+        android:layout_height="360dp"
         android:scrollbars="vertical">
 
         <LinearLayout
@@ -51,447 +51,723 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <!-- Item: :season -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="0dp"
+                android:layout_marginBottom="8dp"
+                android:text="Tontonan"
+                android:textColor="@color/text_secondary"
+                android:textSize="@dimen/text_caption"
+                android:fontFamily="sans-serif-medium" />
+
             <LinearLayout
                 android:id="@+id/cmd_item_season"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_command_tag"
-                android:orientation="vertical"
-                android:padding="8dp"
-                android:layout_marginBottom="6dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text=":season [winter|spring|summer|fall] [tahun]"
-                    android:textColor="@color/text_accent"
-                    android:textSize="@dimen/text_code"
-                    android:textStyle="bold"
-                    android:fontFamily="monospace" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Filter anime spesifik per musim &amp; tahun (misal: :season fall 2024)"
-                    android:textColor="@color/text_muted"
-                    android:textSize="@dimen/text_caption"
-                    android:fontFamily="sans-serif" />
-            </LinearLayout>
-
-            <!-- Item: :source -->
-            <LinearLayout
-                android:id="@+id/cmd_item_source"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_command_tag"
-                android:orientation="vertical"
-                android:padding="8dp"
-                android:layout_marginBottom="6dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text=":source [hi|otaku]"
-                    android:textColor="@color/text_accent"
-                    android:textSize="@dimen/text_code"
-                    android:textStyle="bold"
-                    android:fontFamily="monospace" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Ganti sumber streaming: HiAnime (Multi-sub) / Otakudesu (Sub Indo)"
-                    android:textColor="@color/text_muted"
-                    android:textSize="@dimen/text_caption"
-                    android:fontFamily="sans-serif" />
-            </LinearLayout>
-
-            <!-- Item: :ping -->
-            <LinearLayout
-                android:id="@+id/cmd_item_ping"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_command_tag"
-                android:orientation="vertical"
-                android:padding="8dp"
-                android:layout_marginBottom="6dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text=":ping"
-                    android:textColor="@color/text_accent"
-                    android:textSize="@dimen/text_code"
-                    android:textStyle="bold"
-                    android:fontFamily="monospace" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Periksa latensi &amp; kesehatan backend internal Python"
-                    android:textColor="@color/text_muted"
-                    android:textSize="@dimen/text_caption"
-                    android:fontFamily="sans-serif" />
-            </LinearLayout>
-
-            <!-- Item: :ai -->
-            <LinearLayout
-                android:id="@+id/cmd_item_ai"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_command_tag"
-                android:orientation="vertical"
-                android:padding="8dp"
-                android:layout_marginBottom="6dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text=":ai"
-                    android:textColor="@color/text_accent"
-                    android:textSize="@dimen/text_code"
-                    android:textStyle="bold"
-                    android:fontFamily="monospace" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Buka panel dialog konfigurasi AI Translate &amp; Preset API Key"
-                    android:textColor="@color/text_muted"
-                    android:textSize="@dimen/text_caption"
-                    android:fontFamily="sans-serif" />
-            </LinearLayout>
-
-            <!-- Item: :apikey -->
-            <LinearLayout
-                android:id="@+id/cmd_item_apikey"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_command_tag"
-                android:orientation="vertical"
-                android:padding="8dp"
-                android:layout_marginBottom="6dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text=":apikey [key]"
-                    android:textColor="@color/text_accent"
-                    android:textSize="@dimen/text_code"
-                    android:textStyle="bold"
-                    android:fontFamily="monospace" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Periksa status API key atau simpan key AI (Gemini, Groq, Ollama, OpenAI)"
-                    android:textColor="@color/text_muted"
-                    android:textSize="@dimen/text_caption"
-                    android:fontFamily="sans-serif" />
-            </LinearLayout>
-
-            <!-- Item: :gemini -->
-            <LinearLayout
-                android:id="@+id/cmd_item_gemini"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_command_tag"
-                android:orientation="vertical"
-                android:padding="8dp"
-                android:layout_marginBottom="6dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text=":gemini &lt;key&gt;"
-                    android:textColor="@color/text_accent"
-                    android:textSize="@dimen/text_code"
-                    android:textStyle="bold"
-                    android:fontFamily="monospace" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Preset Google AI Studio (Model gemini-2.0-flash)"
-                    android:textColor="@color/text_muted"
-                    android:textSize="@dimen/text_caption"
-                    android:fontFamily="sans-serif" />
-            </LinearLayout>
-
-            <!-- Item: :groq -->
-            <LinearLayout
-                android:id="@+id/cmd_item_groq"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_command_tag"
-                android:orientation="vertical"
-                android:padding="8dp"
-                android:layout_marginBottom="6dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text=":groq &lt;key&gt;"
-                    android:textColor="@color/text_accent"
-                    android:textSize="@dimen/text_code"
-                    android:textStyle="bold"
-                    android:fontFamily="monospace" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Preset Groq Cloud gratis (Model llama-3.3-70b-versatile)"
-                    android:textColor="@color/text_muted"
-                    android:textSize="@dimen/text_caption"
-                    android:fontFamily="sans-serif" />
-            </LinearLayout>
-
-            <!-- Item: :ollama -->
-            <LinearLayout
-                android:id="@+id/cmd_item_ollama"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_command_tag"
-                android:orientation="vertical"
-                android:padding="8dp"
-                android:layout_marginBottom="6dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text=":ollama &lt;key&gt;"
-                    android:textColor="@color/text_accent"
-                    android:textSize="@dimen/text_code"
-                    android:textStyle="bold"
-                    android:fontFamily="monospace" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Preset Ollama Cloud (Model gpt-oss:20b)"
-                    android:textColor="@color/text_muted"
-                    android:textSize="@dimen/text_caption"
-                    android:fontFamily="sans-serif" />
-            </LinearLayout>
-
-            <!-- Item: :model -->
-            <LinearLayout
-                android:id="@+id/cmd_item_model"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_command_tag"
-                android:orientation="vertical"
-                android:padding="8dp"
-                android:layout_marginBottom="6dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text=":model [nama]"
-                    android:textColor="@color/text_accent"
-                    android:textSize="@dimen/text_code"
-                    android:textStyle="bold"
-                    android:fontFamily="monospace" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Lihat atau ganti model LLM yang digunakan untuk translate"
-                    android:textColor="@color/text_muted"
-                    android:textSize="@dimen/text_caption"
-                    android:fontFamily="sans-serif" />
-            </LinearLayout>
-
-            <!-- Item: :logs -->
-            <LinearLayout
-                android:id="@+id/cmd_item_logs"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_command_tag"
-                android:orientation="vertical"
-                android:padding="8dp"
-                android:layout_marginBottom="6dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text=":logs"
-                    android:textColor="@color/text_accent"
-                    android:textSize="@dimen/text_code"
-                    android:textStyle="bold"
-                    android:fontFamily="monospace" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Buka riwayat log aktivitas penerjemahan subtitle VTT"
-                    android:textColor="@color/text_muted"
-                    android:textSize="@dimen/text_caption"
-                    android:fontFamily="sans-serif" />
-            </LinearLayout>
-
-            <!-- Item: :safemode -->
-            <LinearLayout
-                android:id="@+id/cmd_item_safemode"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_command_tag"
-                android:orientation="vertical"
-                android:padding="8dp"
-                android:layout_marginBottom="6dp"
+                android:clickable="true"
                 android:focusable="true"
-                android:clickable="true">
+                android:orientation="vertical"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:layout_marginBottom="4dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical">
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text=":safemode"
-                        android:textColor="@color/text_accent"
+                        android:text="Musim &amp; tahun"
+                        android:textColor="@color/text_primary"
+                        android:textSize="@dimen/text_body_large"
+                        android:fontFamily="sans-serif-medium" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text=":season"
+                        android:textColor="@color/text_muted"
                         android:textSize="@dimen/text_code"
-                        android:textStyle="bold"
+                        android:fontFamily="monospace" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Pilih musim dan tahun, misalnya fall 2024"
+                    android:textColor="@color/text_muted"
+                    android:textSize="@dimen/text_caption"
+                    android:fontFamily="sans-serif" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/cmd_item_source"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_command_tag"
+                android:clickable="true"
+                android:focusable="true"
+                android:orientation="vertical"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:layout_marginBottom="4dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Sumber streaming"
+                        android:textColor="@color/text_primary"
+                        android:textSize="@dimen/text_body_large"
+                        android:fontFamily="sans-serif-medium" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text=":source"
+                        android:textColor="@color/text_muted"
+                        android:textSize="@dimen/text_code"
+                        android:fontFamily="monospace" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tv_source_desc"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="HiAnime, Otakudesu, AniChan atau ani.pm (embed)"
+                    android:textColor="@color/text_muted"
+                    android:textSize="@dimen/text_caption"
+                    android:fontFamily="sans-serif" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/cmd_item_clear"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_command_tag"
+                android:clickable="true"
+                android:focusable="true"
+                android:orientation="vertical"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:layout_marginBottom="4dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Reset filter"
+                        android:textColor="@color/text_primary"
+                        android:textSize="@dimen/text_body_large"
+                        android:fontFamily="sans-serif-medium" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text=":clear"
+                        android:textColor="@color/text_muted"
+                        android:textSize="@dimen/text_code"
+                        android:fontFamily="monospace" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Kosongkan pencarian dan kembali ke Musim ini"
+                    android:textColor="@color/text_muted"
+                    android:textSize="@dimen/text_caption"
+                    android:fontFamily="sans-serif" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="8dp"
+                android:text="Subtitle AI"
+                android:textColor="@color/text_secondary"
+                android:textSize="@dimen/text_caption"
+                android:fontFamily="sans-serif-medium" />
+
+            <LinearLayout
+                android:id="@+id/cmd_item_ai"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_command_tag"
+                android:clickable="true"
+                android:focusable="true"
+                android:orientation="vertical"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:layout_marginBottom="4dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Pengaturan AI"
+                        android:textColor="@color/text_primary"
+                        android:textSize="@dimen/text_body_large"
+                        android:fontFamily="sans-serif-medium" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text=":ai"
+                        android:textColor="@color/text_muted"
+                        android:textSize="@dimen/text_code"
+                        android:fontFamily="monospace" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="API key, provider, model dan gaya terjemahan"
+                    android:textColor="@color/text_muted"
+                    android:textSize="@dimen/text_caption"
+                    android:fontFamily="sans-serif" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/cmd_item_logs"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_command_tag"
+                android:clickable="true"
+                android:focusable="true"
+                android:orientation="vertical"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:layout_marginBottom="4dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Log terjemahan"
+                        android:textColor="@color/text_primary"
+                        android:textSize="@dimen/text_body_large"
+                        android:fontFamily="sans-serif-medium" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text=":logs"
+                        android:textColor="@color/text_muted"
+                        android:textSize="@dimen/text_code"
+                        android:fontFamily="monospace" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Riwayat terjemahan subtitle terakhir"
+                    android:textColor="@color/text_muted"
+                    android:textSize="@dimen/text_caption"
+                    android:fontFamily="sans-serif" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="8dp"
+                android:text="Aplikasi"
+                android:textColor="@color/text_secondary"
+                android:textSize="@dimen/text_caption"
+                android:fontFamily="sans-serif-medium" />
+
+            <LinearLayout
+                android:id="@+id/cmd_item_safemode"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_command_tag"
+                android:clickable="true"
+                android:focusable="true"
+                android:orientation="vertical"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:layout_marginBottom="4dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Mode aman"
+                        android:textColor="@color/text_primary"
+                        android:textSize="@dimen/text_body_large"
+                        android:fontFamily="sans-serif-medium" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text=":safemode"
+                        android:textColor="@color/text_muted"
+                        android:textSize="@dimen/text_code"
                         android:fontFamily="monospace" />
 
                     <TextView
                         android:id="@+id/tv_safemode_badge"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="AKTIF"
-                        android:textColor="@color/text_accent"
-                        android:textSize="@dimen/text_badge"
-                        android:fontFamily="sans-serif-medium"
-                        android:background="@drawable/bg_badge_score"
-                        android:paddingStart="6dp"
-                        android:paddingEnd="6dp"
-                        android:paddingTop="2dp"
-                        android:paddingBottom="2dp" />
+                        android:layout_marginStart="12dp"
+                        android:text="Aktif"
+                        android:textColor="@color/accent_cyan"
+                        android:textSize="@dimen/text_caption"
+                        android:fontFamily="sans-serif-medium" />
                 </LinearLayout>
 
                 <TextView
                     android:id="@+id/tv_safemode_desc"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Sembunyikan konten vulgar, ecchi &amp; dewasa dari katalog dan pencarian (ketuk untuk on/off)"
+                    android:layout_marginTop="2dp"
+                    android:text="Sembunyikan konten dewasa dari katalog dan pencarian"
                     android:textColor="@color/text_muted"
                     android:textSize="@dimen/text_caption"
-                    android:fontFamily="sans-serif"
-                    android:layout_marginTop="2dp" />
+                    android:fontFamily="sans-serif" />
             </LinearLayout>
 
-            <!-- Item: :haptic (Auto-toggle ON/OFF) -->
             <LinearLayout
                 android:id="@+id/cmd_item_haptic"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_command_tag"
+                android:clickable="true"
+                android:focusable="true"
                 android:orientation="vertical"
-                android:padding="8dp"
-                android:layout_marginBottom="6dp">
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:layout_marginBottom="4dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical">
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
                     <TextView
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
+                        android:text="Getaran"
+                        android:textColor="@color/text_primary"
+                        android:textSize="@dimen/text_body_large"
+                        android:fontFamily="sans-serif-medium" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
                         android:text=":haptic"
-                        android:textColor="@color/text_accent"
+                        android:textColor="@color/text_muted"
                         android:textSize="@dimen/text_code"
-                        android:textStyle="bold"
                         android:fontFamily="monospace" />
 
                     <TextView
                         android:id="@+id/tv_haptic_badge"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="AKTIF"
-                        android:textColor="@color/text_accent"
-                        android:textSize="@dimen/text_badge"
-                        android:fontFamily="sans-serif-medium"
-                        android:background="@drawable/bg_badge_score"
-                        android:paddingStart="6dp"
-                        android:paddingEnd="6dp"
-                        android:paddingTop="2dp"
-                        android:paddingBottom="2dp" />
+                        android:layout_marginStart="12dp"
+                        android:text="Aktif"
+                        android:textColor="@color/accent_cyan"
+                        android:textSize="@dimen/text_caption"
+                        android:fontFamily="sans-serif-medium" />
                 </LinearLayout>
 
                 <TextView
                     android:id="@+id/tv_haptic_desc"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Umpan balik getaran sentuh UI (ketuk untuk on/off)"
+                    android:layout_marginTop="2dp"
+                    android:text="Getaran saat menyentuh tombol"
                     android:textColor="@color/text_muted"
                     android:textSize="@dimen/text_caption"
-                    android:fontFamily="sans-serif"
-                    android:layout_marginTop="2dp" />
+                    android:fontFamily="sans-serif" />
             </LinearLayout>
 
-            <!-- Item: :update -->
+            <LinearLayout
+                android:id="@+id/cmd_item_tvlayout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_command_tag"
+                android:clickable="true"
+                android:focusable="true"
+                android:orientation="vertical"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:layout_marginBottom="4dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Tampilan Beranda"
+                        android:textColor="@color/text_primary"
+                        android:textSize="@dimen/text_body_large"
+                        android:fontFamily="sans-serif-medium" />
+
+                    <TextView
+                        android:id="@+id/tv_tvlayout_badge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:text="Modern"
+                        android:textColor="@color/text_accent"
+                        android:textSize="@dimen/text_caption"
+                        android:fontFamily="sans-serif-medium" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Modern: hero + baris. Grid: hero + kisi poster. Klasik: baris tanpa hero"
+                    android:textColor="@color/text_muted"
+                    android:textSize="@dimen/text_caption"
+                    android:fontFamily="sans-serif" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/cmd_item_tvmenu"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_command_tag"
+                android:clickable="true"
+                android:focusable="true"
+                android:orientation="vertical"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:layout_marginBottom="4dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Tampilan Menu"
+                        android:textColor="@color/text_primary"
+                        android:textSize="@dimen/text_body_large"
+                        android:fontFamily="sans-serif-medium" />
+
+                    <TextView
+                        android:id="@+id/tv_tvmenu_badge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:text="Atas"
+                        android:textColor="@color/text_accent"
+                        android:textSize="@dimen/text_caption"
+                        android:fontFamily="sans-serif-medium" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Atas: tab berderet di atas layar. Sidebar: tab di samping kiri"
+                    android:textColor="@color/text_muted"
+                    android:textSize="@dimen/text_caption"
+                    android:fontFamily="sans-serif" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/cmd_item_amoled"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_command_tag"
+                android:clickable="true"
+                android:focusable="true"
+                android:orientation="vertical"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:layout_marginBottom="4dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Mode AMOLED"
+                        android:textColor="@color/text_primary"
+                        android:textSize="@dimen/text_body_large"
+                        android:fontFamily="sans-serif-medium" />
+
+                    <TextView
+                        android:id="@+id/tv_amoled_badge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:text="Mati"
+                        android:textColor="@color/text_accent"
+                        android:textSize="@dimen/text_caption"
+                        android:fontFamily="sans-serif-medium" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Latar hitam pekat, hemat daya di layar OLED"
+                    android:textColor="@color/text_muted"
+                    android:textSize="@dimen/text_caption"
+                    android:fontFamily="sans-serif" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/cmd_item_accent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_command_tag"
+                android:clickable="true"
+                android:focusable="true"
+                android:orientation="vertical"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:layout_marginBottom="4dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Warna aksen"
+                        android:textColor="@color/text_primary"
+                        android:textSize="@dimen/text_body_large"
+                        android:fontFamily="sans-serif-medium" />
+
+                    <TextView
+                        android:id="@+id/tv_accent_badge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:text="Amber"
+                        android:textColor="@color/text_accent"
+                        android:textSize="@dimen/text_caption"
+                        android:fontFamily="sans-serif-medium" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Warna fokus, tombol dan penanda: Amber, Putih, Sakura, Biru, Hijau, Ungu"
+                    android:textColor="@color/text_muted"
+                    android:textSize="@dimen/text_caption"
+                    android:fontFamily="sans-serif" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/cmd_item_sync"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_command_tag"
+                android:clickable="true"
+                android:focusable="true"
+                android:orientation="vertical"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:layout_marginBottom="4dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Sinkron antar perangkat"
+                    android:textColor="@color/text_primary"
+                    android:textSize="@dimen/text_body_large"
+                    android:fontFamily="sans-serif-medium" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Riwayat, progres dan favorit sama di semua perangkat"
+                    android:textColor="@color/text_muted"
+                    android:textSize="@dimen/text_caption"
+                    android:fontFamily="sans-serif" />
+            </LinearLayout>
+
             <LinearLayout
                 android:id="@+id/cmd_item_update"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_command_tag"
+                android:clickable="true"
+                android:focusable="true"
                 android:orientation="vertical"
-                android:padding="8dp"
-                android:layout_marginBottom="6dp">
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:layout_marginBottom="4dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Cek pembaruan"
+                        android:textColor="@color/text_primary"
+                        android:textSize="@dimen/text_body_large"
+                        android:fontFamily="sans-serif-medium" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text=":update"
+                        android:textColor="@color/text_muted"
+                        android:textSize="@dimen/text_code"
+                        android:fontFamily="monospace" />
+                </LinearLayout>
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text=":update"
-                    android:textColor="@color/text_accent"
-                    android:textSize="@dimen/text_code"
-                    android:textStyle="bold"
-                    android:fontFamily="monospace" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Periksa pembaruan rilis Tatap terbaru di GitHub (on-demand)"
+                    android:layout_marginTop="2dp"
+                    android:text="Cari versi KitsuneTV terbaru"
                     android:textColor="@color/text_muted"
                     android:textSize="@dimen/text_caption"
                     android:fontFamily="sans-serif" />
             </LinearLayout>
 
-            <!-- Item: :clear -->
             <LinearLayout
-                android:id="@+id/cmd_item_clear"
+                android:id="@+id/cmd_item_ping"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_command_tag"
+                android:clickable="true"
+                android:focusable="true"
                 android:orientation="vertical"
-                android:padding="8dp"
-                android:layout_marginBottom="6dp">
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:paddingTop="10dp"
+                android:paddingBottom="10dp"
+                android:layout_marginBottom="4dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Cek koneksi backend"
+                        android:textColor="@color/text_primary"
+                        android:textSize="@dimen/text_body_large"
+                        android:fontFamily="sans-serif-medium" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text=":ping"
+                        android:textColor="@color/text_muted"
+                        android:textSize="@dimen/text_code"
+                        android:fontFamily="monospace" />
+                </LinearLayout>
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text=":clear"
-                    android:textColor="@color/text_accent"
-                    android:textSize="@dimen/text_code"
-                    android:textStyle="bold"
-                    android:fontFamily="monospace" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Bersihkan pencarian &amp; reset filter kembali ke musim ini"
+                    android:layout_marginTop="2dp"
+                    android:text="Pastikan backend lokal masih berjalan"
                     android:textColor="@color/text_muted"
                     android:textSize="@dimen/text_caption"
                     android:fontFamily="sans-serif" />
             </LinearLayout>
+
         </LinearLayout>
     </ScrollView>
 </LinearLayout>
