@@ -175,10 +175,13 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             holder.tvTitle.setText(headerTitle);
 
             if ("seasonal".equalsIgnoreCase(lane)) {
+                // header_title backend berupa teks kapital lama; tetap dikirim untuk APK lama, di sini diganti judul seksi biasa (sama dengan web).
+                holder.tvTitle.setText("Musiman");
                 holder.tvSubtitle.setText("Musim ini");
                 holder.tvTitle.setTextColor(Palette.text);
                 holder.viewIndicator.setBackgroundColor(Palette.accent);
             } else if ("long_running".equalsIgnoreCase(lane)) {
+                holder.tvTitle.setText("Serial panjang");
                 holder.tvSubtitle.setText("Tayang panjang");
                 holder.tvTitle.setTextColor(Palette.text);
                 holder.viewIndicator.setBackgroundColor(Palette.textMuted);

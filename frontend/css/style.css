@@ -1160,9 +1160,10 @@ body.in-detail-view .bottom-bar{display:none !important}
   #detail-page .detail-top-nav{position:absolute;top:16px;right:16px;width:auto;height:auto;margin:0;padding:0;background:none;border:0;box-shadow:none}
   #detail-page .detail-btn-back,#detail-page .detail-nav-breadcrumbs{display:none}
   #detail-page .detail-nav-actions{gap:8px;padding:4px 4px 4px 10px;border-radius:999px;background:rgba(0,0,0,0.5)}
-  #detail-page .detail-close-hint{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:var(--text-secondary)}
-  #detail-page .detail-close-btn{width:32px;height:32px;border:0;background:none;color:var(--text);box-shadow:none}
-  #detail-page .detail-close-btn:hover,#detail-page .detail-close-btn:focus-visible{background:rgba(255,255,255,0.1);color:var(--text);transform:none}
+  /* Pil selalu gelap di atas banner, jadi teksnya tetap terang di kedua tema. */
+  #detail-page .detail-close-hint{display:inline-flex;align-items:center;gap:8px;font-size:12px;color:rgba(242,240,236,0.8)}
+  #detail-page .detail-close-btn{width:32px;height:32px;border:0;background:none;color:#f2f0ec;box-shadow:none}
+  #detail-page .detail-close-btn:hover,#detail-page .detail-close-btn:focus-visible{background:rgba(255,255,255,0.1);color:#f2f0ec;transform:none}
 
   #detail-page .detail-compact-grid{display:grid;grid-template-columns:150px minmax(0,1fr);column-gap:24px;align-items:start}
   #detail-page .detail-info-panel,#detail-page .detail-summary-header,#detail-page .detail-info-scrollable{display:contents}
@@ -4158,6 +4159,8 @@ body.spotlight-open {
 @media (max-width: 899px) {
   .settings-sec { padding: 20px 16px 32px; }
   .set-row { flex-wrap: wrap; gap: 12px; }
+  /* Basis 200px: switch (36px) tetap di kanan teks, kontrol segmen yang lebar turun ke baris berikutnya. */
+  .set-row > .set-label { flex: 1 1 200px; }
 }
 
 /* ===== Command palette (Figma "Web · Command palette ⌘K") ===== */
