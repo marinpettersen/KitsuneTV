@@ -9,7 +9,7 @@
     document.documentElement.setAttribute("data-theme", t);
   })();
 </script>
-<link rel="stylesheet" href="/css/style.css?v=2.12.8.26">
+<link rel="stylesheet" href="/css/style.css?v=2.12.8.30">
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
 <link rel="icon" type="image/png" sizes="192x192" href="/assets/icon-192.png">
 <link rel="apple-touch-icon" href="/assets/icon-512.png">
@@ -801,7 +801,7 @@
         <div class="drawer-group-label">Kontrol & filter</div>
         <button class="drawer-item" id="drawer-catalog-filter">
           <span class="drawer-item-icon"><svg class="ui-icon"><use href="#icon-filter"/></svg></span>
-          <span class="drawer-item-label">Filter Katalog (Urutan+Tahun+Bulan)</span>
+          <span class="drawer-item-label">Filter katalog</span>
           <span class="drawer-item-badge">:filter</span>
         </button>
         <button class="drawer-item" id="drawer-genre">
@@ -902,9 +902,8 @@
   <div class="sheet ai-settings-sheet">
     <div class="sheet-head ai-sheet-head">
       <div>
-        <div class="ai-cyber-badge"><span class="ai-badge-dot"></span> AI FANSUB ENGINE</div>
         <h2>Pengaturan AI Fansub &amp; Terjemahan</h2>
-        <div class="dim small">BYOK (Bring Your Own Key) &amp; Custom Translation Persona</div>
+        <div class="dim small">Pakai API key sendiri untuk menerjemahkan subtitle</div>
       </div>
       <button class="icon-btn big ai-modal-close-btn" id="ai-modal-close" title="Tutup (Esc)"><svg class="ui-icon"><use href="#icon-close"/></svg></button>
     </div>
@@ -912,18 +911,18 @@
       <!-- Status Card -->
       <div class="ai-glass-card ai-status-card">
         <div class="ai-status-row">
-          <span class="ai-status-label">Status Provider:</span>
+          <span class="ai-status-label">Provider</span>
           <span id="ai-status-prov" class="badge-status">Memeriksa…</span>
         </div>
         <div class="ai-status-row">
-          <span class="ai-status-label">Model Aktif:</span>
+          <span class="ai-status-label">Model</span>
           <span id="ai-status-model" class="ai-model-tag">gemini-3.1-flash-lite</span>
         </div>
       </div>
 
       <!-- Provider Preset Buttons -->
       <div class="ai-glass-card">
-        <label class="ai-field-label">Pilih Template Provider AI Cepat (Free Tier):</label>
+        <label class="ai-field-label">Provider</label>
         <div class="ai-presets-row">
           <button type="button" class="btn-preset active" data-provider="gemini">
             <svg class="ai-preset-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M4.93 19.07l14.14-14.14"/></svg>
@@ -947,7 +946,7 @@
       <!-- API Key & Endpoints Card -->
       <div class="ai-glass-card">
         <div class="ai-field-group">
-          <label for="ai-input-key" class="ai-field-label">API Key (Gemini / Groq / OpenRouter / Cerebras):</label>
+          <label for="ai-input-key" class="ai-field-label">API key</label>
           <div class="ai-input-wrap">
             <input type="password" id="ai-input-key" class="ai-input" placeholder="Tempel API key di sini (AQ..., AIza..., gsk_..., sk-or-..., csk-...)">
           </div>
@@ -955,12 +954,12 @@
 
         <div class="ai-fields-inline">
           <div class="ai-field-group" style="flex:1">
-            <label for="ai-input-model" class="ai-field-label">Model LLM:</label>
+            <label for="ai-input-model" class="ai-field-label">Model</label>
             <input type="text" id="ai-input-model" class="ai-input" list="ai-model-datalist" placeholder="gemini-3.1-flash-lite" autocomplete="off">
             <datalist id="ai-model-datalist"></datalist>
           </div>
           <div class="ai-field-group" style="flex:1.5">
-            <label for="ai-input-url" class="ai-field-label">Endpoint API URL:</label>
+            <label for="ai-input-url" class="ai-field-label">Endpoint</label>
             <input type="text" id="ai-input-url" class="ai-input" placeholder="https://generativelanguage.googleapis.com/v1beta/openai">
           </div>
         </div>
@@ -970,7 +969,7 @@
           <div class="ai-free-models-header">
             <span class="ai-free-models-title">
               <svg class="ai-stars-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-              Model Free Tier Tersedia (Klik untuk memilih):
+              Model gratis
             </span>
             <span id="ai-free-models-prov" class="ai-models-prov-badge">Google Gemini</span>
           </div>
@@ -983,17 +982,16 @@
       <!-- Custom Prompt Card -->
       <div class="ai-glass-card">
         <div class="ai-field-header-row">
-          <label for="ai-input-prompt" class="ai-field-label">Custom Persona &amp; Gaya Terjemahan Fansub:</label>
-          <span class="ai-badge-priority">Prompt kustom</span>
+          <label for="ai-input-prompt" class="ai-field-label">Gaya terjemahan</label>
         </div>
-        <div class="ai-field-desc">Arahkan gaya bahasa (santai/baku), kata ganti (aku-kamu / lo-gue), honorifik (-san/-kun), atau istilah anime khusus:</div>
+        <div class="ai-field-desc">Atur gaya bahasa, kata ganti, honorifik, atau istilah khusus</div>
         <textarea id="ai-input-prompt" class="ai-textarea" rows="3" placeholder="Contoh: Terjemahkan dengan gaya santai anak muda. Gunakan kata ganti 'aku-kamu'. Jangan terjemahkan istilah jurus atau teknik bertarung."></textarea>
         <div class="ai-prompt-presets">
-          <span class="ai-prompt-presets-label">Template Cepat:</span>
-          <button type="button" class="btn-prompt-tpl" id="btn-tpl-casual">⚡ Gaya Gaul / Santai</button>
-          <button type="button" class="btn-prompt-tpl" id="btn-tpl-formal">🏛️ Baku &amp; Sopan</button>
-          <button type="button" class="btn-prompt-tpl" id="btn-tpl-wibu">🎌 Honorifik &amp; Jurus</button>
-          <button type="button" class="btn-prompt-tpl-reset" id="btn-tpl-reset">🔄 Reset Prompt</button>
+          <span class="ai-prompt-presets-label">Template</span>
+          <button type="button" class="btn-prompt-tpl" id="btn-tpl-casual">Gaya gaul / santai</button>
+          <button type="button" class="btn-prompt-tpl" id="btn-tpl-formal">Baku &amp; sopan</button>
+          <button type="button" class="btn-prompt-tpl" id="btn-tpl-wibu">Honorifik &amp; jurus</button>
+          <button type="button" class="btn-prompt-tpl-reset" id="btn-tpl-reset">Reset prompt</button>
         </div>
       </div>
 
@@ -1031,7 +1029,7 @@
     <div class="ai-settings-body">
       <div class="ai-glass-card ai-status-card">
         <div class="ai-status-row">
-          <span class="ai-status-label">Status:</span>
+          <span class="ai-status-label">Status</span>
           <span id="sync-status" class="badge-status ongoing">Memeriksa…</span>
         </div>
       </div>
@@ -1070,9 +1068,8 @@
   <div class="sheet sub-style-sheet">
     <div class="sheet-head sub-style-head">
       <div>
-        <div class="sub-style-badge"><svg class="ui-icon inline-icon"><use href="#icon-subtitles"/></svg> SUBTITLE STYLER</div>
-        <h2>Gaya Tipografi &amp; Background Subtitle</h2>
-        <div class="dim small">Sesuaikan tampilan subtitle pemutar video secara langsung</div>
+        <h2>Gaya subtitle</h2>
+        <div class="dim small">Huruf, latar, ukuran dan warna subtitle di pemutar</div>
       </div>
       <button class="icon-btn big sub-style-close-btn" id="sub-style-close" title="Tutup (Esc)"><svg class="ui-icon"><use href="#icon-close"/></svg></button>
     </div>
@@ -1081,8 +1078,8 @@
       <!-- Live Real-Time Subtitle Preview Box -->
       <div class="sub-preview-card">
         <div class="sub-preview-card-header">
-          <span class="sub-preview-title">PRATINJAU LANGSUNG (LIVE PREVIEW)</span>
-          <span class="sub-preview-hint">Teks ter-update seketika</span>
+          <span class="sub-preview-title">Pratinjau</span>
+          
         </div>
         <div class="sub-preview-box" id="sub-preview-box">
           <div class="sub-preview-backdrop"></div>
@@ -1099,13 +1096,13 @@
       <!-- 1. Font Family -->
       <div class="sub-control-card">
         <label class="sub-section-label">
-          <span class="sub-label-text">Jenis Huruf (Font Family)</span>
+          <span class="sub-label-text">Jenis huruf</span>
         </label>
         <div class="sub-chip-grid sub-chip-grid-3">
           <button type="button" class="sub-styler-opt" data-sub-font="sans">
             <span class="sub-font-sample sample-sans">Aa</span>
             <span class="sub-chip-name">Modern Sans</span>
-            <span class="sub-chip-desc">Sistem Default</span>
+            <span class="sub-chip-desc">Bawaan</span>
           </button>
           <button type="button" class="sub-styler-opt" data-sub-font="rounded">
             <span class="sub-font-sample sample-rounded">Aa</span>
@@ -1115,7 +1112,7 @@
           <button type="button" class="sub-styler-opt" data-sub-font="tahoma">
             <span class="sub-font-sample sample-tahoma">Aa</span>
             <span class="sub-chip-name">Fansub Tahoma</span>
-            <span class="sub-chip-desc">Anime Classic</span>
+            <span class="sub-chip-desc">Gaya fansub</span>
           </button>
           <button type="button" class="sub-styler-opt" data-sub-font="serif">
             <span class="sub-font-sample sample-serif">Aa</span>
@@ -1130,7 +1127,7 @@
           <button type="button" class="sub-styler-opt" data-sub-font="impact">
             <span class="sub-font-sample sample-impact">Aa</span>
             <span class="sub-chip-name">Action Impact</span>
-            <span class="sub-chip-desc">Bold Display</span>
+            <span class="sub-chip-desc">Tebal</span>
           </button>
         </div>
       </div>
@@ -1138,33 +1135,33 @@
       <!-- 2. Background Style -->
       <div class="sub-control-card">
         <label class="sub-section-label">
-          <span class="sub-label-text">Gaya Kotak Latar Belakang (Background)</span>
+          <span class="sub-label-text">Latar</span>
         </label>
         <div class="sub-chip-grid sub-chip-grid-3">
           <button type="button" class="sub-styler-opt" data-sub-bg="medium">
             <span class="sub-bg-swatch swatch-medium"></span>
             <span class="sub-chip-name">Transparan (55%)</span>
-            <span class="sub-chip-desc">Standar Seimbang</span>
+            <span class="sub-chip-desc">Seimbang</span>
           </button>
           <button type="button" class="sub-styler-opt" data-sub-bg="dark">
             <span class="sub-bg-swatch swatch-dark"></span>
             <span class="sub-chip-name">Gelap Pekat (85%)</span>
-            <span class="sub-chip-desc">Maksimal Kontras</span>
+            <span class="sub-chip-desc">Paling kontras</span>
           </button>
           <button type="button" class="sub-styler-opt" data-sub-bg="light">
             <span class="sub-bg-swatch swatch-light"></span>
             <span class="sub-chip-name">Tipis Halus (22%)</span>
-            <span class="sub-chip-desc">Minimalis Elegan</span>
+            <span class="sub-chip-desc">Paling tipis</span>
           </button>
           <button type="button" class="sub-styler-opt" data-sub-bg="frosted">
             <span class="sub-bg-swatch swatch-frosted"></span>
             <span class="sub-chip-name">Frosted Blur</span>
-            <span class="sub-chip-desc">Glassmorphism</span>
+            <span class="sub-chip-desc">Latar buram</span>
           </button>
           <button type="button" class="sub-styler-opt" data-sub-bg="none">
             <span class="sub-bg-swatch swatch-none"></span>
             <span class="sub-chip-name">Tanpa Kotak</span>
-            <span class="sub-chip-desc">Text Shadow Murni</span>
+            <span class="sub-chip-desc">Hanya bayangan</span>
           </button>
         </div>
       </div>
@@ -1174,7 +1171,7 @@
         <!-- Size -->
         <div class="sub-control-card flex-1">
           <label class="sub-section-label">
-            <span class="sub-label-text">Ukuran Teks</span>
+            <span class="sub-label-text">Ukuran</span>
           </label>
           <div class="sub-chip-grid sub-chip-grid-2">
             <button type="button" class="sub-styler-opt" data-sub-size="s">Kecil (S)</button>
@@ -1187,7 +1184,7 @@
         <!-- Color -->
         <div class="sub-control-card flex-1">
           <label class="sub-section-label">
-            <span class="sub-label-text">Warna Teks</span>
+            <span class="sub-label-text">Warna</span>
           </label>
           <div class="sub-color-row">
             <button type="button" class="sub-styler-opt sub-color-dot" data-sub-color="#ffffff" title="Putih Bersih" style="--dot-color: #ffffff"></button>
@@ -1276,13 +1273,12 @@
   <div class="genre-sheet">
     <div class="sec-head">
       <div>
-        <div class="eyebrow">Filter genre anime</div>
-        <h2>Pilih Genre</h2>
+        <h2>Pilih genre</h2>
       </div>
       <button class="icon-btn" id="genre-close" title="Tutup (Esc)"><svg class="ui-icon"><use href="#icon-close"/></svg></button>
     </div>
     <div class="genre-search-row">
-      <input id="genre-search" placeholder="Cari genre… (cth: isekai, action, romance)" autocapitalize="off" autocomplete="off" spellcheck="false">
+      <input id="genre-search" placeholder="Cari genre" autocapitalize="off" autocomplete="off" spellcheck="false">
       <button class="btn btn-muted btn-genre-reset" id="genre-reset-btn" title="Hapus filter genre aktif">Reset Genre</button>
     </div>
     <div class="genre-status-bar">
@@ -1297,9 +1293,8 @@
   <div class="sheet catalog-filter-sheet">
     <div class="sheet-head">
       <div>
-        <div class="eyebrow">Filter katalog anime</div>
-        <h2>Cross Filter: Urutan, Tahun, Musim, Bulan, Tipe &amp; Status</h2>
-        <div class="dim small">Kombinasikan kriteria untuk menemukan anime spesifik</div>
+        <h2>Filter katalog</h2>
+        <div class="dim small">Urutan, tahun, musim, bulan, tipe dan status</div>
       </div>
       <button class="icon-btn big" id="cf-close" title="Tutup (Esc)"><svg class="ui-icon"><use href="#icon-close"/></svg></button>
     </div>
@@ -1592,7 +1587,7 @@
 <script src="/js/vendor/artplayer.js?v=2.12.7.8"></script>
 <script src="/js/vendor/hls.min.js?v=2.12.7.8"></script>
 <script src="/js/api.js?v=2.12.7.12"></script>
-<script src="/js/term.js?v=2.12.8.5"></script>
-<script src="/js/app.js?v=2.12.8.9"></script>
+<script src="/js/term.js?v=2.12.8.6"></script>
+<script src="/js/app.js?v=2.12.8.10"></script>
 </body>
 </html>

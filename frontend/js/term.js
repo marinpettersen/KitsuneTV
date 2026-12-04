@@ -434,6 +434,9 @@ var Tui = (function () {
     return date + (todayCount ? " · " + todayCount + " episode tayang hari ini" : "");
   }
 
+  /** Jam rilis dari backend kadang sudah berakhiran "WIB"; jangan dobel. */
+  function wibTime(t){ t=String(t).trim(); return /WIB$/i.test(t)?t:t+" WIB"; }
+
   /** Jam WIB di kanan atas Beranda. */
   function tickHomeClock(){
     var el = $("results-clock");
@@ -504,7 +507,7 @@ var Tui = (function () {
     body.appendChild(b);
     var meta = document.createElement("div");
     meta.className = "poster-meta";
-    if(rowView === "terbaru" && a.time) meta.textContent = a.time + " WIB";
+    if(rowView === "terbaru" && a.time) meta.textContent = wibTime(a.time);
     else if(rowView === "riwayat" && a.progress >= 15 && a.duration > a.progress) meta.textContent = "sisa " + clockText(a.duration - a.progress);
     else if(rowView === "riwayat" && a.progress >= 15 && window.App && App.formatTimeSec) meta.textContent = "Berhenti di " + App.formatTimeSec(a.progress);
     else meta.textContent = [a.season, a.year].filter(Boolean).join(" ");
@@ -871,7 +874,7 @@ var Tui = (function () {
           media.appendChild(ph);
         }
 
-        if(!browse){
+        if(!browse&&S.view!=="terbaru"){
           var idxSpan=document.createElement("span");
           idxSpan.className="pc-idx";
           idxSpan.textContent=String(idx+1).padStart(2,"0");
@@ -902,7 +905,7 @@ var Tui = (function () {
             more.addEventListener("click",function(e){e.stopPropagation();e.preventDefault();openCardMenu(more,a);});
             media.appendChild(more);
           }
-        }else if(!browse&&a.score&&a.score>0){
+        }else if(!browse&&S.view!=="terbaru"&&a.score&&a.score>0){
           var sc=document.createElement("span");
           sc.className="pc-score";
           sc.textContent="★ "+a.score.toFixed(1);
@@ -912,7 +915,7 @@ var Tui = (function () {
         if(S.view==="terbaru"&&a.time){
           var tmBadge=document.createElement("span");
           tmBadge.className="pc-badge-time";
-          tmBadge.textContent=a.time+" WIB";
+          tmBadge.textContent=wibTime(a.time);
           media.appendChild(tmBadge);
         }
 
@@ -974,7 +977,7 @@ var Tui = (function () {
           else if(a.eps)m.push(a.eps+" eps");
           else if(a.badge==="TAMAT"||a.is_finished)m.push("tamat");
         }else if(S.view==="terbaru"){
-          if(a.time)m.push(a.time+" WIB");
+          if(a.time)m.push(wibTime(a.time));
           if(a.date)m.push(a.date);
           if(a.type)m.push(String(a.type).toUpperCase());
         }else{

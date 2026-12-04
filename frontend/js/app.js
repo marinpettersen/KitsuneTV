@@ -2052,26 +2052,26 @@ function buildSubtitleControl(subtitles, activeUrl){
     });
     trackList.push({
       name: "sub-ai",
-      html: "🤖 Indonesian (AI Fansub)",
+      html: "Indonesia (AI Fansub)",
       value: "ai:" + en.url,
       default: !!(activeUrl && activeUrl.indexOf("ai:") === 0)
     });
   }
   trackList.push({
     name: "sub-search-os",
-    html: "🔍 [+] Cari Subtitle Indonesia (OpenSubtitles)",
+    html: "Cari subtitle Indonesia (OpenSubtitles)",
     value: "__opensubtitles_search__",
     default: false
   });
   trackList.push({
     name: "sub-load-file",
-    html: "📁 [+] Muat File Subtitle (.srt / .vtt)",
+    html: "Muat file subtitle (.srt / .vtt)",
     value: "__custom_file__",
     default: false
   });
   trackList.push({
     name: "sub-styler-trigger",
-    html: "🎨 Atur Gaya Subtitle (Styler)...",
+    html: "Atur gaya subtitle",
     value: "__open_styler__",
     default: false
   });
@@ -2355,18 +2355,18 @@ function renderSubtitles(subtitles, activeUrl){
 
   var optOsSearch=document.createElement("option");
   optOsSearch.value="__opensubtitles_search__";
-  optOsSearch.textContent="🔍 [+] Cari Subtitle Bahasa Indonesia (AnimeTosho & OpenSubtitles)...";
+  optOsSearch.textContent="Cari subtitle Indonesia (AnimeTosho & OpenSubtitles)";
   sel.appendChild(optOsSearch);
 
   // Opsi custom subtitle eksternal
   var optCustomFile=document.createElement("option");
   optCustomFile.value="__custom_file__";
-  optCustomFile.textContent="📁 [+] Muat File Subtitle (.srt / .vtt / .ass)...";
+  optCustomFile.textContent="Muat file subtitle (.srt / .vtt / .ass)";
   sel.appendChild(optCustomFile);
 
   var optCustomUrl=document.createElement("option");
   optCustomUrl.value="__custom_url__";
-  optCustomUrl.textContent="🌐 [+] Masukkan URL Subtitle Kustom...";
+  optCustomUrl.textContent="Masukkan URL subtitle";
   sel.appendChild(optCustomUrl);
 
   // Set value juga kalau match dari default tidak ketemu (URL di pickSubtitleUrl).
@@ -4089,7 +4089,7 @@ function playUrl(url,referrer,sub,subRef,resumeTime,token){
         {
           name: "subtitle-styler-modal",
           width: 260,
-          html: "🎨 Buka Subtitle Styler...",
+          html: "Atur gaya subtitle",
           tooltip: "Pratinjau & Kustomisasi",
           onClick: function(){
             if(window.art && window.art.setting) window.art.setting.show = false;
@@ -4146,11 +4146,11 @@ function playUrl(url,referrer,sub,subRef,resumeTime,token){
           html: "Warna Subtitle",
           tooltip: getSubColorName(cur.subColor || "#ffffff"),
           selector: [
-            { html: "⚪ Putih Bersih (Default)", value: "#ffffff", default: !cur.subColor || cur.subColor === "#ffffff" },
-            { html: "🟡 Kuning Emas (Anime Classic)", value: "#facc15", default: cur.subColor === "#facc15" },
+            { html: "Putih (bawaan)", value: "#ffffff", default: !cur.subColor || cur.subColor === "#ffffff" },
+            { html: "Kuning emas", value: "#facc15", default: cur.subColor === "#facc15" },
             { html: "Amber (KitsuneTV)", value: "#e8a25c", default: cur.subColor === "#e8a25c" },
-            { html: "🟢 Hijau Lembut", value: "#4ade80", default: cur.subColor === "#4ade80" },
-            { html: "🌸 Sakura Pink", value: "#f472b6", default: cur.subColor === "#f472b6" }
+            { html: "Hijau lembut", value: "#4ade80", default: cur.subColor === "#4ade80" },
+            { html: "Merah muda", value: "#f472b6", default: cur.subColor === "#f472b6" }
           ],
           onSelect: function(item){
             setSubColor(item.value);
@@ -4243,7 +4243,7 @@ function playUrl(url,referrer,sub,subRef,resumeTime,token){
         {
           name: "custom-sub-file",
           width: 260,
-          html: "📁 Muat Subtitle Lokal (.srt/.vtt)",
+          html: "Muat subtitle lokal (.srt / .vtt)",
           onClick: function(){
             if(window.art && window.art.setting) window.art.setting.show = false;
             var fi = $("pm-custom-sub-file");
@@ -4264,7 +4264,7 @@ function playUrl(url,referrer,sub,subRef,resumeTime,token){
         {
           name: "ai-settings-modal",
           width: 260,
-          html: "🤖 Pengaturan AI Fansub (:ai)",
+          html: "Pengaturan AI Fansub",
           onClick: function(){
             if(window.art && window.art.setting) window.art.setting.show = false;
             openAiSettingsModal();
@@ -4283,7 +4283,7 @@ function playUrl(url,referrer,sub,subRef,resumeTime,token){
         {
           name: "launch-mpv",
           width: 240,
-          html: "🚀 Putar di MPV Eksternal",
+          html: "Putar di MPV",
           onClick: function(){
             if(window.art && window.art.setting) window.art.setting.show = false;
             playMPV();
@@ -6709,13 +6709,13 @@ function openUpdateModal(data){
   var primaryLabel = "Unduh Pembaruan";
   if(isWin && data.assets && data.assets.windows){
     primaryUrl = data.assets.windows;
-    primaryLabel = "🪟 Unduh Windows Portable (.zip)";
+    primaryLabel = "Unduh Windows Portable (.zip)";
   } else if(isLinux && data.assets && data.assets.linux){
     primaryUrl = data.assets.linux;
-    primaryLabel = "🐧 Unduh Linux AppImage";
+    primaryLabel = "Unduh Linux AppImage";
   } else if(isAndroid && data.assets && data.assets.android){
     primaryUrl = data.assets.android;
-    primaryLabel = "📱 Unduh Signed APK Android";
+    primaryLabel = "Unduh APK Android";
   } else if(data.assets && data.assets.windows){
     primaryUrl = data.assets.windows;
     primaryLabel = "Unduh Rilis Resmi";
