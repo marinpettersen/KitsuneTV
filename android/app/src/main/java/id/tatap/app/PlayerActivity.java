@@ -945,6 +945,11 @@ public class PlayerActivity extends Activity {
 
     /** Tombol yang membuka sheet TV paling luar (pil, CC, gear); fokus kembali ke sini saat sheet ditutup. */
     private View sheetOpener;
+    /** Tombol kontrol terakhir yang ditekan OK (cadangan bila fokus sudah pindah saat sheet dibuat). */
+    private View lastOkControl;
+    private long lastOkControlAt;
+    /** Waktu sheet TV terakhir ditutup: Back yang bocor ke Activity sesudahnya diabaikan. */
+    private long lastSheetDismissAt;
     private View focusGuardView;
     private long focusGuardUntil;
     private final Runnable focusGuardTick = new Runnable() {
@@ -953,8 +958,10 @@ public class PlayerActivity extends Activity {
             if (v == null || playerView == null) return;
             if (SystemClock.uptimeMillis() > focusGuardUntil || !v.isAttachedToWindow()) { focusGuardView = null; return; }
             if (!v.hasFocus()) {
+                View was = getCurrentFocus();
                 if (!playerView.isControllerFullyVisible()) playerView.showController();
-                v.requestFocus();
+                boolean ok = v.requestFocus();
+                android.util.Log.d("TatapFocus", "guard: fokus di " + focusName(was) + ", kembali ke " + focusName(v) + " ok=" + ok);
             }
             handler.postDelayed(this, 100);
         }
@@ -965,6 +972,18 @@ public class PlayerActivity extends Activity {
      * tampil-ulang kontrol) sampai ~0,5 dtk setelah aksi dan bisa memindahkan fokus ke tombol lain.
      * Selama dijaga, fokus dikembalikan ke v; tombol remote apa pun menghentikan penjagaan.
      */
+    private String focusName(View v) {
+        if (v == null) return "null";
+        if (v == pillQuality) return "pil kualitas";
+        if (v == pillSpeed) return "pil kecepatan";
+        if (v == pillSub) return "pil subtitle";
+        if (v == btnExoSettings) return "gear";
+        if (v == btnExoSub) return "CC";
+        if (v == playerView) return "playerView";
+        try { return v.getClass().getSimpleName() + "#" + (v.getId() != View.NO_ID ? getResources().getResourceEntryName(v.getId()) : "-"); }
+        catch (Exception e) { return v.getClass().getSimpleName(); }
+    }
+
     private void guardFocus(View v, long ms) {
         if (v == null || playerView == null || !TvFocusHelper.isTv(this)) return;
         focusGuardView = v;
@@ -1478,6 +1497,10 @@ public class PlayerActivity extends Activity {
             }
         }
 
+        // Tahan pemutaran selama dialog Lanjutkan menonton (TV) terbuka, juga bila pemutar baru siap belakangan.
+        player.addListener(resumeHoldListener);
+        resumeHoldPlayer = player;
+        holdForResumePrompt();
         player.addListener(new Player.Listener() {
             @Override
             public void onEvents(Player player, Player.Events events) {
@@ -2163,7 +2186,21 @@ public class PlayerActivity extends Activity {
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         int keyCode = event.getKeyCode();
-        if (event.getAction() == KeyEvent.ACTION_DOWN) focusGuardView = null;
+        // Tombol remote mengakhiri penjagaan fokus, kecuali Back (yang baru saja menutup sheet).
+        if (event.getAction() == KeyEvent.ACTION_DOWN && keyCode != KeyEvent.KEYCODE_BACK) focusGuardView = null;
+        if (event.getAction() == KeyEvent.ACTION_DOWN && (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER)) {
+            View f = getCurrentFocus();
+            if (f != null && f != playerView && playerView != null && isChildOf(f, playerView)) {
+                lastOkControl = f;
+                lastOkControlAt = SystemClock.uptimeMillis();
+            }
+        }
+        // Back yang menutup sheet bisa ikut sampai ke Activity (UP sesudah sheet hilang) dan
+        // menyembunyikan kontrol/memindah fokus; abaikan sebentar setelah sheet ditutup.
+        if (keyCode == KeyEvent.KEYCODE_BACK && SystemClock.uptimeMillis() - lastSheetDismissAt < 400) {
+            android.util.Log.d("TatapFocus", "Back setelah sheet ditutup diabaikan, action=" + event.getAction());
+            return true;
+        }
 
         // Penanganan tombol BACK khusus untuk isolasi Android TV & proteksi kebocoran event
         if (keyCode == KeyEvent.KEYCODE_BACK) {
@@ -5298,8 +5335,12 @@ public class PlayerActivity extends Activity {
     /** Fokus kembali ke tombol yang membuka sheet (dijaga 1,5 dtk); cadangan: tombol pengaturan. */
     private void restoreSheetOpenerFocus() {
         View target = sheetOpener != null && sheetOpener.isAttachedToWindow() ? sheetOpener : btnExoSettings;
+        android.util.Log.d("TatapFocus", "sheet ditutup, kembali ke " + focusName(target) + " (pembuka=" + focusName(sheetOpener) + ")");
         sheetOpener = null;
-        if (target != null) guardFocus(target, 1500);
+        if (target == null) return;
+        // Langsung minta fokus, lalu jaga: kontrol yang tampil ulang bisa memindahkannya lagi.
+        target.requestFocus();
+        guardFocus(target, 2500);
     }
 
     private void restoreSubPickerTvFocus() {
@@ -6665,7 +6706,14 @@ public class PlayerActivity extends Activity {
             super(PlayerActivity.this);
             hasParent = !tvSheetStack.isEmpty();
             restore = getCurrentFocus();
-            if (!hasParent && restore != null && playerView != null && isChildOf(restore, playerView)) sheetOpener = restore;
+            if (!hasParent) {
+                if (restore != null && restore != playerView && playerView != null && isChildOf(restore, playerView)) {
+                    sheetOpener = restore;
+                } else if (lastOkControl != null && SystemClock.uptimeMillis() - lastOkControlAt < 1500) {
+                    sheetOpener = lastOkControl;
+                }
+                android.util.Log.d("TatapFocus", "sheet dibuka dari " + focusName(restore) + ", pembuka=" + focusName(sheetOpener));
+            }
             requestWindowFeature(Window.FEATURE_NO_TITLE);
             setOnKeyListener((dlg, code, ev) -> {
                 if (code != KeyEvent.KEYCODE_BACK || tvSheetStack.isEmpty()) return false;
@@ -6675,6 +6723,7 @@ public class PlayerActivity extends Activity {
             setOnDismissListener(x -> {
                 if (onClose != null) onClose.run();
                 if (leaving) return;
+                lastSheetDismissAt = SystemClock.uptimeMillis();
                 tvSheetStack.clear();
                 if (sheetLight) {
                     sheetLight = false;
@@ -7252,6 +7301,12 @@ public class PlayerActivity extends Activity {
         subPreviewChip.setVisibility(View.VISIBLE);
         subPreviewChip.bringToFront();        refreshSubtitleText();
         subPreviewOwner = s;
+        // Pratinjau harus terlihat apa adanya: sheet gaya tidak meredupkan video di belakangnya.
+        Window pw = s.getWindow();
+        if (pw != null) {
+            pw.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            pw.setDimAmount(0f);
+        }
         applySubtitleStyle();
         // OnDismiss Dialog berjalan async: bila sheet gaya berikutnya sudah terbuka, ia pemilik baru.
         s.onClose = () -> {
@@ -7550,9 +7605,36 @@ public class PlayerActivity extends Activity {
         return String.format(java.util.Locale.US, "%02d:%02d", sec / 60, sec % 60);
     }
 
+    /** Dialog Lanjutkan menonton (TV) sedang tampil: video tidak boleh berjalan di belakangnya. */
+    private boolean resumePromptOpen;
+    private Player resumeHoldPlayer;
+    private final Player.Listener resumeHoldListener = new Player.Listener() {
+        @Override public void onPlayWhenReadyChanged(boolean playWhenReady, int reason) { holdForResumePrompt(); }
+        @Override public void onIsPlayingChanged(boolean isPlaying) { holdForResumePrompt(); }
+        @Override public void onPlaybackStateChanged(int state) { holdForResumePrompt(); }
+    };
+
+    /** Pemutar bisa mulai sendiri setelah siap (prepare/playWhenReady); tahan selama dialog terbuka. */
+    private void holdForResumePrompt() {
+        if (resumePromptOpen && player != null && player.getPlayWhenReady()) player.setPlayWhenReady(false);
+    }
+
+    private void endResumePrompt(boolean play) {
+        resumePromptOpen = false;
+        if (play && player != null) player.play();
+    }
+
     private void showResumeDialogTv(long savedMs, Runnable resume, Runnable restart, Runnable cancel) {
         // Video dijeda selama dialog tampil (Figma: video diam di balik scrim); tiap pilihan memutar lagi.
-        if (player != null) player.pause();
+        resumePromptOpen = true;
+        if (player != null) {
+            if (resumeHoldPlayer != player) {
+                if (resumeHoldPlayer != null) resumeHoldPlayer.removeListener(resumeHoldListener);
+                player.addListener(resumeHoldListener);
+                resumeHoldPlayer = player;
+            }
+            player.setPlayWhenReady(false);
+        }
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         c.addView(tvDialogText("Lanjutkan menonton?", 20, Palette.text, true));
@@ -7568,12 +7650,13 @@ public class PlayerActivity extends Activity {
         c.addView(btns);
         TvSheet s = openTvCenterDialog(c, 440, Gravity.CENTER);
         s.restoreControls = false;
-        TextView go = makeTvButton("Lanjutkan (" + mmss(savedMs) + ")", true, () -> { s.dismiss(); resume.run(); if (player != null) player.play(); });
+        s.onClose = () -> resumePromptOpen = false;
+        TextView go = makeTvButton("Lanjutkan (" + mmss(savedMs) + ")", true, () -> { resumePromptOpen = false; s.dismiss(); resume.run(); endResumePrompt(true); });
         btns.addView(go, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dpToPx(44)));
         LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dpToPx(44));
         glp.setMarginStart(dpToPx(10));
-        btns.addView(makeTvButton("Mulai dari awal", false, () -> { s.dismiss(); restart.run(); if (player != null) player.play(); }), glp);
-        s.setOnCancelListener(x -> { cancel.run(); if (player != null) player.play(); });
+        btns.addView(makeTvButton("Mulai dari awal", false, () -> { resumePromptOpen = false; s.dismiss(); restart.run(); endResumePrompt(true); }), glp);
+        s.setOnCancelListener(x -> { resumePromptOpen = false; cancel.run(); endResumePrompt(true); });
         s.show();
         go.requestFocus();
     }
