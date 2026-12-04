@@ -466,7 +466,7 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         }
         h.tvBadgeEp.setBackgroundResource(R.drawable.bg_ph_badge_ep);
         h.tvBadgeEp.setTextColor(0xFFFFFFFF);
-        h.tvBadgeEp.setVisibility(episode > 0 && !newEp ? View.VISIBLE : View.GONE);
+        h.tvBadgeEp.setVisibility(episode > 0 ? View.VISIBLE : View.GONE);
         if (episode > 0) h.tvBadgeEp.setText("Ep " + episode);
 
         long pos = item.optLong("progress", 0);
@@ -482,15 +482,23 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         if (partial) {
             meta = "sisa " + mmss2(dur - pos);
         } else if (episode > 0) {
-            meta = newEp ? "Ep " + episode + " selesai" : "Ep " + episode;
-            if (!newEp) h.tvBadgeEp.setVisibility(View.GONE); // meta sudah menyebut episodenya
+            meta = newEp ? "episode baru" : "lanjutkan";
         } else if (!time.isEmpty()) {
             meta = time.matches("\\d{1,2}[:.]\\d{2}") ? time.replace('.', ':') + " WIB" : time;
         } else {
-            meta = browseMeta(item.optDouble("score", 0), item.optString("type", ""), item.optString("eps", ""),
-                    item.optString("eps_counter", ""), item.optString("year", ""));
+            // "★ 8.7 · TV · 10 eps"; tanpa skor cukup "TV · 10 eps".
+            double sc = item.optDouble("score", 0);
+            String type = item.optString("type", "").toUpperCase(Locale.ROOT);
+            String eps = item.optString("eps", ""), cnt = item.optString("eps_counter", "");
+            StringBuilder m = new StringBuilder();
+            if (sc > 0) m.append("★ ").append(String.format(Locale.US, "%.1f", sc));
+            if (!type.isEmpty()) m.append(m.length() > 0 ? " · " : "").append(type);
+            if (!eps.isEmpty() && !"0".equals(eps) && !"?".equals(eps)) m.append(m.length() > 0 ? " · " : "").append(eps).append(" eps");
+            else if (!cnt.isEmpty()) m.append(m.length() > 0 ? " · " : "").append("Ep ").append(cnt);
+            meta = m.toString();
         }
         h.tvMeta.setText(meta);
+        h.tvMeta.setVisibility(meta.isEmpty() ? View.GONE : View.VISIBLE);
 
         // Mode pilih Koleksi
         boolean sel = selectionMode && selected.contains(slugOf(item));

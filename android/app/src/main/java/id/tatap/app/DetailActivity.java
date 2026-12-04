@@ -1168,21 +1168,24 @@ public class DetailActivity extends Activity {
     private boolean showAllEpisodes = false;
     private TextView showAllBtn;
 
+    /** Jumlah episode untuk teks HP: total dari eps_counter/eps, atau jumlah episode yang dimuat. */
+    private String phoneTotalEps() {
+        if (epsCounter != null && epsCounter.contains("/")) {
+            String t = epsCounter.substring(epsCounter.indexOf('/') + 1).trim();
+            if (!t.isEmpty() && !"?".equals(t)) return t;
+        }
+        if (eps != null && !eps.isEmpty() && !"?".equals(eps) && !"0".equals(eps)) return eps;
+        return String.valueOf(originalEpisodes.size());
+    }
+
     /** HP: "★ 7.9 · TV · 170 eps" mono; bintang aksen, titik redup. */
     private void updatePhoneStatLine() {
         if (tvTypeBadge == null) return;
         List<String> parts = new ArrayList<>();
         if (score > 0) parts.add("★ " + String.format(Locale.US, "%.1f", score));
         if (type != null && !type.isEmpty()) parts.add(type.toUpperCase(Locale.ROOT));
-        int n = originalEpisodes.size();
-        String total = "";
-        if (epsCounter != null && epsCounter.contains("/")) {
-            String t = epsCounter.substring(epsCounter.indexOf('/') + 1).trim();
-            if (!t.isEmpty() && !"?".equals(t)) total = t;
-        }
-        if (total.isEmpty() && eps != null && !eps.isEmpty() && !"?".equals(eps) && !"0".equals(eps)) total = eps;
-        if (!total.isEmpty()) parts.add(total + " eps");
-        else if (n > 0) parts.add(n + " eps");
+        String total = phoneTotalEps();
+        if (!"0".equals(total)) parts.add(total + " eps");
         android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder();
         for (String part : parts) {
             if (sb.length() > 0) {
@@ -1467,8 +1470,7 @@ public class DetailActivity extends Activity {
                                 JSONObject cur = new JSONObject();
                                 cur.put("current", true);
                                 cur.put("format", type != null && !type.isEmpty() ? type : "TV");
-                                int n = originalEpisodes.size();
-                                cur.put("count", (n > 0 ? n : 0) + " ep");
+                                cur.put("count", phoneTotalEps() + " ep");
                                 list.add(0, cur);
                             } catch (Exception ignored) {}
                         }
