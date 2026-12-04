@@ -4397,7 +4397,7 @@ public class MainActivity extends Activity {
                     // TV: header "N judul" memakai total upstream (seluruh halaman) bila backend mengirimnya.
                     int upstreamTotal = dataObj != null && TvFocusHelper.isTv(MainActivity.this)
                             ? dataObj.optInt("total", 0) : 0;
-                    final int count = Math.max(list.size(), upstreamTotal);
+                    final int count = Math.max(titleCount(dataObj, list), upstreamTotal);
 
                     int extractedTotalPages = 1;
                     boolean extractedHasNext = false;
@@ -4585,7 +4585,7 @@ public class MainActivity extends Activity {
                     if (dataObj.has("total_pages")) { tp = dataObj.optInt("total_pages", 1); hp = true; }
                     if (dataObj.has("has_next")) { hn = dataObj.optBoolean("has_next", false); hp = true; }
                 }
-                tabDataCache.put(key, new TabCacheEntry(list, list.size(), tp, hn, hp));
+                tabDataCache.put(key, new TabCacheEntry(list, titleCount(dataObj, list), tp, hn, hp));
                 for (JSONObject it : list) {
                     ImageLoader.prefetch(appCtx, it.optString("poster", ""));
                 }
@@ -4597,6 +4597,21 @@ public class MainActivity extends Activity {
         }, "TatapPrefetchPage");
         t.setPriority(Thread.MIN_PRIORITY);
         t.start();
+    }
+
+    /**
+     * Jumlah judul untuk label "N judul": total seluruh halaman bila backend mengirim
+     * {@code total} (Masih tayang), selain itu jumlah kartu di halaman ini tanpa baris header.
+     */
+    private static int titleCount(JSONObject dataObj, List<JSONObject> list) {
+        if (dataObj != null && dataObj.has("seasonal_total") && dataObj.optInt("total", 0) > 0) {
+            return dataObj.optInt("total", 0);
+        }
+        int n = 0;
+        for (JSONObject it : list) {
+            if (!it.optBoolean("is_header", false)) n++;
+        }
+        return n;
     }
 
     private void renderAnimeData(List<JSONObject> list, int count) {

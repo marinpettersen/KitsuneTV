@@ -116,6 +116,7 @@ async def test_airing_serves_stale_immediately_and_refreshes_in_background(monke
     monkeypatch.setattr(bm, "set_browse_cache", fake_set_browse_cache)
     monkeypatch.setattr(bm, "_build_airing_payload", fake_build)
     monkeypatch.setattr(bm, "_AIRING_REFRESH_INFLIGHT", set())
+    monkeypatch.setattr(bm, "_schedule_airing_totals", lambda: None)
 
     res = await bm.seasonal(which="airing", page=1)
     data = res.get("data", {})
@@ -154,6 +155,7 @@ async def test_airing_cold_path_builds_payload_and_caches(monkeypatch):
     monkeypatch.setattr(bm, "get_browse_cache", fake_get_browse_cache)
     monkeypatch.setattr(bm, "set_browse_cache", fake_set_browse_cache)
     monkeypatch.setattr(bm, "_build_airing_payload", fake_build)
+    monkeypatch.setattr(bm, "_schedule_airing_totals", lambda: None)
 
     res = await bm.seasonal(which="airing", page=1)
     data = res.get("data", {})
@@ -162,3 +164,94 @@ async def test_airing_cold_path_builds_payload_and_caches(monkeypatch):
     assert data.get("stale") is None
     assert written["key"].startswith("airing_lanes_v6|page=1")
     assert written["payload"]["which"] == "airing"
+
+
+def _fake_page(page, seasonal_ids, long_ids, total_pages=3):
+    def it(i, lane):
+        return {"id": i, "title": i, "lane": lane}
+    return {
+        "which": "airing", "page": page, "total_pages": total_pages,
+        "seasonal": [it(i, "seasonal") for i in seasonal_ids],
+        "long_running": [it(i, "long_running") for i in long_ids],
+        "items": [{"is_header": True, "id": "header-seasonal", "lane": "seasonal"}]
+                 + [it(i, "seasonal") for i in seasonal_ids]
+                 + [{"is_header": True, "id": "header-long-running", "lane": "long_running"}]
+                 + [it(i, "long_running") for i in long_ids],
+        "cached": False,
+    }
+
+
+def test_airing_totals_count_unique_titles_across_all_pages(monkeypatch):
+    """Total per jalur = judul unik di semua halaman releasing, bukan hanya halaman aktif."""
+    import backend.main as bm
+
+    def card(slug, title, sub=12):
+        return {"id": slug, "title": title, "eps": 0, "sub": sub}
+
+    pages = {
+        1: [card("dandadan", "Dan Da Dan"), card("one-piece-100", "One Piece", 1150)],
+        2: [card("dandadan", "Dan Da Dan"),            # bergeser antar halaman → dihitung sekali
+            card("solo-s2", "Solo Leveling Season 2"), card("x-hentai", "X Hentai")],
+        3: [card("conan", "Detective Conan", 1200), card("kaiju", "Kaiju No. 8")],
+    }
+    calls = []
+
+    def fake_browse(params, page):
+        calls.append(page)
+        return {"items": pages.get(page, []), "page": page, "total_pages": 3}
+
+    monkeypatch.setattr(bm.hi, "browse", fake_browse)
+    totals = bm._crawl_airing_totals()
+    assert totals["seasonal_total"] == 3        # dandadan, solo-s2, kaiju (hentai dibuang)
+    assert totals["long_running_total"] == 2    # one piece, conan
+    assert calls == [1, 2, 3]
+
+
+@pytest.mark.asyncio
+async def test_airing_response_carries_totals_and_keeps_old_shape(monkeypatch):
+    """Field lama tetap; total ditambahkan di payload dan di header tiap jalur."""
+    import time as _time
+    import backend.main as bm
+
+    page = _fake_page(1, ["a", "b"], ["one-piece"])
+    totals = {"seasonal_total": 40, "long_running_total": 12, "computed_at": int(_time.time())}
+
+    async def fake_get(k, ttl=6 * 3600):
+        if k == bm._AIRING_TOTALS_KEY:
+            return dict(totals)
+        return _fake_page(1, ["a", "b"], ["one-piece"])
+
+    scheduled = []
+    monkeypatch.setattr(bm, "get_browse_cache", fake_get)
+    monkeypatch.setattr(bm, "_schedule_airing_totals", lambda: scheduled.append(1))
+
+    res = await bm.seasonal(which="airing", page=1)
+    data = res["data"]
+    for k in ("which", "page", "total_pages", "seasonal", "long_running", "items"):
+        assert k in data
+    assert data["seasonal"] == page["seasonal"]
+    assert (data["seasonal_total"], data["long_running_total"]) == (40, 12)
+    headers = {h["lane"]: h for h in data["items"] if h.get("is_header")}
+    assert headers["seasonal"]["total"] == 40
+    assert headers["long_running"]["total"] == 12
+    assert scheduled == [], "Total masih segar, tidak perlu dihitung ulang"
+
+
+@pytest.mark.asyncio
+async def test_airing_without_totals_yet_schedules_crawl(monkeypatch):
+    import backend.main as bm
+
+    async def fake_get(k, ttl=6 * 3600):
+        if k == bm._AIRING_TOTALS_KEY:
+            return None
+        return _fake_page(1, ["a"], [])
+
+    scheduled = []
+    monkeypatch.setattr(bm, "get_browse_cache", fake_get)
+    monkeypatch.setattr(bm, "_schedule_airing_totals", lambda: scheduled.append(1))
+
+    res = await bm.seasonal(which="airing", page=1)
+    data = res["data"]
+    assert "seasonal_total" not in data
+    assert all("total" not in h for h in data["items"] if h.get("is_header"))
+    assert scheduled == [1]

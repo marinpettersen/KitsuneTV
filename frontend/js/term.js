@@ -800,9 +800,10 @@ var Tui = (function () {
           h.className="lane-header-banner";
           // Judul lane dari backend berupa teks kapital panjang; tampilkan sebagai judul seksi biasa
           var isLong = a.lane === "long_running";
+          // a.total = total seluruh halaman dari backend; belum ada → jumlah di halaman ini
           var laneCount = 0;
           for(var k=idx+1;k<S.items.length && !S.items[k].is_header;k++) laneCount++;
-          h.innerHTML="<span class='lane-title'>"+(isLong?"Serial panjang":"Musiman")+"</span><span class='lane-count'>"+laneCount+" judul</span>";
+          h.innerHTML="<span class='lane-title'>"+(isLong?"Serial panjang":"Musiman")+"</span><span class='lane-count'>"+(a.total!=null?a.total:laneCount)+" judul</span>";
           grid.appendChild(h);
           return;
         }
