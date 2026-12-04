@@ -173,16 +173,19 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             String headerTitle = item.optString("header_title", item.optString("title", "SEKSI ANIME"));
             String lane = item.optString("lane", "");
             holder.tvTitle.setText(headerTitle);
+            // Total judul seluruh halaman dari backend (field tambahan, bisa belum ada)
+            int laneTotal = item.optInt("total", -1);
+            String totalSuffix = laneTotal >= 0 ? " · " + laneTotal + " judul" : "";
 
             if ("seasonal".equalsIgnoreCase(lane)) {
                 // header_title backend berupa teks kapital lama; tetap dikirim untuk APK lama, di sini diganti judul seksi biasa (sama dengan web).
                 holder.tvTitle.setText("Musiman");
-                holder.tvSubtitle.setText("Musim ini");
+                holder.tvSubtitle.setText("Musim ini" + totalSuffix);
                 holder.tvTitle.setTextColor(Palette.text);
                 holder.viewIndicator.setBackgroundColor(Palette.accent);
             } else if ("long_running".equalsIgnoreCase(lane)) {
                 holder.tvTitle.setText("Serial panjang");
-                holder.tvSubtitle.setText("Tayang panjang");
+                holder.tvSubtitle.setText("Tayang panjang" + totalSuffix);
                 holder.tvTitle.setTextColor(Palette.text);
                 holder.viewIndicator.setBackgroundColor(Palette.textMuted);
             } else {

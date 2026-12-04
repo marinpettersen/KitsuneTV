@@ -789,6 +789,94 @@ def _schedule_airing_refresh(key, page, safe_mode_int):
         _AIRING_REFRESH_INFLIGHT.discard(key)
 
 
+_AIRING_TOTALS_TTL = 6 * 3600  # sama dengan cache `total`
+_AIRING_TOTALS_MAX_PAGES = 30
+_AIRING_TOTALS_INFLIGHT = set()
+_AIRING_TOTALS_KEY = "airing_lane_totals_v1"
+
+
+def _airing_page_key(page, safe_mode_int):
+    return f"airing_lanes_v6|page={page}|safe={safe_mode_int}"
+
+
+_AIRING_HI_PARAMS = {"status": "releasing", "sort": "latest"}
+
+
+def _crawl_airing_totals():
+    """Total judul per jalur 'Masih Tayang' di seluruh halaman.
+    HiAnime tidak memberi angka per jalur, jadi semua halaman releasing dibaca (maks 30)
+    dan tiap judul diklasifikasi seperti di _build_airing_payload. Sama dengan `total`,
+    lane AniList "baru tamat" tidak dihitung karena daftarnya tidak berujung."""
+    seasonal_ids, long_ids = set(), set()
+    page, last, read = 1, 1, 0
+    while page <= min(last, _AIRING_TOTALS_MAX_PAGES):
+        try:
+            res = hi.browse(dict(_AIRING_HI_PARAMS), page) or {}
+        except Exception:
+            res = {}
+        items = res.get("items") or []
+        if items:
+            read += 1
+            last = max(last, int(res.get("total_pages") or 1))
+        for item in items:
+            slug, title = item.get("id", ""), item.get("title", "")
+            if not slug or "hentai" in title.lower() or "hentai" in slug.lower():
+                continue
+            if _is_long_running(title, item.get("eps") or 0, 0, item.get("sub") or 0, slug):
+                long_ids.add(slug)
+            else:
+                seasonal_ids.add(slug)
+        page += 1
+    if not read:
+        return None
+    return {
+        "seasonal_total": len(seasonal_ids),
+        "long_running_total": len(long_ids),
+        "computed_at": int(time.time()),
+    }
+
+
+def _schedule_airing_totals():
+    key = _AIRING_TOTALS_KEY
+    if key in _AIRING_TOTALS_INFLIGHT:
+        return
+    _AIRING_TOTALS_INFLIGHT.add(key)
+
+    async def _runner():
+        try:
+            totals = await asyncio.get_running_loop().run_in_executor(None, _crawl_airing_totals)
+            if totals:
+                await set_browse_cache(key, totals)
+        except Exception:
+            pass
+        finally:
+            _AIRING_TOTALS_INFLIGHT.discard(key)
+
+    try:
+        asyncio.get_running_loop().create_task(_runner())
+    except RuntimeError:
+        _AIRING_TOTALS_INFLIGHT.discard(key)
+
+
+async def _attach_airing_totals(payload):
+    """Tambah total per jalur ke payload dan header (field tambahan, bentuk lama tetap).
+    Total belum ada / lebih tua dari 6 jam → dihitung ulang di latar belakang."""
+    totals = await get_browse_cache(_AIRING_TOTALS_KEY, ttl=_AIRING_STALE_TTL)
+    if not isinstance(totals, dict) or "long_running_total" not in totals:
+        totals = None
+    if not totals or time.time() - (totals.get("computed_at") or 0) > _AIRING_TOTALS_TTL:
+        _schedule_airing_totals()
+    if not totals:
+        return payload
+    for k in ("seasonal_total", "long_running_total"):
+        payload[k] = totals.get(k, 0)
+    lane_totals = {"seasonal": totals.get("seasonal_total", 0), "long_running": totals.get("long_running_total", 0)}
+    for it in payload.get("items") or []:
+        if it.get("is_header") and it.get("lane") in lane_totals:
+            it["total"] = lane_totals[it["lane"]]
+    return payload
+
+
 async def _build_airing_payload(page, safe_mode_int):
     """Bangun payload dual-lane 'Masih Tayang' (AniList musiman + HiAnime releasing)."""
     loop = asyncio.get_running_loop()
@@ -797,7 +885,7 @@ async def _build_airing_payload(page, safe_mode_int):
 
     # Jalur HiAnime (releasing) tidak bergantung pada AniList → jalankan paralel
     # agar waktu cold-cache turun dari penjumlahan (AniList+slug+browse) ke maksimum.
-    hi_params = {"status": "releasing", "sort": "latest"}
+    hi_params = dict(_AIRING_HI_PARAMS)
     hi_task = asyncio.ensure_future(
         loop.run_in_executor(None, lambda: hi.browse(hi_params, page))
     )
@@ -1005,11 +1093,11 @@ async def seasonal(which: str = Query("", pattern="^(now|prev|airing)$|^$"),
 
         # Kasus khusus: Masih Tayang / Airing Ongoing dengan Dual-Lane (Musiman vs Panjang)
         if which == "airing":
-            key = f"airing_lanes_v6|page={page}|safe={safe_mode_int}"
+            key = _airing_page_key(page, safe_mode_int)
             hit = await get_browse_cache(key, ttl=3600)
             if hit:
                 hit["cached"] = True
-                return ok(hit)
+                return ok(await _attach_airing_totals(hit))
 
             # Stale-While-Revalidate: layani data terakhir yang ada seketika, lalu segarkan
             # di latar belakang. Menghilangkan jank "memuat..." 1-3 detik saat cache kedaluwarsa.
@@ -1018,11 +1106,11 @@ async def seasonal(which: str = Query("", pattern="^(now|prev|airing)$|^$"),
                 stale["cached"] = True
                 stale["stale"] = True
                 _schedule_airing_refresh(key, page, safe_mode_int)
-                return ok(stale)
+                return ok(await _attach_airing_totals(stale))
 
             response_payload = await _build_airing_payload(page, safe_mode_int)
             await set_browse_cache(key, response_payload)
-            return ok(response_payload)
+            return ok(await _attach_airing_totals(response_payload))
 
         is_future = False
         if season and year >= 1900:
