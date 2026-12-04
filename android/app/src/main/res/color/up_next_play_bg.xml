@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tombol Putar sekarang: aksen solid; saat difokus berubah ke warna teks (terbalik). -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:color="?attr/kitText" />
+    <item android:color="?attr/kitAccent" />
+</selector>

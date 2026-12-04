@@ -6,7 +6,18 @@
         <item name="kitSurface">#17171A</item>
         <item name="kitSurfaceElevated">#1E1E22</item>
         <item name="kitBorder">#2A2A2F</item>
+        <item name="kitGlass">#26FFFFFF</item>
+        <item name="kitGlassStroke">#33FFFFFF</item>
         <item name="kitAccent">#E8A25C</item>
+        <item name="kitText">#F2F0EC</item>
+        <item name="kitTextSecondary">#D6D3CD</item>
+        <item name="kitTextMuted">#8E8B86</item>
+        <item name="kitTextDim">#6B6964</item>
+        <item name="kitTextHint">#55534F</item>
+        <item name="kitSuccess">#6FBF8A</item>
+        <item name="kitWarning">#D9B25C</item>
+        <item name="kitDanger">#E0645C</item>
+        <item name="kitOnAccent">#101012</item>
         <item name="kitBgA00">#00101012</item>
         <item name="kitBgA66">#66101012</item>
         <item name="kitBgA80">#80101012</item>
@@ -35,6 +46,33 @@
         <item name="kitBgAf0">#F0000000</item>
     </style>
 
+    <!-- Mode terang: kertas hangat, permukaan putih. Player tetap gelap (PlayerActivity memaksa
+         Theme.Tatap), dan teks/scrim di atas gambar memakai @color/img_* yang tidak ikut tema. -->
+    <style name="Theme.Tatap.Light">
+        <item name="kitBgRoot">#F4F3EF</item>
+        <item name="kitSurface">#FFFFFF</item>
+        <item name="kitSurfaceElevated">#EFEDE8</item>
+        <item name="kitBorder">#E3E0D9</item>
+        <item name="kitGlass">#121C1B19</item>
+        <item name="kitGlassStroke">#241C1B19</item>
+        <item name="kitText">#1C1B19</item>
+        <item name="kitTextSecondary">#45433F</item>
+        <item name="kitTextMuted">#74716B</item>
+        <item name="kitTextDim">#8C8982</item>
+        <item name="kitTextHint">#A7A39B</item>
+        <item name="kitSuccess">#3E9A5F</item>
+        <item name="kitWarning">#B08326</item>
+        <item name="kitDanger">#C9473F</item>
+        <item name="kitOnAccent">#1C1B19</item>
+        <item name="kitBgA00">#00F4F3EF</item>
+        <item name="kitBgA66">#66F4F3EF</item>
+        <item name="kitBgA80">#80F4F3EF</item>
+        <item name="kitBgAc8">#C8F4F3EF</item>
+        <item name="kitBgAf0">#F0F4F3EF</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+
     <!-- Warna aksen (overlay di atas tema) -->
     <style name="Accent.Amber" parent=""><item name="kitAccent">#E8A25C</item></style>
     <style name="Accent.Putih" parent=""><item name="kitAccent">#F2F0EC</item></style>
@@ -42,4 +80,11 @@
     <style name="Accent.Biru" parent=""><item name="kitAccent">#74A9EC</item></style>
     <style name="Accent.Hijau" parent=""><item name="kitAccent">#74C690</item></style>
     <style name="Accent.Ungu" parent=""><item name="kitAccent">#B39AF0</item></style>
+    <!-- Aksen versi terang: sedikit lebih gelap agar kontras cukup di latar #F4F3EF -->
+    <style name="Accent.Amber.Light" parent=""><item name="kitAccent">#D0822F</item></style>
+    <style name="Accent.Putih.Light" parent=""><item name="kitAccent">#45433F</item></style>
+    <style name="Accent.Sakura.Light" parent=""><item name="kitAccent">#C9607F</item></style>
+    <style name="Accent.Biru.Light" parent=""><item name="kitAccent">#3F7BC4</item></style>
+    <style name="Accent.Hijau.Light" parent=""><item name="kitAccent">#3E9A5F</item></style>
+    <style name="Accent.Ungu.Light" parent=""><item name="kitAccent">#7E62C9</item></style>
 </resources>

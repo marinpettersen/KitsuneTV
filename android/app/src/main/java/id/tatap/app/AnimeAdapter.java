@@ -86,6 +86,36 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
     private int compactWidthPx = 0;
     private int compactPosterHeightPx = 0;
 
+    // Gaya kartu Jelajah TV (desain KitsuneTV): poster bersih tanpa badge, judul satu baris,
+    // meta mono "★ 8.7 · TV · 12 eps". Hanya dinyalakan MainActivity untuk tab Jelajah di TV.
+    private boolean browseStyle = false;
+
+    public void setBrowseStyle(boolean on) { browseStyle = on; }
+
+    // Gaya kartu beranda Klasik TV (desain KitsuneTV): hanya chip episode di poster, judul satu baris,
+    // dan untuk riwayat meta mono "sisa mm:ss" + garis progres tontonan. Dinyalakan TvHomeRows.
+    private boolean klasikStyle = false;
+
+    /** @return true bila nilainya berubah (pemanggil perlu menggambar ulang). */
+    public boolean setKlasikStyle(boolean on) {
+        if (klasikStyle == on) return false;
+        klasikStyle = on;
+        return true;
+    }
+
+    private static String mmss(long sec) {
+        return String.format(Locale.US, "%d:%02d", sec / 60, sec % 60);
+    }
+
+    private static String browseMeta(double score, String type, String eps, String epsCounter, String year) {
+        StringBuilder m = new StringBuilder("★ ").append(score > 0 ? String.format(Locale.US, "%.1f", score) : "—");
+        if (!type.isEmpty()) m.append(" · ").append(type.toUpperCase(Locale.ROOT));
+        if (!epsCounter.isEmpty()) m.append(" · ").append(epsCounter);
+        else if (!eps.isEmpty() && !eps.equals("0")) m.append(" · ").append(eps).append(" eps");
+        else if (!year.isEmpty()) m.append(" · ").append(year);
+        return m.toString();
+    }
+
     public void setCompactCard(int widthPx, int posterHeightPx) {
         compactWidthPx = widthPx;
         compactPosterHeightPx = posterHeightPx;
@@ -145,16 +175,19 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             holder.tvTitle.setText(headerTitle);
 
             if ("seasonal".equalsIgnoreCase(lane)) {
+                // header_title backend berupa teks kapital lama; tetap dikirim untuk APK lama, di sini diganti judul seksi biasa (sama dengan web).
+                holder.tvTitle.setText("Musiman");
                 holder.tvSubtitle.setText("Musim ini");
-                holder.tvTitle.setTextColor(0xFFF2F0EC);
+                holder.tvTitle.setTextColor(Palette.text);
                 holder.viewIndicator.setBackgroundColor(Palette.accent);
             } else if ("long_running".equalsIgnoreCase(lane)) {
+                holder.tvTitle.setText("Serial panjang");
                 holder.tvSubtitle.setText("Tayang panjang");
-                holder.tvTitle.setTextColor(0xFFF2F0EC);
-                holder.viewIndicator.setBackgroundColor(0xFF6B6964);
+                holder.tvTitle.setTextColor(Palette.text);
+                holder.viewIndicator.setBackgroundColor(Palette.textMuted);
             } else {
                 holder.tvSubtitle.setText("");
-                holder.tvTitle.setTextColor(0xFFF2F0EC);
+                holder.tvTitle.setTextColor(Palette.text);
                 holder.viewIndicator.setBackgroundColor(Palette.accent);
             }
             return;
@@ -308,7 +341,21 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             }
         }
         holder.tvMeta.setText(metaStr.length() > 0 ? metaStr.toString() : "KitsuneTV");
+        applyBrowseStyle(holder, browseStyle && playedAt.isEmpty() && scheduleTime.isEmpty()
+                ? browseMeta(score, type, eps, epsCounter, item.optString("year", "")) : null);
+        if (klasikStyle) {
+            applyKlasikStyle(holder, item);
+        } else if (compactWidthPx > 0) {
+            holder.tvMeta.setVisibility(View.GONE);
+        }
 
+        // TV: cover extraLarge AniList bila ada (±460 px), cover "large" (±230 px) terlalu kecil untuk layar besar.
+        // Riwayat hanya menyimpan cover "medium" (±100 px): naikkan ke "large" agar tidak buram di TV.
+        String posterHd = item.optString("poster_hd", "");
+        if (TvFocusHelper.isTv(context)) {
+            if (!posterHd.isEmpty()) poster = posterHd;
+            else poster = poster.replace("/cover/medium/", "/cover/large/").replace("/cover/small/", "/cover/large/");
+        }
         ImageLoader.load(poster, holder.ivPoster);
 
         String synopsis = item.optString("synopsis", "");
@@ -338,6 +385,73 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             HapticHelper.performClick(v);
             context.startActivity(detailIntent(context, item));
         });
+    }
+
+    /** Kartu Klasik TV. Dipanggil setelah applyBrowseStyle(null), jadi hanya menimpa yang berbeda. */
+    private void applyKlasikStyle(AnimeViewHolder h, JSONObject item) {
+        h.tvBadgeType.setVisibility(View.GONE);
+        h.tvBadgeScore.setVisibility(View.GONE);
+        h.tvTitle.setMaxLines(1);
+        ViewGroup.LayoutParams lp = h.tvTitle.getLayoutParams();
+        if (lp.height != ViewGroup.LayoutParams.WRAP_CONTENT) {
+            lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+            h.tvTitle.setLayoutParams(lp);
+        }
+        // Riwayat: progress (detik) dari /api/history, duration bila backend menyertakannya.
+        long pos = item.optLong("progress", 0);
+        long dur = item.optLong("duration", 0);
+        String meta = null;
+        if (pos > 0 && dur > pos) {
+            meta = "sisa " + mmss(dur - pos);
+            if (h.pbEpProgress != null) {
+                h.pbEpProgress.setProgress((int) (1000L * pos / dur));
+                h.pbEpProgress.setVisibility(View.VISIBLE);
+            }
+        } else if (pos > 0) {
+            meta = "di " + mmss(pos);
+        }
+        if (meta == null) {
+            h.tvMeta.setVisibility(View.GONE);
+            return;
+        }
+        h.tvMeta.setVisibility(View.VISIBLE);
+        h.tvMeta.setText(meta);
+        h.tvMeta.setTypeface(android.graphics.Typeface.MONOSPACE);
+        h.tvMeta.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
+    }
+
+    /** browseMeta != null: gaya Jelajah TV; null: kembalikan kartu biasa (holder bisa didaur ulang). */
+    private void applyBrowseStyle(AnimeViewHolder h, String browseMeta) {
+        boolean on = browseMeta != null;
+        if (on) {
+            h.tvBadgeType.setVisibility(View.GONE);
+            h.tvBadgeScore.setVisibility(View.GONE);
+            h.tvBadgeEp.setVisibility(View.GONE);
+            if (h.pbEpProgress != null) h.pbEpProgress.setVisibility(View.GONE);
+            h.tvMeta.setText(browseMeta);
+        } else {
+            h.tvBadgeEp.setVisibility(View.VISIBLE);
+        }
+        // Desain Jelajah TV: poster + teks tanpa latar & garis kartu (cincin fokus tetap ada).
+        if (h.itemView instanceof com.google.android.material.card.MaterialCardView && TvFocusHelper.isTv(context)) {
+            com.google.android.material.card.MaterialCardView c = (com.google.android.material.card.MaterialCardView) h.itemView;
+            c.setTag(R.id.tag_frameless, on);
+            c.setCardBackgroundColor(on ? android.content.res.ColorStateList.valueOf(android.graphics.Color.TRANSPARENT)
+                    : androidx.core.content.ContextCompat.getColorStateList(context, R.color.bg_surface));
+            if (!c.hasFocus()) c.setStrokeColor(on ? android.graphics.Color.TRANSPARENT : Palette.border);
+        }
+        h.tvTitle.setMaxLines(on ? 1 : 2);
+        ViewGroup.LayoutParams lp = h.tvTitle.getLayoutParams();
+        int want = on ? ViewGroup.LayoutParams.WRAP_CONTENT
+                : context.getResources().getDimensionPixelSize(R.dimen.tv_card_title_height);
+        if (lp.height != want) {
+            lp.height = want;
+            h.tvTitle.setLayoutParams(lp);
+        }
+        h.tvMeta.setTypeface(on ? android.graphics.Typeface.MONOSPACE : android.graphics.Typeface.SANS_SERIF);
+        h.tvMeta.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, on
+                ? android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 11, context.getResources().getDisplayMetrics())
+                : context.getResources().getDimension(R.dimen.text_caption));
     }
 
     @Override

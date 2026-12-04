@@ -92,6 +92,8 @@ final class PhoneSetupServer {
                 if (stopped) break;
             }
         }
+        // stop() bisa terpanggil sebelum start() selesai mengikat soket: pastikan soket tetap ditutup.
+        try { server.close(); } catch (Exception ignored) {}
         stop();
     }
 
@@ -176,7 +178,7 @@ final class PhoneSetupServer {
                     + "<p>" + intro + "</p>"
                     + (error != null ? "<p class=e>" + error + "</p>" : "")
                     + "<form method=post><input name=key autocomplete=off autocapitalize=off spellcheck=false "
-                    + "placeholder='Tempel key di sini' required><button>Kirim ke TV</button></form>";
+                    + "placeholder='Tempel di sini' required><button>Kirim ke TV</button></form>";
         }
         return "<!doctype html><html lang=id><head><meta charset=utf-8>"
                 + "<meta name=viewport content='width=device-width,initial-scale=1'><title>KitsuneTV</title>"

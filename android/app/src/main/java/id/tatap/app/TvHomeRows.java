@@ -113,7 +113,8 @@ final class TvHomeRows {
         float d = activity.getResources().getDisplayMetrics().density;
         density = d;
         int cardW = Math.round(132 * d);
-        int posterH = Math.round(176 * d);
+        // 160dp: kartu + judul + zoom fokus harus muat di bawah hero (±230dp di layar 540dp).
+        int posterH = Math.round(160 * d);
         for (int i = 0; i < ROWS.length; i++) {
             AnimeAdapter a = new AnimeAdapter(activity);
             a.setCompactCard(cardW, posterH);
@@ -155,7 +156,10 @@ final class TvHomeRows {
 
         rv.getViewTreeObserver().addOnGlobalFocusChangeListener((oldFocus, newFocus) -> {
             int[] pos = positionOf(newFocus);
+            if (isHeroButton(newFocus)) setHeroCollapsed(false);
             if (pos != null) {
+                // Hero ikut tergulir: menyingkir saat fokus turun melewati baris pertama.
+                setHeroCollapsed(pos[0] > 0);
                 lastRow = pos[0];
                 lastCol = pos[1];
                 // Tunggu remote berhenti sebentar supaya gambar hero tidak dimuat tiap tekan tombol.
@@ -181,7 +185,11 @@ final class TvHomeRows {
     /** "modern" (hero + baris), "grid" (hero + kisi poster) atau "klasik" (baris tanpa hero). */
     void setLayoutMode(String mode) {
         boolean g = "grid".equals(mode);
-        setHeroEnabled(!"klasik".equals(mode));
+        boolean klasik = "klasik".equals(mode);
+        setHeroEnabled(!klasik);
+        for (Row r : rows) {
+            if (r.adapter.setKlasikStyle(klasik)) r.adapter.notifyDataSetChanged();
+        }
         if (g == grid) return;
         grid = g;
         for (Row r : rows) r.scrollState = null;
@@ -223,6 +231,7 @@ final class TvHomeRows {
     void setHeroEnabled(boolean on) {
         if (home == rv) return;
         heroEnabled = on;
+        heroCollapsed = false;
         ViewGroup g = (ViewGroup) home;
         for (int i = 0; i < g.getChildCount(); i++) {
             View c = g.getChildAt(i);
@@ -234,6 +243,23 @@ final class TvHomeRows {
         rv.setLayoutParams(lp);
         heroItem = null;
         if (on) showHeroFromFocus();
+    }
+
+    private boolean heroCollapsed = false;
+
+    /** Sembunyikan hero dan naikkan baris ke atas (true), atau kembalikan hero (false). */
+    private void setHeroCollapsed(boolean collapsed) {
+        if (home == rv || !heroEnabled || collapsed == heroCollapsed) return;
+        heroCollapsed = collapsed;
+        ViewGroup g = (ViewGroup) home;
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View c = g.getChildAt(i);
+            if (c != rv) c.setVisibility(collapsed ? View.INVISIBLE : View.VISIBLE);
+        }
+        ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) rv.getLayoutParams();
+        if (rowsTopMargin < 0) rowsTopMargin = lp.topMargin;
+        lp.topMargin = collapsed ? 0 : rowsTopMargin;
+        rv.setLayoutParams(lp);
     }
 
     private boolean isHeroButton(View v) {
@@ -252,14 +278,14 @@ final class TvHomeRows {
         if (heroItem != null && slug.equals(slugOf(heroItem))) return;
         heroItem = item;
 
-        heroKicker.setText(row.title);
         heroTitle.setText(item.optString("title", ""));
         renderChips(item);
         String syn = item.optString("synopsis", "").replaceAll("<[^>]*>", "").trim();
         heroSynopsis.setText(syn);
         heroSynopsis.setVisibility(syn.isEmpty() ? View.GONE : View.VISIBLE);
-        // Judul 2 baris + chip: sinopsis cukup 1 baris supaya tombol tidak menimpa baris kartu.
-        heroTitle.post(() -> heroSynopsis.setMaxLines(heroTitle.getLineCount() > 1 ? 1 : 2));
+        // Sinopsis 1 baris; judul 2 baris tanpa sinopsis, supaya tombol tidak menimpa baris kartu.
+        heroTitle.post(() -> heroSynopsis.setVisibility(
+                syn.isEmpty() || heroTitle.getLineCount() > 1 ? View.GONE : View.VISIBLE));
 
         // "episode" di baris riwayat = progres; di baris lain = episode terbaru yang tayang.
         int ep = row.title.startsWith("Lanjutkan") ? item.optInt("episode", 0) : 0;
@@ -267,6 +293,16 @@ final class TvHomeRows {
         heroPlay.setText(heroNewEp > 0 ? "Tonton · Ep " + heroNewEp + " (baru)"
                 : ep > 0 ? "Lanjutkan · Ep " + ep : "Tonton");
         heroResumeEp = ep;
+        // Kicker = nama baris; episode baru diberi penanda hijau "● Ep N baru".
+        if (heroNewEp > 0) {
+            String badge = "Ep " + heroNewEp + " baru";
+            android.text.SpannableString k = new android.text.SpannableString(row.title + "   ● " + badge);
+            int at = row.title.length() + 3;
+            k.setSpan(new android.text.style.ForegroundColorSpan(Palette.success), at, k.length(), 0);
+            heroKicker.setText(k);
+        } else {
+            heroKicker.setText(row.title);
+        }
 
         // Banner landscape AniList bila ada; poster resolusi tinggi sebagai cadangan.
         String banner = item.optString("banner", "");
@@ -325,12 +361,12 @@ final class TvHomeRows {
             TextView c = new TextView(activity);
             if (text.startsWith("★")) {
                 android.text.SpannableString sp = new android.text.SpannableString(text);
-                sp.setSpan(new android.text.style.ForegroundColorSpan(0xFFF2C14E), 0, 1, 0);
+                sp.setSpan(new android.text.style.ForegroundColorSpan(Palette.warning), 0, 1, 0);
                 c.setText(sp);
             } else {
                 c.setText(text);
             }
-            c.setTextColor(0xFFF2F0EC);
+            c.setTextColor(Palette.text);
             c.setTextSize(12);
             c.setSingleLine(true);
             c.setBackgroundResource(R.drawable.bg_hero_chip);
@@ -594,7 +630,12 @@ final class TvHomeRows {
             return;
         }
         row.adapter.setData(list);
-        if (idx >= 0) return;
+        if (idx >= 0) {
+            // Baris sudah tampil: perbarui jumlah judul tanpa rebind (fokus tidak terganggu).
+            RecyclerView.ViewHolder vh = rv.findViewHolderForAdapterPosition(idx);
+            if (vh instanceof RowHolder) bindCount((RowHolder) vh, row);
+            return;
+        }
         // Sisipkan sesuai urutan ROWS.
         int insertAt = 0;
         for (Row r : rows) {
@@ -870,6 +911,7 @@ final class TvHomeRows {
             Row r = shown.get(position);
             h.row = r;
             h.title.setText(r.title);
+            bindCount(h, r);
             h.applyMode();
             if (h.items.getAdapter() != r.adapter) h.items.swapAdapter(r.adapter, false);
             if (r.scrollState != null) {
@@ -891,14 +933,21 @@ final class TvHomeRows {
         }
     }
 
+    private static void bindCount(RowHolder h, Row r) {
+        if (h.count == null) return;
+        int n = r.items.size();
+        h.count.setText(n >= MAX_ITEMS_PER_ROW ? n + "+ judul" : n + " judul");
+    }
+
     private final class RowHolder extends RecyclerView.ViewHolder {
-        final TextView title;
+        final TextView title, count;
         final RecyclerView items;
         Row row;
 
         RowHolder(@NonNull View v) {
             super(v);
             title = v.findViewById(R.id.tv_home_row_title);
+            count = v.findViewById(R.id.tv_home_row_count);
             items = v.findViewById(R.id.rv_home_row_items);
             LinearLayoutManager lm = new LinearLayoutManager(v.getContext(), LinearLayoutManager.HORIZONTAL, false) {
                 @Override

@@ -33,7 +33,7 @@
                 android:id="@+id/tv_app_logo"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Kitsune"
+                android:text="KitsuneTV"
                 android:drawableStart="@drawable/ic_kitsune_mark"
                 android:drawablePadding="8dp"
                 android:gravity="center_vertical"
@@ -44,6 +44,7 @@
 
             <TextView
                 android:id="@+id/tv_badge_tv"
+                android:visibility="gone"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
@@ -246,7 +247,7 @@
         <!-- Quick Search Bar (Compact Apple Style) -->
         <LinearLayout
             android:id="@+id/layout_search_box"
-            android:layout_width="220dp"
+            android:layout_width="180dp"
             android:layout_height="36dp"
             android:background="@drawable/bg_search_box"
             android:gravity="center_vertical"
@@ -264,7 +265,7 @@
                 android:background="@null"
                 android:drawableStart="@drawable/ic_search"
                 android:drawablePadding="6dp"
-                android:drawableTint="#86868B"
+                android:drawableTint="?attr/kitTextMuted"
                 android:hint="Cari anime..."
                 android:textColorHint="@color/text_hint"
                 android:textColor="@color/text_primary"
@@ -280,7 +281,7 @@
                 android:layout_height="20dp"
                 android:gravity="center"
                 android:drawableStart="@drawable/ic_close"
-                android:drawableTint="#86868B"
+                android:drawableTint="?attr/kitTextMuted"
                 android:padding="3dp"
                 android:visibility="gone"
                 android:clickable="true"
@@ -296,6 +297,18 @@
             android:orientation="horizontal"
             android:gravity="center_vertical">
 
+            <!-- Status backend + latensi ping, mis. "● lokal · 12 ms" (hanya di menu atas). -->
+            <TextView
+                android:id="@+id/tv_status_ping"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:text="● lokal"
+                android:textColor="@color/text_muted"
+                android:textSize="12sp"
+                android:fontFamily="monospace"
+                android:singleLine="true" />
+
             <ImageView
                 android:id="@+id/btn_status_power"
                 android:layout_width="36dp"
@@ -308,7 +321,7 @@
                 android:nextFocusRight="@+id/btn_toggle_menu"
                 android:padding="8dp"
                 android:src="@drawable/ic_server"
-                app:tint="#6FBF8A"
+                app:tint="?attr/kitSuccess"
                 android:contentDescription="Status Backend Server" />
 
             <TextView
@@ -325,9 +338,9 @@
                 android:nextFocusLeft="@+id/btn_status_power"
                 android:nextFocusRight="@+id/rv_anime_grid"
                 android:gravity="center"
-                android:drawableStart="@drawable/ic_more_vert"
+                android:drawableStart="@drawable/ic_menu_lines"
                 android:drawablePadding="4dp"
-                android:drawableTint="#A1A1A6"
+                android:drawableTint="?attr/kitTextMuted"
                 android:text="Menu"
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp"
@@ -376,7 +389,7 @@
                 android:layout_height="26dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:drawableStart="@drawable/ic_close"
-                android:drawableTint="#64748B"
+                android:drawableTint="?attr/kitTextMuted"
                 android:padding="6dp" />
         </LinearLayout>
 
@@ -785,7 +798,7 @@
                         android:fontFamily="sans-serif-medium"
                         android:maxLines="2"
                         android:lineSpacingMultiplier="0.95"
-                        android:textColor="#FFF2F0EC"
+                        android:textColor="@color/text_primary"
                         android:textSize="26sp" />
 
                     <!-- Chip info: skor, musim, episode, format, genre -->
@@ -802,9 +815,9 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
                         android:ellipsize="end"
-                        android:maxLines="2"
+                        android:maxLines="1"
                         android:lineSpacingMultiplier="1.1"
-                        android:textColor="#FF9C9890"
+                        android:textColor="@color/text_muted"
                         android:textSize="13sp" />
 
                     <LinearLayout
@@ -821,7 +834,7 @@
                             android:background="@drawable/bg_hero_play"
                             android:drawableStart="@drawable/ic_play"
                             android:drawablePadding="8dp"
-                            android:drawableTint="@color/hero_button_fg"
+                            android:drawableTint="@color/hero_play_fg"
                             android:focusable="true"
                             android:clickable="true"
                             android:fontFamily="sans-serif-medium"
@@ -829,7 +842,7 @@
                             android:paddingStart="16dp"
                             android:paddingEnd="20dp"
                             android:text="Tonton"
-                            android:textColor="@color/hero_button_fg"
+                            android:textColor="@color/hero_play_fg"
                             android:textSize="14sp" />
 
                         <ImageView
@@ -864,7 +877,7 @@
                     android:id="@+id/rv_home_rows"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:layout_marginTop="226dp"
+                    android:layout_marginTop="202dp"
                     android:paddingBottom="24dp"
                     android:clipToPadding="false"
                     android:clipChildren="true"

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Tombol utama hero: putih saat difokus remote, kaca gelap saat tidak -->
+<!-- Tombol utama hero: aksen solid; saat difokus remote berubah jadi pil warna teks (terbalik). -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:state_focused="true"><shape><solid android:color="#FFF2F0EC" /><corners android:radius="22dp" /></shape></item>
-    <item><shape><solid android:color="#33FFFFFF" /><corners android:radius="22dp" /><stroke android:width="1dp" android:color="#26FFFFFF" /></shape></item>
+    <item android:state_focused="true"><shape><solid android:color="?attr/kitText" /><corners android:radius="22dp" /></shape></item>
+    <item><shape><solid android:color="?attr/kitAccent" /><corners android:radius="22dp" /></shape></item>
 </selector>

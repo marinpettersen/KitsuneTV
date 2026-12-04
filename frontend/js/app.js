@@ -113,7 +113,7 @@ function setSubDelay(sec, notify){
   }
   if(notify){
     var signStr = val > 0 ? "+" : "";
-    toast("Sinkronisasi Subtitle: " + signStr + val.toFixed(2) + "s", 1500, "icon-subtitles");
+    toast("Sinkron subtitle: " + signStr + val.toFixed(2) + "s", 1500, "icon-subtitles");
   }
 }
 
@@ -771,7 +771,7 @@ function updateBookmarkBtn(isBookmarked){
   if(!btn) return;
   btn.classList.toggle("bookmarked", !!isBookmarked);
   var starSvg = isBookmarked ? '<svg class="ui-icon"><use href="#icon-star-filled"/></svg>' : '<svg class="ui-icon"><use href="#icon-star"/></svg>';
-  btn.innerHTML = starSvg + " " + (isBookmarked ? "TERSIMPAN" : "+ FAVORIT");
+  btn.innerHTML = starSvg + " " + (isBookmarked ? "Tersimpan" : "Favorit");
   btn.title = isBookmarked ? "Klik untuk menghapus dari favorit" : "Klik untuk menyimpan ke favorit";
 }
 
@@ -1050,7 +1050,7 @@ function openTitle(slug,title,poster,type,epsCounter,meta){
   setPlaySpeed(1.0, false);
   renderSourceUI();
   $("tm-title").textContent=title;
-  var subText = slug;
+  var subText = "";
   if(meta){
     if(meta.title_romaji && meta.title_romaji !== title){
       subText = meta.title_romaji;
@@ -1325,7 +1325,7 @@ function loadEps(){
       } else if(detail.title_native && detail.title_native !== cur.title){
         subText = detail.title_native;
       } else {
-        subText = cur.slug;
+        subText = "";
       }
       var subEl = $("tm-sub");
       if(subEl) subEl.textContent = subText;
@@ -1768,7 +1768,7 @@ function openPlayer(ep, resumeTime, forceRefresh){
         $("pm-spinner").classList.add("hidden");
         $("pm-status").innerHTML="ERROR: "+esc(failMsg)+" · <button id='pm-retry-btn' class='server-badge' style='background:rgba(255,255,255,0.1);border:1px solid var(--accent);color:var(--accent);cursor:pointer;border-radius:4px;padding:2px 8px;font:inherit;'>Coba Lagi ↻</button>";
         var rb=$("pm-retry-btn"); if(rb) rb.onclick=function(){ openPlayer(ep, resumeTime, true); };
-        toast("Gagal resolve stream: "+failMsg);
+        toast("Gagal memuat stream: "+failMsg);
       };
       // Semua sumber gagal: coba embed ani.pm sebagai cadangan terakhir.
       $("pm-status").textContent="semua sumber gagal, mencoba cadangan ani.pm...";
@@ -1777,7 +1777,7 @@ function openPlayer(ep, resumeTime, forceRefresh){
     }
     cur.res=r.data;
     if(r.data && r.data.is_failover){
-      toast("CDN "+(r.data.failover_from==="otakudesu"?"Otakudesu":"HiAnime")+" tidak aktif · Otomatis memutar cadangan AniChan");
+      toast("CDN "+(r.data.failover_from==="otakudesu"?"Otakudesu":"HiAnime")+" tidak aktif · memutar cadangan AniChan");
     }
     function isValidSkipInterval(inv){
       return !!(inv && typeof inv.start === "number" && typeof inv.end === "number" &&
@@ -1850,7 +1850,7 @@ function openPlayer(ep, resumeTime, forceRefresh){
     $("pm-spinner").classList.add("hidden");
     $("pm-status").innerHTML="KONEKSI GAGAL: "+esc(err&&err.message||err)+" · <button id='pm-retry-btn-err' class='server-badge' style='background:rgba(255,255,255,0.1);border:1px solid var(--accent);color:var(--accent);cursor:pointer;border-radius:4px;padding:2px 8px;font:inherit;'>Coba Lagi ↻</button>";
     var rb2=$("pm-retry-btn-err"); if(rb2) rb2.onclick=function(){ openPlayer(ep, resumeTime, true); };
-    toast("Koneksi gagal saat resolve: "+(err&&err.message||err));
+    toast("Koneksi gagal saat memuat stream: "+(err&&err.message||err));
   });
 }
 function renderVariants(){
@@ -2052,26 +2052,26 @@ function buildSubtitleControl(subtitles, activeUrl){
     });
     trackList.push({
       name: "sub-ai",
-      html: "🤖 Indonesian (AI Fansub)",
+      html: "Indonesia (AI Fansub)",
       value: "ai:" + en.url,
       default: !!(activeUrl && activeUrl.indexOf("ai:") === 0)
     });
   }
   trackList.push({
     name: "sub-search-os",
-    html: "🔍 [+] Cari Subtitle Indonesia (OpenSubtitles)",
+    html: "Cari subtitle Indonesia (OpenSubtitles)",
     value: "__opensubtitles_search__",
     default: false
   });
   trackList.push({
     name: "sub-load-file",
-    html: "📁 [+] Muat File Subtitle (.srt / .vtt)",
+    html: "Muat file subtitle (.srt / .vtt)",
     value: "__custom_file__",
     default: false
   });
   trackList.push({
     name: "sub-styler-trigger",
-    html: "🎨 Atur Gaya Subtitle (Styler)...",
+    html: "Atur gaya subtitle",
     value: "__open_styler__",
     default: false
   });
@@ -2355,18 +2355,18 @@ function renderSubtitles(subtitles, activeUrl){
 
   var optOsSearch=document.createElement("option");
   optOsSearch.value="__opensubtitles_search__";
-  optOsSearch.textContent="🔍 [+] Cari Subtitle Bahasa Indonesia (AnimeTosho & OpenSubtitles)...";
+  optOsSearch.textContent="Cari subtitle Indonesia (AnimeTosho & OpenSubtitles)";
   sel.appendChild(optOsSearch);
 
   // Opsi custom subtitle eksternal
   var optCustomFile=document.createElement("option");
   optCustomFile.value="__custom_file__";
-  optCustomFile.textContent="📁 [+] Muat File Subtitle (.srt / .vtt / .ass)...";
+  optCustomFile.textContent="Muat file subtitle (.srt / .vtt / .ass)";
   sel.appendChild(optCustomFile);
 
   var optCustomUrl=document.createElement("option");
   optCustomUrl.value="__custom_url__";
-  optCustomUrl.textContent="🌐 [+] Masukkan URL Subtitle Kustom...";
+  optCustomUrl.textContent="Masukkan URL subtitle";
   sel.appendChild(optCustomUrl);
 
   // Set value juga kalau match dari default tidak ketemu (URL di pickSubtitleUrl).
@@ -2390,7 +2390,7 @@ function renderSubtitles(subtitles, activeUrl){
           var reader=new FileReader();
           reader.onload=function(e){
             var text=e.target.result;
-            toast("Memproses file subtitle...");
+            toast("Memproses file subtitle…");
             window.Tatap.uploadCustomSub({text:text,filename:file.name,lang:"en"}).then(function(res){
               if(res&&res.success&&res.data){
                 toast("Subtitle dimuat: "+res.data.cues_count+" cue");
@@ -2417,7 +2417,7 @@ function renderSubtitles(subtitles, activeUrl){
       var inUrl=prompt("Masukkan URL Subtitle (.srt / .vtt / .ass):");
       if(inUrl&&inUrl.trim()){
         inUrl=inUrl.trim();
-        toast("Mengunduh subtitle dari URL...");
+        toast("Mengunduh subtitle dari URL…");
         window.Tatap.uploadCustomSub({url:inUrl,filename:"URL Kustom",lang:"en"}).then(function(res){
           if(res&&res.success&&res.data){
             toast("Subtitle URL berhasil dimuat");
@@ -2478,7 +2478,7 @@ function renderSubtitles(subtitles, activeUrl){
     }else{
       cur.subLang="";
       window.Tatap.setSetting({sub_lang:""}).then(function(){}).catch(function(){});
-      toast("Subtitle: Off");
+      toast("Subtitle mati");
     }
   };
   syncArtplayerSubtitles(subtitles, activeUrl);
@@ -2861,7 +2861,7 @@ async function enterPinnedMini(){
   if(titleEl && !titleEl.querySelector(".pinned-mini-badge")){
     var badge = document.createElement("span");
     badge.className = "pinned-mini-badge";
-    badge.textContent = "PINNED";
+    badge.textContent = "Mini";
     titleEl.insertBefore(badge, titleEl.firstChild);
   }
   var unpinBtn = $("pm-btn-unpin");
@@ -2886,7 +2886,7 @@ async function enterPinnedMini(){
   if(window.art && typeof window.art.resize === "function"){
     window.art.resize();
   }
-  toast("Mode Pinned Mini Player (Always On Top)", 1800);
+  toast("Pemutar mini, selalu di atas jendela lain", 1800);
 }
 
 async function exitPinnedMini(){
@@ -2908,7 +2908,7 @@ async function exitPinnedMini(){
   if(window.art && typeof window.art.resize === "function"){
     window.art.resize();
   }
-  toast("Kembali ke Tampilan Normal", 1500);
+  toast("Kembali ke tampilan normal", 1500);
 }
 
 async function toggleSmartPip(){
@@ -2946,7 +2946,7 @@ async function toggleSmartPip(){
       }
       await sourceVideo.requestPictureInPicture();
       syncPipSubtitles(true);
-      toast("Mode PiP Aktif (Hardware Accelerated)", 1500);
+      toast("Picture-in-Picture aktif", 1500);
       return;
     }catch(err){
       console.warn("Direct Native PiP request gagal:", err);
@@ -2955,7 +2955,7 @@ async function toggleSmartPip(){
     }
   }
 
-  toast("Picture-in-Picture tidak didukung di perangkat/peramban ini.", 2500);
+  toast("Picture-in-Picture tidak didukung di peramban ini", 2500);
 }
 
 function syncFullscreenSubtitles(){
@@ -3206,7 +3206,7 @@ function checkSkipTimes(currentTime){
       if(btn) btn.classList.add("hidden");
       if(artBtn) artBtn.classList.add("hidden");
       cur.activeSkipTarget = 0;
-      toast("⏩ Lewati Opening otomatis", 1500);
+      toast("Opening dilewati", 1500);
       return;
     }
     if(label) label.textContent = "Lewati Opening (S)";
@@ -3222,7 +3222,7 @@ function checkSkipTimes(currentTime){
       if(btn) btn.classList.add("hidden");
       if(artBtn) artBtn.classList.add("hidden");
       cur.activeSkipTarget = 0;
-      toast("⏩ Lewati Ending otomatis", 1500);
+      toast("Ending dilewati", 1500);
       return;
     }
     if(label) label.textContent = "Lewati Ending (S)";
@@ -3253,7 +3253,7 @@ function doSkip(){
       if(btn) btn.classList.add("hidden");
       var artBtn=$("art-aniskip-btn");
       if(artBtn) artBtn.classList.add("hidden");
-      toast("⏩ Melompat ke "+formatTime(cur.activeSkipTarget), 1500);
+      toast("Melompat ke "+formatTime(cur.activeSkipTarget), 1500);
       cur.activeSkipTarget = 0;
       return true;
     }
@@ -3409,7 +3409,7 @@ function startProgressiveChunkTranslate(sourceUrl, originalTrackUrl, mode, token
       cur.cues = parseVtt(cachedRes.text);
       paintCue();
       syncNativeTextTrack(cachedRes.text, cur.cues, "id");
-      toast("Subtitle Indonesia (" + modeLabel + ", tersimpan) siap! (" + cur.cues.length + " baris)", 2500);
+      toast("Subtitle Indonesia (" + modeLabel + ", tersimpan) siap · " + cur.cues.length + " baris", 2500);
       return;
     }
 
@@ -3482,9 +3482,9 @@ function startProgressiveChunkTranslate(sourceUrl, originalTrackUrl, mode, token
             })
           }).catch(function(){});
           if(mode === "ai" && chunkState.aiFailed){
-            toast("✨ Subtitle Indonesia selesai diterjemahkan (Fallback GTX+)", 3500);
+            toast("Subtitle Indonesia selesai diterjemahkan (Google Translate)", 3500);
           } else {
-            toast("✨ Seluruh subtitle Indonesia (" + modeLabel + ") selesai diterjemahkan!", 3500);
+            toast("Subtitle Indonesia (" + modeLabel + ") selesai diterjemahkan", 3500);
           }
         }
       }
@@ -3554,9 +3554,9 @@ function startProgressiveChunkTranslate(sourceUrl, originalTrackUrl, mode, token
                 if(chk.index === 0){
                   if(mode === "ai" && chunkState.aiFailed){
                     var errHint = chunkState.aiError ? (" (" + chunkState.aiError.slice(0, 60) + ")") : "";
-                    toast("⚠️ AI Fansub gagal" + errHint + ", beralih ke GTX+", 4500);
+                    toast("AI Fansub gagal" + errHint + ", beralih ke Google Translate", 4500);
                   } else {
-                    toast("Subtitle Indonesia (" + modeLabel + ") siap! Memuat lanjutan di latar...", 3000);
+                    toast("Subtitle Indonesia (" + modeLabel + ") siap · sisanya dimuat di latar", 3000);
                   }
                 }
               } else {
@@ -3715,7 +3715,7 @@ function switchSubtitleTrack(url, langCode){
         }
         var extra = "";
         if(res.mixed) extra = " · "+res.mixed+" baris via GTX";
-        toast("Subtitle Indonesia siap ("+tierLabel+")! ("+cur.cues.length+" baris"+extra+")", 4000);
+        toast("Subtitle Indonesia siap ("+tierLabel+") · "+cur.cues.length+" baris"+extra, 4000);
 
         // Jika mode AI Fansub dan disajikan instan via GTX+ / MT, upgrade di background saat AI selesai:
         if(trackMode === "ai" && (res.bg === "llm-translating" || res.tier === "tier2" || res.tier === "gtx+" || res.tier === "cached-gtx+" || res.tier === "aigtx" || res.tier === "cached-aigtx" || res.tier === "cached-mt")){
@@ -3736,7 +3736,7 @@ function switchSubtitleTrack(url, langCode){
                     paintCue();
                     syncNativeTextTrack(uText, cur.cues, "id");
                     var lbl = "AI Fansub" + (uModel ? " · " + uModel : "");
-                    toast("✨ Subtitle berhasil di-upgrade ke " + lbl + "!", 5000);
+                    toast("Subtitle ditingkatkan ke " + lbl, 5000);
                   });
                 }else{
                   checkUpgrade(attempt + 1);
@@ -4049,6 +4049,16 @@ function playUrl(url,referrer,sub,subRef,resumeTime,token){
       autoPlayback: true,
       theme: "#e8a25c",
       lang: "id",
+      // ArtPlayer bawaan tidak punya bahasa Indonesia: tanpa ini teks seperti "Last Seen / Jump Play" muncul dalam bahasa Inggris
+      i18n: { id: {
+        "Play":"Putar","Pause":"Jeda","Volume":"Volume","Mute":"Bisukan","Close":"Tutup",
+        "Fullscreen":"Layar penuh","Exit Fullscreen":"Keluar layar penuh","Web Fullscreen":"Penuh di jendela","Exit Web Fullscreen":"Keluar penuh di jendela",
+        "Mini Player":"Pemutar mini","PIP Mode":"Mode PiP","Exit PIP Mode":"Keluar PiP","PIP Not Supported":"PiP tidak didukung","Fullscreen Not Supported":"Layar penuh tidak didukung",
+        "Show Setting":"Pengaturan","Hide Setting":"Tutup pengaturan","Screenshot":"Tangkapan layar","Play Speed":"Kecepatan","Aspect Ratio":"Rasio layar",
+        "Default":"Bawaan","Normal":"Normal","Open":"Buka","Switch Video":"Ganti video","Switch Subtitle":"Ganti subtitle","Subtitle Offset":"Geser subtitle",
+        "Last Seen":"Terakhir ditonton","Jump Play":"Lanjutkan","Video Info":"Info video","Video Load Failed":"Video gagal dimuat","Video Flip":"Balik video",
+        "Horizontal":"Horizontal","Vertical":"Vertikal","Reconnect":"Sambung ulang","AirPlay Not Available":"AirPlay tidak tersedia"
+      } },
       settings: [
         {
           name: "subtitle-track",
@@ -4089,7 +4099,7 @@ function playUrl(url,referrer,sub,subRef,resumeTime,token){
         {
           name: "subtitle-styler-modal",
           width: 260,
-          html: "🎨 Buka Subtitle Styler...",
+          html: "Atur gaya subtitle",
           tooltip: "Pratinjau & Kustomisasi",
           onClick: function(){
             if(window.art && window.art.setting) window.art.setting.show = false;
@@ -4146,11 +4156,11 @@ function playUrl(url,referrer,sub,subRef,resumeTime,token){
           html: "Warna Subtitle",
           tooltip: getSubColorName(cur.subColor || "#ffffff"),
           selector: [
-            { html: "⚪ Putih Bersih (Default)", value: "#ffffff", default: !cur.subColor || cur.subColor === "#ffffff" },
-            { html: "🟡 Kuning Emas (Anime Classic)", value: "#facc15", default: cur.subColor === "#facc15" },
+            { html: "Putih (bawaan)", value: "#ffffff", default: !cur.subColor || cur.subColor === "#ffffff" },
+            { html: "Kuning emas", value: "#facc15", default: cur.subColor === "#facc15" },
             { html: "Amber (KitsuneTV)", value: "#e8a25c", default: cur.subColor === "#e8a25c" },
-            { html: "🟢 Hijau Lembut", value: "#4ade80", default: cur.subColor === "#4ade80" },
-            { html: "🌸 Sakura Pink", value: "#f472b6", default: cur.subColor === "#f472b6" }
+            { html: "Hijau lembut", value: "#4ade80", default: cur.subColor === "#4ade80" },
+            { html: "Merah muda", value: "#f472b6", default: cur.subColor === "#f472b6" }
           ],
           onSelect: function(item){
             setSubColor(item.value);
@@ -4243,7 +4253,7 @@ function playUrl(url,referrer,sub,subRef,resumeTime,token){
         {
           name: "custom-sub-file",
           width: 260,
-          html: "📁 Muat Subtitle Lokal (.srt/.vtt)",
+          html: "Muat subtitle lokal (.srt / .vtt)",
           onClick: function(){
             if(window.art && window.art.setting) window.art.setting.show = false;
             var fi = $("pm-custom-sub-file");
@@ -4264,7 +4274,7 @@ function playUrl(url,referrer,sub,subRef,resumeTime,token){
         {
           name: "ai-settings-modal",
           width: 260,
-          html: "🤖 Pengaturan AI Fansub (:ai)",
+          html: "Pengaturan AI Fansub",
           onClick: function(){
             if(window.art && window.art.setting) window.art.setting.show = false;
             openAiSettingsModal();
@@ -4283,7 +4293,7 @@ function playUrl(url,referrer,sub,subRef,resumeTime,token){
         {
           name: "launch-mpv",
           width: 240,
-          html: "🚀 Putar di MPV Eksternal",
+          html: "Putar di MPV",
           onClick: function(){
             if(window.art && window.art.setting) window.art.setting.show = false;
             playMPV();
@@ -4308,6 +4318,22 @@ function playUrl(url,referrer,sub,subRef,resumeTime,token){
           html: '<span class="art-ctrl-btn art-ctrl-ep-btn" id="art-ctrl-prev" title="Episode Sebelumnya (p)"><svg class="art-ctrl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20"></polygon><line x1="5" y1="19" x2="5" y2="5"></line></svg><span>PREV</span></span>',
           tooltip: "Episode Sebelumnya (p)",
           click: function(){ stepEp(-1); }
+        },
+        {
+          name: "rew-btn",
+          position: "left",
+          index: 9,
+          html: '<span class="art-ctrl-btn" title="Mundur 10 detik"><svg class="art-ctrl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></span>',
+          tooltip: "Mundur 10 detik",
+          click: function(){ art.seek = Math.max(0, art.currentTime - 10); }
+        },
+        {
+          name: "fwd-btn",
+          position: "left",
+          index: 11,
+          html: '<span class="art-ctrl-btn" title="Maju 10 detik"><svg class="art-ctrl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></span>',
+          tooltip: "Maju 10 detik",
+          click: function(){ art.seek = Math.min(art.duration || 0, art.currentTime + 10); }
         },
         {
           name: "next-btn",
@@ -4528,7 +4554,7 @@ function playUrl(url,referrer,sub,subRef,resumeTime,token){
                       selector: aList,
                       onSelect: function(item){
                         h.audioTrack = item.trackIdx;
-                        toast("Trek Audio: " + item.html);
+                        toast("Trek audio: " + item.html);
                         return item.html;
                       }
                     };
@@ -4738,7 +4764,7 @@ function playUrl(url,referrer,sub,subRef,resumeTime,token){
         syncNativeTextTrack(cur._rawVtt, cur.cues, cur.subLang, true);
       }
       syncPipSubtitles(state);
-      toast(state ? "Masuk ke mode Picture-in-Picture (PiP)" : "Keluar dari mode Picture-in-Picture", 1500);
+      toast(state ? "Picture-in-Picture aktif" : "Picture-in-Picture mati", 1500);
     });
 
     if(art.video){
@@ -4853,7 +4879,7 @@ function playUrl(url,referrer,sub,subRef,resumeTime,token){
       var idx = -1;
       for(var i=0; i<cur.eps.length; i++) if(cur.eps[i].ep === cur.ep) idx = i;
       if(idx >= 0 && idx < cur.eps.length - 1){
-        toast("Episode " + cur.ep + " selesai. Memutar episode berikutnya...", 1500);
+        toast("Episode " + cur.ep + " selesai · memutar episode berikutnya", 1500);
         stepEp(1);
       } else {
         closePlayer();
@@ -5067,7 +5093,7 @@ function switchQ(q){
       if(hl.q.toLowerCase() === qLow){
         if(hl.levelIdx === -1){
           window._hls.currentLevel = -1; // Auto adaptive mode
-          toast("Resolusi: AUTO (Adaptif)");
+          toast("Resolusi: otomatis");
         } else {
           window._hls.currentLevel = hl.levelIdx;
           toast("Resolusi: " + hl.q.toUpperCase());
@@ -5130,7 +5156,7 @@ function stepEp(d){
     updatePrevNext();
     var epLabel = nxt.ep ? ("Episode " + nxt.ep) : "";
     var dirLabel = d > 0 ? "Memuat episode berikutnya" : "Memuat episode sebelumnya";
-    toast("⏳ " + dirLabel + (epLabel ? " (" + epLabel + ")" : "") + "...", 2000);
+    toast(dirLabel + (epLabel ? " (" + epLabel + ")" : "") + "…", 2000);
     openPlayer(nxt.ep);
   }
   else toast(d>0 ? "Sudah berada di episode terakhir" : "Sudah berada di episode pertama", 1500);
@@ -5274,8 +5300,6 @@ function closePlayer(){
     if(cur.eps && cur.eps.length > 0){
       var titleEl = $("tm-title");
       if(titleEl && cur.title) titleEl.textContent = cur.title;
-      var subEl = $("tm-sub");
-      if(subEl && cur.slug) subEl.textContent = cur.slug;
       var countEl = $("tm-count");
       if(countEl && cur.eps) countEl.textContent = cur.eps.length + " episode · " + (cur.mode||"SUB").toUpperCase();
       renderEpRanges();
@@ -5295,7 +5319,7 @@ function playMPV(){
     try { window.art.pause(); } catch(_){}
   }
   window.Tatap.playMPV({slug:cur.slug,title:cur.title,ep:cur.ep||1,mode:cur.mode,quality:cur.quality}).then(function(r){
-    toast(r.success?("MPV: "+r.data.picked.q):("ERROR: "+r.error));
+    toast(r.success?("MPV: "+r.data.picked.q):("Gagal membuka MPV: "+r.error));
   });
 }
 function renderContinue(){
@@ -5793,12 +5817,12 @@ function onKeyPlayer(e){
     e.preventDefault();
     if(window.art){
       window.art.muted = !window.art.muted;
-      toast(window.art.muted ? "Muted" : "Unmuted (" + Math.round((window.art.volume || 1) * 100) + "%)", 1200);
+      toast(window.art.muted ? "Suara mati" : "Suara " + Math.round((window.art.volume || 1) * 100) + "%", 1200);
     } else {
       var vM = $("vid");
       if(vM){
         vM.muted = !vM.muted;
-        toast(vM.muted ? "Muted" : "Unmuted (" + Math.round((vM.volume || 1) * 100) + "%)", 1200);
+        toast(vM.muted ? "Suara mati" : "Suara " + Math.round((vM.volume || 1) * 100) + "%", 1200);
       }
     }
     return;
@@ -6160,7 +6184,7 @@ function resetSubStyle(){
   setSubSize("m");
   setSubPos("normal");
   if(window.TatapSfx) TatapSfx.play("tick");
-  toast("Pengaturan Subtitle Direset", 1400, "icon-subtitles");
+  toast("Gaya subtitle dikembalikan ke bawaan", 1400, "icon-subtitles");
 }
 
 function syncTranslate(){
@@ -6195,7 +6219,7 @@ function setTranslate(on){
   renderSubtitles(subs, cur.activeSub);
   syncArtplayerSubtitles(subs, cur.activeSub);
   syncTranslateBtn();
-  toast("Terjemahan: " + (cur.translate ? "ON" : "OFF"), 1400, "icon-globe");
+  toast("Terjemahan " + (cur.translate ? "aktif" : "mati"), 1400, "icon-globe");
 }
 
 function renderSourceUI(){
@@ -6206,7 +6230,7 @@ function renderSourceUI(){
   var badgeTxt = cur.anipmPref ? "ANI.PM (EMBED) ⇄" : isOtaku ? "OTAKUDESU (SUB INDO) ⇄" : (isAnichan ? "ANICHAN (FAILOVER) ⇄" : "HIANIME ⇄");
   var shortLabel = cur.anipmPref ? "ani.pm" : isOtaku ? "Otakudesu" : (isAnichan ? "AniChan" : "HiAnime");
   var sideVal = $("sidebar-src-val");
-  if(sideVal) sideVal.textContent = shortLabel.toUpperCase();
+  if(sideVal) sideVal.textContent = shortLabel.toLowerCase();
   var sb = $("sb-source");
   if(sb){
     sb.textContent = txt;
@@ -6214,7 +6238,9 @@ function renderSourceUI(){
   }
   var tm = $("tm-source-btn");
   if(tm){
-    tm.textContent = "SRC: " + badgeTxt;
+    // Figma "Web · Detail": label "sumber" redup + nilai mono dengan panah tukar
+    tm.innerHTML = '<span class="tm-src-lbl">sumber</span><span class="tm-src-val"></span>';
+    tm.lastChild.textContent = shortLabel.toLowerCase() + " ⇄";
     tm.classList.toggle("otaku", isOtaku);
   }
   var popBadge = $("pop-src-badge");
@@ -6311,6 +6337,7 @@ function openSpotlight(){
     if(cmd.select) cmd.select();
     if(window.Tui && window.Tui.S) window.Tui.S.promptFoc = true;
   }
+  if(window.Tui && window.Tui.paletteUpdate) window.Tui.paletteUpdate();
 }
 
 function closeSpotlight(){
@@ -6453,14 +6480,14 @@ function initSidebar(){
     sbHintTheme.addEventListener("click", function(e){
       e.stopPropagation();
       var t = TatapTheme.toggle();
-      toast(t === "light" ? "Mode Terang Aktif" : "Mode Gelap Aktif", 1200);
+      toast(t === "light" ? "Mode terang" : "Mode gelap", 1200);
     });
     sbHintTheme.addEventListener("keydown", function(e){
       if(e.key === "Enter" || e.key === " "){
         e.preventDefault();
         e.stopPropagation();
         var t = TatapTheme.toggle();
-        toast(t === "light" ? "Mode Terang Aktif" : "Mode Gelap Aktif", 1200);
+        toast(t === "light" ? "Mode terang" : "Mode gelap", 1200);
       }
     });
   }
@@ -6519,8 +6546,9 @@ function initSidebar(){
   // Sidebar Controls
   var sVal = $("sidebar-src-val");
   if(sVal){
-    sVal.textContent = (cur.source || "hianime").toUpperCase();
+    sVal.textContent = (cur.source || "hianime").toLowerCase();
   }
+  refreshSidebarValues();
 
   var scf = $("sidebar-catalog-filter");
   if(scf) scf.addEventListener("click", function(){
@@ -6545,9 +6573,7 @@ function initSidebar(){
   var stt = $("sidebar-toggle-theme");
   if(stt) stt.addEventListener("click", function(){
     var t = TatapTheme.toggle();
-    toast(t === "light" ? "Mode Terang Aktif" : "Mode Gelap Aktif", 1200);
-    var lbl = $("sidebar-theme-label");
-    if(lbl) lbl.textContent = t === "light" ? "Mode Gelap" : "Mode Terang";
+    toast(t === "light" ? "Mode terang" : "Mode gelap", 1200);
   });
 
   var sup = $("sidebar-update");
@@ -6652,21 +6678,6 @@ function initSidebar(){
     }
   }, true);
 
-  // Quick Tags inside Spotlight
-  document.querySelectorAll(".spotlight-tag").forEach(function(tag){
-    tag.addEventListener("click", function(){
-      var cmd = tag.getAttribute("data-cmd");
-      var inp = $("cmd");
-      if(inp && cmd){
-        inp.value = cmd;
-        if(window.Tui && window.Tui.submitPrompt){
-          window.Tui.submitPrompt();
-        }
-        closeSpotlight();
-      }
-    });
-  });
-
   // Keyboard Shortcuts: Ctrl+B / Cmd+B (Toggle Sidebar) & Ctrl+K / Cmd+K (Spotlight)
   window.addEventListener("keydown", function(e){
     if((e.metaKey || e.ctrlKey) && (e.key === "b" || e.key === "B")){
@@ -6691,7 +6702,15 @@ function openUpdateModal(data){
   if(!m) return;
   $("um-title").textContent = data.release_name || ("KitsuneTV v" + data.latest_version);
   $("um-sub").textContent = "Rilis: " + (data.tag_name || "v" + data.latest_version) + " · Terpasang: v" + data.current_version;
-  $("um-content").textContent = data.body || "Tidak ada catatan rilis.";
+  // Catatan rilis GitHub berformat markdown; tampilkan sebagai teks rapi (tetap textContent, tanpa HTML)
+  var notes = String(data.body || "Tidak ada catatan rilis.")
+    .replace(/\r/g, "")
+    .replace(/^#{1,6}\s*/gm, "")
+    .replace(/^\s*[-*]\s+/gm, "• ")
+    .replace(/\*\*(.+?)\*\*/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
+  $("um-content").textContent = notes;
   
   var act = $("um-actions");
   act.innerHTML = "";
@@ -6706,13 +6725,13 @@ function openUpdateModal(data){
   var primaryLabel = "Unduh Pembaruan";
   if(isWin && data.assets && data.assets.windows){
     primaryUrl = data.assets.windows;
-    primaryLabel = "🪟 Unduh Windows Portable (.zip)";
+    primaryLabel = "Unduh Windows Portable (.zip)";
   } else if(isLinux && data.assets && data.assets.linux){
     primaryUrl = data.assets.linux;
-    primaryLabel = "🐧 Unduh Linux AppImage";
+    primaryLabel = "Unduh Linux AppImage";
   } else if(isAndroid && data.assets && data.assets.android){
     primaryUrl = data.assets.android;
-    primaryLabel = "📱 Unduh Signed APK Android";
+    primaryLabel = "Unduh APK Android";
   } else if(data.assets && data.assets.windows){
     primaryUrl = data.assets.windows;
     primaryLabel = "Unduh Rilis Resmi";
@@ -6976,17 +6995,130 @@ function closeAiSettingsModal(){
 window.openAiSettingsModal = openAiSettingsModal;
 window.closeAiSettingsModal = closeAiSettingsModal;
 
+/** Nilai kecil (mono) di kanan item sidebar; kosong = disembunyikan. */
+function setSidebarVal(id, txt){
+  var el = $(id);
+  if(!el) return;
+  el.textContent = txt || "";
+  el.hidden = !txt;
+  var mirror = $(id.replace("sidebar-", "set-"));
+  if(mirror) mirror.textContent = txt || "—";
+}
+
+// Simpan pilihan lewati OP/ED otomatis (dipakai drawer dan halaman Pengaturan).
+function setAutoSkipPref(nextState){
+  cur.autoSkip = nextState;
+  window.settings = window.settings || {};
+  window.settings.autoSkip = nextState;
+  try { localStorage.setItem("tatap_auto_skip", nextState ? "1" : "0"); } catch(_){}
+  if(window.Tatap && window.Tatap.setSetting){
+    window.Tatap.setSetting({ auto_skip: nextState ? 1 : 0 });
+  }
+  syncAutoSkipUI(nextState);
+  if(window.art && window.art.setting && window.art.setting.update){
+    try {
+      window.art.setting.update({
+        name: "aniskip-auto",
+        tooltip: nextState ? "Aktif" : "Nonaktif",
+        switch: nextState
+      });
+    } catch(_){}
+  }
+  if(window.TatapSfx) TatapSfx.play("select");
+  toast("Lewati OP/ED otomatis " + (nextState ? "aktif" : "mati"), 1500, "icon-skip");
+}
+
+// Halaman Pengaturan (web): satu tempat untuk pengaturan yang sudah ada di sidebar, drawer, dan pemutar.
+function syncSettingsPage(){
+  function seg(id, val){
+    var box = $(id); if(!box) return;
+    box.querySelectorAll("button").forEach(function(b){ b.classList.toggle("active", b.dataset.val === val); });
+  }
+  function sw(id, on){ var b = $(id); if(b) b.setAttribute("aria-checked", on ? "true" : "false"); }
+  seg("set-theme", TatapTheme.get());
+  var sb = $("app-sidebar");
+  seg("set-sidebar", sb && sb.classList.contains("collapsed") ? "compact" : "wide");
+  seg("set-source", cur.anipmPref ? "anipm" : cur.source);
+  sw("set-safe", TatapSafeMode.isEnabled());
+  sw("set-sfx", TatapSfx.isEnabled());
+  sw("set-autoskip", !!cur.autoSkip);
+  sw("set-translate", !!cur.translate);
+  var ver = $("brand-ver"), sv = $("set-version");
+  if(sv) sv.textContent = "versi " + (ver ? ver.textContent.replace(/^v/, "") : "");
+  var sh = $("set-backend");
+  if(sh) sh.textContent = "backend lokal :" + (location.port || "8767");
+  refreshSidebarValues();
+}
+
+function initSettingsPage(){
+  var sec = $("settings-sec"); if(!sec) return;
+  function on(id, ev, fn){ var el = $(id); if(el) el.addEventListener(ev, fn); }
+  function segClick(id, fn){
+    on(id, "click", function(e){
+      var b = e.target.closest("button[data-val]");
+      if(b && !b.classList.contains("active")){ fn(b.dataset.val); syncSettingsPage(); }
+    });
+  }
+  segClick("set-theme", function(v){ TatapTheme.set(v); });
+  segClick("set-sidebar", function(){ var t = $("btn-toggle-sidebar"); if(t) t.click(); });
+  segClick("set-source", function(v){ switchSource(v); });
+  on("set-safe", "click", function(){
+    TatapSafeMode.setEnabled(!TatapSafeMode.isEnabled());
+    if(window.TatapSfx) TatapSfx.play("select");
+    syncSettingsPage();
+  });
+  on("set-sfx", "click", function(){
+    TatapSfx.setEnabled(!TatapSfx.isEnabled());
+    syncSettingsPage();
+  });
+  on("set-autoskip", "click", function(){ setAutoSkipPref(!cur.autoSkip); syncSettingsPage(); });
+  on("set-translate", "click", function(){ setTranslate(!cur.translate); syncSettingsPage(); });
+  on("set-open-ai", "click", function(){ openAiSettingsModal(); });
+  on("set-open-substyle", "click", function(){ openSubStyleModal(); });
+  on("set-open-sync", "click", function(){ openSyncModal(); });
+  on("set-check-update", "click", function(){ checkForUpdate(true); });
+  sec.querySelectorAll(".set-nav button").forEach(function(b){
+    b.addEventListener("click", function(){
+      sec.querySelectorAll(".set-nav button").forEach(function(x){ x.classList.toggle("active", x === b); });
+      var t = $(b.dataset.setTarget);
+      if(t) sec.scrollTo({ top: sec.scrollTop + t.getBoundingClientRect().top - sec.getBoundingClientRect().top - 24, behavior: "smooth" });
+    });
+  });
+}
+
+/** Isi nilai sidebar yang butuh backend: mode AI Fansub, status sinkron, status backend. */
+function refreshSidebarValues(){
+  var host = $("sidebar-backend-host"), box = $("sidebar-backend");
+  if(host) host.textContent = "backend " + (location.host || "127.0.0.1:8767");
+  setSidebarVal("sidebar-theme-val", (localStorage.getItem("tatap_theme") || "dark") === "light" ? "on" : "off");
+  if(window.Tatap && window.Tatap.ping){
+    window.Tatap.ping().then(function(r){
+      if(box) box.classList.toggle("down", !(r && r.success !== false));
+    }).catch(function(){ if(box) box.classList.add("down"); });
+  }
+  if(window.Tatap && window.Tatap.getSettings){
+    window.Tatap.getSettings().then(function(r){
+      var d = (r && r.success && r.data) || {};
+      setSidebarVal("sidebar-ai-val", d.translate_apikey ? "byok" : "gratis");
+    }).catch(function(){});
+  }
+  fetch("/api/sync").then(function(x){ return x.json(); }).then(function(r){
+    if(r && r.success) renderSyncStatus(r.data);
+  }).catch(function(){});
+}
+
 function checkForUpdate(manualTrigger){
   if(manualTrigger) toast("Memeriksa update ke GitHub…", 2000);
   window.Tatap.checkUpdate(!!manualTrigger).then(function(res){
     if(res && res.success && res.data){
       var d = res.data;
+      setSidebarVal("sidebar-update-val", d.has_update ? "baru" : "ok");
       if(d.has_update){
         openUpdateModal(d);
-        toast("Pembaruan KitsuneTV v" + d.latest_version + " tersedia!", 4000);
+        toast("KitsuneTV v" + d.latest_version + " tersedia", 4000);
       } else {
         if(manualTrigger){
-          toast("✓ KitsuneTV v" + d.current_version + " adalah versi terbaru!", 3000);
+          toast("KitsuneTV v" + d.current_version + " sudah versi terbaru", 3000);
         }
       }
     } else {
@@ -6996,12 +7128,13 @@ function checkForUpdate(manualTrigger){
     }
   }).catch(function(err){
     if(manualTrigger){
-      toast("Error cek update: " + (err && err.message || err), 3000);
+      toast("Gagal memeriksa update: " + (err && err.message || err), 3000);
     }
   });
 }
 
 App = {
+  syncSettingsPage:syncSettingsPage,
   TvNavigationManager: TvNavigationManager,
   openTitle:openTitle, closeTitle:closeTitle,
   openPlayer:openPlayer, closePlayer:closePlayer, playMPV:playMPV,
@@ -7044,17 +7177,14 @@ var TatapTheme = (function(){
     var drawerIcon = $("drawer-theme-icon");
     if(drawerIcon) drawerIcon.innerHTML = '<use href="#icon-' + (isLight ? 'moon' : 'sun') + '"/>';
     var drawerLabel = $("drawer-theme-label");
-    if(drawerLabel) drawerLabel.textContent = isLight ? "Mode Gelap" : "Mode Terang";
+    if(drawerLabel) drawerLabel.textContent = isLight ? "Mode gelap" : "Mode terang";
     var drawerBadge = $("drawer-theme-badge");
     if(drawerBadge) drawerBadge.textContent = isLight ? "Terang" : "Gelap";
 
-    var sidebarIcon = $("sidebar-theme-icon");
-    if(sidebarIcon) sidebarIcon.innerHTML = '<use href="#icon-' + (isLight ? 'moon' : 'sun') + '"/>';
-    var sidebarLabel = $("sidebar-theme-label");
-    if(sidebarLabel) sidebarLabel.textContent = isLight ? "Mode Gelap" : "Mode Terang";
+    setSidebarVal("sidebar-theme-val", isLight ? "on" : "off");
 
     var metaTheme = document.querySelector('meta[name="theme-color"]');
-    if(metaTheme) metaTheme.setAttribute("content", isLight ? "#f5f5f7" : "#07080a");
+    if(metaTheme) metaTheme.setAttribute("content", isLight ? "#f4f3ef" : "#101012");
     return theme;
   }
   function toggle(){
@@ -7274,6 +7404,7 @@ function init(){
   TatapSafeMode.syncUI();
   loadPrefs();
   initSidebar();
+  initSettingsPage();
   loadSubStylePrefs();
   syncSubStyle();
   // Toggle translate ID (persist localStorage tat_translate).
@@ -7528,7 +7659,7 @@ function init(){
     var en = TatapSafeMode.toggle();
     if(window.TatapSfx) TatapSfx.play("select");
     var label = en ? "Aktif (Filter Dewasa)" : "Nonaktif (Semua Konten Non-Hentai)";
-    toast("Mode Aman: " + label, 1500);
+    toast("Mode aman: " + label, 1500);
     if(window.Tui && window.Tui.loadView) window.Tui.loadView();
   });
   var popSrc = $("pop-switch-source");
@@ -7540,14 +7671,14 @@ function init(){
   if(popTheme) popTheme.addEventListener("click", function(){
     closePopover();
     var t = TatapTheme.toggle();
-    toast(t === "light" ? "Mode Terang Aktif" : "Mode Gelap Aktif", 1200);
+    toast(t === "light" ? "Mode terang" : "Mode gelap", 1200);
   });
   var popSfx = $("pop-toggle-sfx");
   if(popSfx) popSfx.addEventListener("click", function(){
     closePopover();
     var en = TatapSfx.toggle();
     if(en) TatapSfx.play("select");
-    toast("Efek Suara UI (PS5): " + (en ? "Aktif" : "Mati"), 1200);
+    toast("Efek suara " + (en ? "aktif" : "mati"), 1200);
   });
   var popUpdate = $("pop-update");
   if(popUpdate) popUpdate.addEventListener("click", function(){
@@ -7573,7 +7704,7 @@ function init(){
     } else if((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "t"){
       e.preventDefault();
       var t = TatapTheme.toggle();
-      toast(t === "light" ? "Mode Terang Aktif" : "Mode Gelap Aktif", 1200);
+      toast(t === "light" ? "Mode terang" : "Mode gelap", 1200);
     } else if(e.key === "Escape"){
       closePopover();
       var ssm = $("sub-style-modal");
@@ -7667,40 +7798,21 @@ function init(){
     var en = TatapSafeMode.toggle();
     if(window.TatapSfx) TatapSfx.play("select");
     var label = en ? "Aktif (Filter Dewasa)" : "Nonaktif (Semua Konten Non-Hentai)";
-    toast("Mode Aman: " + label, 1500);
+    toast("Mode aman: " + label, 1500);
     if(window.Tui && window.Tui.loadView) window.Tui.loadView();
   });
 
   var drawerAniSkip = $("drawer-toggle-aniskip");
   if(drawerAniSkip) drawerAniSkip.addEventListener("click", function(){
     closeDrawer();
-    var nextState = !cur.autoSkip;
-    cur.autoSkip = nextState;
-    window.settings = window.settings || {};
-    window.settings.autoSkip = nextState;
-    try { localStorage.setItem("tatap_auto_skip", nextState ? "1" : "0"); } catch(_){}
-    if(window.Tatap && window.Tatap.setSetting){
-      window.Tatap.setSetting({ auto_skip: nextState ? 1 : 0 });
-    }
-    syncAutoSkipUI(nextState);
-    if(window.art && window.art.setting && window.art.setting.update){
-      try {
-        window.art.setting.update({
-          name: "aniskip-auto",
-          tooltip: nextState ? "Aktif" : "Nonaktif",
-          switch: nextState
-        });
-      } catch(_){}
-    }
-    if(window.TatapSfx) TatapSfx.play("select");
-    toast("Lewati Opening & Ending (AniSkip): " + (nextState ? "Aktif" : "Mati"), 1500, "icon-skip");
+    setAutoSkipPref(!cur.autoSkip);
   });
 
   var drawerToggleTheme = $("drawer-toggle-theme");
   if(drawerToggleTheme) drawerToggleTheme.addEventListener("click", function(){
     closeDrawer();
     var t = TatapTheme.toggle();
-    toast(t === "light" ? "Mode Terang Aktif" : "Mode Gelap Aktif", 1200);
+    toast(t === "light" ? "Mode terang" : "Mode gelap", 1200);
   });
 
   var drawerSfx = $("drawer-toggle-sfx");
@@ -7708,7 +7820,7 @@ function init(){
     closeDrawer();
     var en = TatapSfx.toggle();
     if(en) TatapSfx.play("select");
-    toast("Efek Suara UI (PS5): " + (en ? "Aktif" : "Mati"), 1200);
+    toast("Efek suara " + (en ? "aktif" : "mati"), 1200);
   });
 
   var drawerUpd = $("drawer-update");
@@ -7830,7 +7942,8 @@ function init(){
         $("ai-status-prov").textContent = "Belum Disetel";
         $("ai-status-prov").className = "badge-status ongoing";
       }
-      toast("API Key AI berhasil dihapus", 2000);
+      setSidebarVal("sidebar-ai-val", "gratis");
+      toast("API key AI dihapus", 2000);
     });
   });
 
@@ -7850,7 +7963,8 @@ function init(){
     };
 
     window.Tatap.setSetting(payload).then(function(){
-      toast("Pengaturan AI Fansub berhasil disimpan!", 2500);
+      setSidebarVal("sidebar-ai-val", key ? "byok" : "gratis");
+      toast("Pengaturan AI Fansub disimpan", 2500);
       closeAiSettingsModal();
       if(!$("player-modal").classList.contains("hidden") && cur.subLang === "Indonesian (AI)"){
         cur._subPrefetch = null;
@@ -7890,7 +8004,7 @@ function init(){
     _subStyleSnapshot = null;
     closeSubStyleModal();
     if(window.TatapSfx) TatapSfx.play("select");
-    toast("Gaya Subtitle Disimpan", 1200, "icon-check");
+    toast("Gaya subtitle disimpan", 1200, "icon-check");
   });
   var subStyleReset = $("btn-sub-reset-style");
   if(subStyleReset) subStyleReset.addEventListener("click", resetSubStyle);
@@ -8036,7 +8150,7 @@ function manualRetryBackend(){
       var beOverlay = $("backend-error-overlay");
       if(beOverlay) beOverlay.classList.add("hidden");
       updateBackendHealth(true);
-      toast("Backend berhasil terhubung!");
+      toast("Backend terhubung");
       if(window.Tui && window.Tui.setView){
         window.Tui.setView("beranda");
       }
@@ -8067,14 +8181,14 @@ function copyBackendDebugInfo(){
   try{
     if(navigator.clipboard && navigator.clipboard.writeText){
       navigator.clipboard.writeText(info).then(function(){
-        toast("Info diagnostik disalin ke clipboard!");
+        toast("Info diagnostik disalin");
       });
     } else {
-      toast("Clipboard API tidak tersedia.");
+      toast("Clipboard tidak tersedia di peramban ini");
       console.warn(info);
     }
   }catch(_){
-    toast("Gagal menyalin, periksa console log.");
+    toast("Gagal menyalin info diagnostik");
     console.error(info);
   }
 }
@@ -8096,6 +8210,7 @@ init();
 // ---- Sinkron antar perangkat (/api/sync, Supabase di belakang backend) ----
 function renderSyncStatus(d){
   d = d || {};
+  setSidebarVal("sidebar-sync-val", !d.configured ? "" : !d.enabled ? "off" : d.last_error ? "!" : "on");
   var st = $("sync-status"), code = $("sync-code"), ai = $("sync-ai-toggle");
   if(code) code.value = d.code || "";
   if(ai){ ai.checked = !!d.ai; ai.disabled = !d.enabled; }

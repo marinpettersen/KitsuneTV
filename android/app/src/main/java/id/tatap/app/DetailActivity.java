@@ -403,6 +403,7 @@ public class DetailActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        Palette.load(this);
         lastResumeTimeMs = SystemClock.uptimeMillis();
         updateQuickPlayButton();
         if (adapter != null) {
@@ -459,8 +460,12 @@ public class DetailActivity extends Activity {
     }
 
     private static void applyTvPillColors(com.google.android.material.button.MaterialButton b, boolean focused) {
-        int fg = focused ? 0xFF101012 : 0xFFF2F0EC;
-        b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(focused ? 0xFFF2F0EC : 0x33FFFFFF));
+        // Fokus = pil terbalik (warna teks sebagai latar). Tak terfokus: tombol putar = aksen solid,
+        // tombol lain (Favorit/Trailer) = surface. Semua ikut tema.
+        boolean primary = b.getId() == R.id.btn_quick_play;
+        int fg = focused ? Palette.bgRoot : primary ? Palette.onAccent : Palette.text;
+        int bg = focused ? Palette.text : primary ? Palette.accent : Palette.surfaceElevated;
+        b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(bg));
         b.setStrokeWidth(0);
         b.setTextColor(fg);
         b.setIconTint(android.content.res.ColorStateList.valueOf(fg));
@@ -482,15 +487,15 @@ public class DetailActivity extends Activity {
             if (lastEp > 0) {
                 mb.setText("Lanjutkan · Ep " + lastEp);
                 mb.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Palette.accent));
-                mb.setTextColor(0xFF101012);
-                mb.setIconTint(android.content.res.ColorStateList.valueOf(0xFF101012));
+                mb.setTextColor(Palette.onAccent);
+                mb.setIconTint(android.content.res.ColorStateList.valueOf(Palette.onAccent));
                 mb.setStrokeColor(android.content.res.ColorStateList.valueOf(Palette.accent));
                 mb.setStrokeWidth((int) (1 * getResources().getDisplayMetrics().density));
             } else {
                 mb.setText("Putar · Ep 1");
                 mb.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Palette.accent));
-                mb.setTextColor(0xFF101012);
-                mb.setIconTint(android.content.res.ColorStateList.valueOf(0xFF101012));
+                mb.setTextColor(Palette.onAccent);
+                mb.setIconTint(android.content.res.ColorStateList.valueOf(Palette.onAccent));
                 mb.setStrokeColor(android.content.res.ColorStateList.valueOf(Palette.accent));
                 mb.setStrokeWidth((int) (1 * getResources().getDisplayMetrics().density));
             }
@@ -547,6 +552,23 @@ public class DetailActivity extends Activity {
         int n;
         while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
         return bo.toByteArray();
+    }
+
+    /** Ringkasan di header episode TV: legenda + "N / M ditonton". */
+    private void updateWatchedSummary() {
+        if (!newTvLayout) return;
+        TextView sum = findViewById(R.id.tv_ep_watched_summary);
+        TextView legend = findViewById(R.id.tv_ep_legend);
+        if (sum == null) return;
+        int total = originalEpisodes.size(), watched = 0;
+        for (int ep : originalEpisodes) if (isEpisodeWatched(ep)) watched++;
+        sum.setText(total > 0 ? watched + " / " + total + " ditonton" : "");
+        if (legend != null) {
+            android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder("✓ Ditonton    ▬ Sedang ditonton");
+            int dash = b.toString().indexOf('▬');
+            b.setSpan(new android.text.style.ForegroundColorSpan(Palette.accent), dash, dash + 1, 0);
+            legend.setText(total > 0 ? b : "");
+        }
     }
 
     private boolean isEpisodeWatched(int ep) {
@@ -625,8 +647,9 @@ public class DetailActivity extends Activity {
     private void playEpisode(int ep) {
         prefs.edit()
                 .putInt("last_ep_" + slug, ep)
-                .putBoolean("watched_" + slug + "_" + ep, true)
                 .apply();
+        // Tanda "Ditonton" dipasang PlayerActivity saat episode hampir selesai,
+        // bukan saat mulai diputar.
 
         // Rekam riwayat tontonan ke backend lokal
         new Thread(() -> {
@@ -833,12 +856,12 @@ public class DetailActivity extends Activity {
                 if (sLower.contains("finish") || sLower.contains("tamat") || sLower.contains("completed")) {
                     tvStatus.setText("Tamat");
                     tvStatus.setBackgroundResource(R.drawable.bg_detail_status_finished);
-                    tvStatus.setTextColor(0xFFE0645C);
+                    tvStatus.setTextColor(Palette.danger);
                     tvStatus.setVisibility(View.VISIBLE);
                 } else if (sLower.contains("releas") || sLower.contains("airing") || sLower.contains("ongoing")) {
                     tvStatus.setText("Sedang tayang");
                     tvStatus.setBackgroundResource(R.drawable.bg_detail_status_ongoing);
-                    tvStatus.setTextColor(0xFF6FBF8A);
+                    tvStatus.setTextColor(Palette.success);
                     tvStatus.setVisibility(View.VISIBLE);
                 } else {
                     tvStatus.setVisibility(View.GONE);
@@ -914,9 +937,10 @@ public class DetailActivity extends Activity {
                         for (String genreName : genreList) {
                             TextView chip = new TextView(this);
                             chip.setText(genreName);
-                            chip.setTextColor(0xFFCBD5E1);
-                            chip.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 10.5f);
-                            chip.setBackgroundResource(R.drawable.bg_detail_genre_chip);
+                            chip.setTextColor(Palette.textSecondary);
+                            chip.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, newTvLayout ? 12f : 10.5f);
+                            // TV: chip bergaris tanpa isi (fokus diberi garis aksen oleh TvFocusHelper).
+                            chip.setBackgroundResource(newTvLayout ? R.drawable.bg_hero_chip : R.drawable.bg_detail_genre_chip);
                             int padH = (int) (8 * getResources().getDisplayMetrics().density);
                             int padV = (int) (4 * getResources().getDisplayMetrics().density);
                             chip.setPadding(padH, padV, padH, padV);
@@ -993,6 +1017,8 @@ public class DetailActivity extends Activity {
         if (rvEpisodeRanges == null) return;
         if (list != null && list.size() > 100) {
             rvEpisodeRanges.setVisibility(View.VISIBLE);
+            View sp = findViewById(R.id.space_ep_header);
+            if (sp != null) sp.setVisibility(View.GONE);
             List<EpisodeRange> ranges = new ArrayList<>();
             int total = list.size();
             int step = 100;
@@ -1018,6 +1044,8 @@ public class DetailActivity extends Activity {
             }
         } else {
             rvEpisodeRanges.setVisibility(View.GONE);
+            View sp = findViewById(R.id.space_ep_header);
+            if (sp != null) sp.setVisibility(View.VISIBLE);
             activeRange = null;
         }
         updateTvFocusChains();
@@ -1059,6 +1087,7 @@ public class DetailActivity extends Activity {
             for (int ep : episodes) {
                 if (isEpisodeWatched(ep)) cachedWatchedSet.add(ep);
             }
+            updateWatchedSummary();
             notifyDataSetChanged();
         }
 
@@ -1076,7 +1105,7 @@ public class DetailActivity extends Activity {
 
             if (ep == cachedLastPlayedEp) {
                 // Last played episode: Apple System Blue (Nomor Saja) / Flat Electric Cyan
-                holder.card.setCardBackgroundColor(0xFF2A2116);
+                holder.card.setCardBackgroundColor(Palette.accentAlpha(0x24));
                 holder.card.setStrokeColor(Palette.accent);
                 holder.tvTitle.setTextColor(Palette.accent);
                 holder.tvTitle.setTypeface(null, android.graphics.Typeface.BOLD);
@@ -1084,31 +1113,20 @@ public class DetailActivity extends Activity {
             } else if (cachedWatchedSet.contains(ep)) {
                 // Watched episode: Flat Muted Surface
                 holder.card.setCardBackgroundColor(Palette.surface);
-                holder.card.setStrokeColor(0xFF26262B);
-                holder.tvTitle.setTextColor(0xFF71798E);
+                holder.card.setStrokeColor(Palette.border);
+                holder.tvTitle.setTextColor(Palette.textMuted);
                 holder.tvTitle.setTypeface(null, android.graphics.Typeface.NORMAL);
                 holder.tvBadge.setVisibility(View.GONE);
             } else {
                 // Unwatched episode: Flat Anime Surface
                 holder.card.setCardBackgroundColor(Palette.surfaceElevated);
                 holder.card.setStrokeColor(Palette.border);
-                holder.tvTitle.setTextColor(0xFFFFFFFF);
+                holder.tvTitle.setTextColor(Palette.text);
                 holder.tvTitle.setTypeface(null, android.graphics.Typeface.NORMAL);
                 holder.tvBadge.setVisibility(View.GONE);
             }
 
-            if (tvLayout) {
-                // Ubin TV punya ruang untuk status tonton.
-                if (ep == cachedLastPlayedEp) {
-                    holder.tvBadge.setText("Terakhir ditonton");
-                    holder.tvBadge.setTextColor(Palette.accent);
-                    holder.tvBadge.setVisibility(View.VISIBLE);
-                } else if (cachedWatchedSet.contains(ep)) {
-                    holder.tvBadge.setText("Sudah ditonton");
-                    holder.tvBadge.setTextColor(0xFF71798E);
-                    holder.tvBadge.setVisibility(View.VISIBLE);
-                }
-            }
+            if (tvLayout) bindTvEpisodeState(holder, ep);
 
             holder.itemView.setOnClickListener(v -> {
                 HapticHelper.performClick(v);
@@ -1125,16 +1143,55 @@ public class DetailActivity extends Activity {
             return episodes.size();
         }
 
+        /**
+         * Ubin TV: ditonton = redup + ✓ di pojok; sedang ditonton = garis progres aksen di bawah
+         * (posisi dari pref Player prog_/dur_); fokus diberi bingkai aksen oleh TvFocusHelper.
+         */
+        private void bindTvEpisodeState(EpisodeViewHolder h, int ep) {
+            boolean watched = cachedWatchedSet.contains(ep);
+            boolean current = ep == cachedLastPlayedEp && !watched;
+            h.tvBadge.setVisibility(View.GONE);
+            // Ditonton = latar layar (paling redup), belum = surface yang lebih menonjol, di gelap & terang.
+            h.card.setCardBackgroundColor(watched ? Palette.bgRoot : (Palette.light ? Palette.surface : Palette.surfaceElevated));
+            h.card.setStrokeColor(Palette.border);
+            h.tvTitle.setTypeface(android.graphics.Typeface.MONOSPACE);
+            h.tvTitle.setTextColor(watched ? Palette.textMuted : current ? Palette.accent : Palette.text);
+            h.tvTitle.setAlpha(watched ? 0.7f : 1f);
+            if (h.check != null) {
+                // app:tint tidak berlaku di ImageView biasa (Activity bukan AppCompat): warnai di sini.
+                ((android.widget.ImageView) h.check).setColorFilter(Palette.textMuted);
+                h.check.setVisibility(watched ? View.VISIBLE : View.GONE);
+            }
+            if (h.progress == null) return;
+            if (!current) {
+                h.progress.setVisibility(View.GONE);
+                return;
+            }
+            SharedPreferences sp = getSharedPreferences("tatap_player_prefs", Context.MODE_PRIVATE);
+            long pos = sp.getLong("prog_" + slug + "_" + ep, 0), dur = sp.getLong("dur_" + slug + "_" + ep, 0);
+            // Tanpa durasi tersimpan, tampilkan garis penuh sebagai penanda "sedang ditonton".
+            float f = dur > 0 ? Math.max(0.05f, Math.min(1f, pos / (float) dur)) : 1f;
+            ((LinearLayout.LayoutParams) h.progressFill.getLayoutParams()).weight = f;
+            ((LinearLayout.LayoutParams) h.progressRest.getLayoutParams()).weight = 1f - f;
+            h.progress.requestLayout();
+            h.progress.setVisibility(View.VISIBLE);
+        }
+
         class EpisodeViewHolder extends RecyclerView.ViewHolder {
             MaterialCardView card;
             TextView tvTitle;
             TextView tvBadge;
+            View check, progress, progressFill, progressRest;
 
             public EpisodeViewHolder(@NonNull View itemView) {
                 super(itemView);
                 card = itemView.findViewById(R.id.card_episode);
                 tvTitle = itemView.findViewById(R.id.tv_ep_title);
                 tvBadge = itemView.findViewById(R.id.tv_ep_status_badge);
+                check = itemView.findViewById(R.id.iv_ep_check);
+                progress = itemView.findViewById(R.id.layout_ep_progress);
+                progressFill = itemView.findViewById(R.id.v_ep_progress_fill);
+                progressRest = itemView.findViewById(R.id.v_ep_progress_rest);
                 if (tvLayout) TvFocusHelper.attachCardFocus(card);
                 else TvFocusHelper.attachFocusScale(itemView, 1.08f, 6f);
             }
@@ -1165,13 +1222,13 @@ public class DetailActivity extends Activity {
             holder.tvLabel.setText(r.label);
             boolean isSel = (selectedRange != null && selectedRange.label.equals(r.label));
             if (isSel) {
-                holder.card.setCardBackgroundColor(0xFF1E293B);
+                holder.card.setCardBackgroundColor(Palette.accentAlpha(0x24));
                 holder.card.setStrokeColor(Palette.accent);
                 holder.tvLabel.setTextColor(Palette.accent);
             } else {
-                holder.card.setCardBackgroundColor(0xFF1A1A1D);
-                holder.card.setStrokeColor(0xFF2A3347);
-                holder.tvLabel.setTextColor(0xFFA3A09A);
+                holder.card.setCardBackgroundColor(Palette.surface);
+                holder.card.setStrokeColor(Palette.border);
+                holder.tvLabel.setTextColor(Palette.textSecondary);
             }
             holder.itemView.setOnClickListener(v -> {
                 HapticHelper.performTick(v);
@@ -1356,13 +1413,13 @@ public class DetailActivity extends Activity {
         }
         if (bookmarked) {
             btnBookmark.setText("Tersimpan");
-            btnBookmark.setTextColor(0xFFD9B25C);
-            btnBookmark.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF2A2210));
+            btnBookmark.setTextColor(Palette.warning);
+            btnBookmark.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Palette.alpha(Palette.warning, 0x24)));
             if (btnBookmark instanceof com.google.android.material.button.MaterialButton) {
                 com.google.android.material.button.MaterialButton mb = (com.google.android.material.button.MaterialButton) btnBookmark;
                 mb.setAllCaps(false);
                 mb.setIconResource(R.drawable.ic_star_filled);
-                mb.setIconTint(android.content.res.ColorStateList.valueOf(0xFFD9B25C));
+                mb.setIconTint(android.content.res.ColorStateList.valueOf(Palette.warning));
             }
         } else {
             btnBookmark.setText("+ Favorit");
