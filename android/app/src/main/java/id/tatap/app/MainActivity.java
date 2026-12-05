@@ -1574,6 +1574,9 @@ public class MainActivity extends Activity {
         });
         adapter.setOnSelectionChanged(n -> updatePhoneHeader());
         if (layoutSearchBox != null && "cari".equals(currentView)) layoutSearchBox.setVisibility(View.VISIBLE);
+        // Di HP tidak ada pemanggilan awal lain (yang di onCreate hanya jalur TV), jadi tab
+        // Beranda baru tampil aktif setelah ini.
+        updateTabButtons();
     }
 
     private void enterSelectionMode(JSONObject first) {

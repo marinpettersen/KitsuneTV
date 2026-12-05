@@ -378,7 +378,7 @@ final class TvHomeRows {
                 if (sb.length() > 0) {
                     int at = sb.length();
                     sb.append(" · ");
-                    sb.setSpan(new android.text.style.ForegroundColorSpan(Palette.textHint), at, sb.length(), 0);
+                    sb.setSpan(new android.text.style.ForegroundColorSpan(phone ? 0x99FFFFFF : Palette.textHint), at, sb.length(), 0);
                 }
                 int start = sb.length();
                 sb.append(part);
@@ -388,7 +388,8 @@ final class TvHomeRows {
             }
             TextView info = new TextView(activity);
             info.setText(sb);
-            info.setTextColor(Palette.textSecondary);
+            // HP: teks di atas gambar hero, jadi tetap terang di tema Terang.
+            info.setTextColor(phone ? 0xFFD6D3CD : Palette.textSecondary);
             info.setTextSize(12);
             info.setTypeface(android.graphics.Typeface.MONOSPACE);
             info.setSingleLine(true);
