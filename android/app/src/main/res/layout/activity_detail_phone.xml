@@ -41,7 +41,7 @@
                     android:layout_height="match_parent"
                     android:background="@drawable/bg_ph_banner_dim" />
 
-                <!-- Tombol di atas banner: Kembali (kiri) dan Favorit (kanan), latar hitam 45%. Ikut tergulir bersama banner. -->
+                <!-- Tombol Kembali di atas banner, latar hitam 45%. Favorit cukup satu, di samping Tonton. Ikut tergulir bersama banner. -->
                 <ImageButton
                     android:id="@+id/btn_back"
                     android:layout_width="48dp"
@@ -52,18 +52,6 @@
                     android:background="@drawable/bg_ph_icon_btn_scrim"
                     android:contentDescription="Kembali"
                     android:src="@drawable/ic_ph_back"
-                    android:tint="#FFFFFFFF" />
-
-                <ImageButton
-                    android:id="@+id/btn_detail_fav_top"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:layout_gravity="top|end"
-                    android:layout_marginTop="30dp"
-                    android:layout_marginEnd="8dp"
-                    android:background="@drawable/bg_ph_icon_btn_scrim"
-                    android:contentDescription="Favorit"
-                    android:src="@drawable/ic_ph_heart"
                     android:tint="#FFFFFFFF" />
             </FrameLayout>
 

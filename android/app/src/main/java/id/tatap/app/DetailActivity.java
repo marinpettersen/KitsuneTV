@@ -201,14 +201,11 @@ public class DetailActivity extends Activity {
             if (poster != null && !poster.isEmpty()) {
                 ImageLoader.load(poster.replace("/cover/medium/", "/cover/large/").replace("/cover/small/", "/cover/large/"), ivPoster);
             }
-            View favTop = findViewById(R.id.btn_detail_fav_top);
             View fav = findViewById(R.id.btn_detail_fav);
-            for (View f : new View[]{fav, favTop}) {
-                if (f != null) f.setOnClickListener(v -> {
-                    HapticHelper.performHeavyClick(v);
-                    toggleBookmark();
-                });
-            }
+            if (fav != null) fav.setOnClickListener(v -> {
+                HapticHelper.performHeavyClick(v);
+                toggleBookmark();
+            });
             checkBookmarkStatus();
             showAllBtn = findViewById(R.id.btn_show_all_eps);
             if (showAllBtn != null) showAllBtn.setOnClickListener(v -> {
@@ -1628,16 +1625,11 @@ public class DetailActivity extends Activity {
         this.isBookmarked = bookmarked;
         if (phone) {
             android.widget.ImageView fav = findViewById(R.id.btn_detail_fav);
-            android.widget.ImageView top = findViewById(R.id.btn_detail_fav_top);
             int icon = bookmarked ? R.drawable.ic_ph_heart_filled : R.drawable.ic_ph_heart;
             if (fav != null) {
                 fav.setImageResource(icon);
                 fav.setImageTintList(android.content.res.ColorStateList.valueOf(bookmarked ? Palette.accent : Palette.text));
                 fav.setContentDescription(bookmarked ? "Hapus dari favorit" : "Tambah ke favorit");
-            }
-            if (top != null) {
-                top.setImageResource(icon);
-                top.setImageTintList(android.content.res.ColorStateList.valueOf(bookmarked ? Palette.accent : 0xFFFFFFFF));
             }
         }
         if (btnBookmark == null) return;
