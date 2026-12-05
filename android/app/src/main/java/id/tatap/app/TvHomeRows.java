@@ -445,32 +445,52 @@ final class TvHomeRows {
     private void setupPhoneHeroSwipe() {
         View card = home.findViewById(R.id.layout_hero_card);
         if (card == null) return;
-        final android.view.GestureDetector gd = new android.view.GestureDetector(activity,
-                new android.view.GestureDetector.SimpleOnGestureListener() {
-                    @Override
-                    public boolean onDown(android.view.MotionEvent e) {
-                        return true;
-                    }
-
-                    @Override
-                    public boolean onSingleTapUp(android.view.MotionEvent e) {
-                        if (heroItem != null) activity.startActivity(AnimeAdapter.detailIntent(activity, heroItem));
-                        return true;
-                    }
-
-                    @Override
-                    public boolean onFling(android.view.MotionEvent e1, @NonNull android.view.MotionEvent e2, float vx, float vy) {
-                        if (e1 == null || Math.abs(vx) < Math.abs(vy)) return false;
-                        stepHero(vx < 0 ? 1 : -1);
-                        return true;
-                    }
-                });
+        // Gambar ikut sudut membulat kartu (tanpa ini sudut atas gambar tampak terpotong lurus).
+        card.setClipToOutline(true);
+        final int slop = android.view.ViewConfiguration.get(activity).getScaledTouchSlop();
+        final float minSwipe = 48 * activity.getResources().getDisplayMetrics().density;
+        final float[] down = new float[2];
+        final boolean[] dragging = new boolean[1];
+        // Geser kiri/kanan dideteksi dari jarak, bukan kecepatan fling, dan scroll vertikal
+        // induk dicegah merebut sentuhan begitu gerakan lebih mendatar daripada tegak.
         card.setOnTouchListener((v, ev) -> {
-            boolean handled = gd.onTouchEvent(ev);
-            if (ev.getActionMasked() == android.view.MotionEvent.ACTION_DOWN && v.getParent() != null) {
-                v.getParent().requestDisallowInterceptTouchEvent(false);
+            switch (ev.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    down[0] = ev.getRawX();
+                    down[1] = ev.getRawY();
+                    dragging[0] = false;
+                    v.setPressed(true);
+                    return true;
+                case android.view.MotionEvent.ACTION_MOVE: {
+                    float dx = ev.getRawX() - down[0], dy = ev.getRawY() - down[1];
+                    if (!dragging[0] && Math.abs(dx) > slop && Math.abs(dx) > Math.abs(dy)) {
+                        dragging[0] = true;
+                        v.setPressed(false);
+                        if (v.getParent() != null) v.getParent().requestDisallowInterceptTouchEvent(true);
+                    }
+                    if (dragging[0]) v.setTranslationX(dx * 0.35f);
+                    return true;
+                }
+                case android.view.MotionEvent.ACTION_UP: {
+                    float dx = ev.getRawX() - down[0], dy = ev.getRawY() - down[1];
+                    v.setPressed(false);
+                    v.animate().translationX(0f).setDuration(150).start();
+                    if (dragging[0]) {
+                        if (Math.abs(dx) >= minSwipe) stepHero(dx < 0 ? 1 : -1);
+                    } else if (Math.abs(dx) < slop && Math.abs(dy) < slop && heroItem != null) {
+                        activity.startActivity(AnimeAdapter.detailIntent(activity, heroItem));
+                    }
+                    dragging[0] = false;
+                    return true;
+                }
+                case android.view.MotionEvent.ACTION_CANCEL:
+                    v.setPressed(false);
+                    v.animate().translationX(0f).setDuration(150).start();
+                    dragging[0] = false;
+                    return true;
+                default:
+                    return true;
             }
-            return handled;
         });
     }
 
