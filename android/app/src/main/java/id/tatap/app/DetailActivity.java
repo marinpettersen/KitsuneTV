@@ -1104,7 +1104,8 @@ public class DetailActivity extends Activity {
             int step = phone ? 50 : 100;
             for (int s = 1; s <= total; s += step) {
                 int e = Math.min(s + step - 1, total);
-                ranges.add(new EpisodeRange(s, e, phone ? s + "\u2013" + e : s + " - " + e, false));
+                String label = phone ? (s == e ? "Ep " + s : s + "\u2013" + e) : s + " - " + e;
+                ranges.add(new EpisodeRange(s, e, label, false));
             }
             if (!phone) ranges.add(new EpisodeRange(1, total, "Semua (" + total + ")", true));
 

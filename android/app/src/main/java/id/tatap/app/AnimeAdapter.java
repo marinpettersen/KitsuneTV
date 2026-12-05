@@ -481,7 +481,8 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         String meta;
         if (partial) {
             meta = "sisa " + mmss2(dur - pos);
-        } else if (episode > 0) {
+        } else if (episode > 0 && (newEp || item.has("played_at"))) {
+            // Hanya item Riwayat (punya played_at); kartu Jadwal juga membawa "episode".
             meta = newEp ? "episode baru" : "lanjutkan";
         } else if (!time.isEmpty()) {
             meta = time.matches("\\d{1,2}[:.]\\d{2}") ? time.replace('.', ':') + " WIB" : time;
@@ -492,7 +493,9 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             String eps = item.optString("eps", ""), cnt = item.optString("eps_counter", "");
             StringBuilder m = new StringBuilder();
             if (sc > 0) m.append("★ ").append(String.format(Locale.US, "%.1f", sc));
-            if (!type.isEmpty()) m.append(m.length() > 0 ? " · " : "").append(type);
+            // Kartu baris Beranda (108dp) terlalu sempit untuk tipe; cukup skor dan jumlah episode.
+            boolean narrow = compactWidthPx > 0 && sc > 0;
+            if (!type.isEmpty() && !narrow) m.append(m.length() > 0 ? " · " : "").append(type);
             if (!eps.isEmpty() && !"0".equals(eps) && !"?".equals(eps)) m.append(m.length() > 0 ? " · " : "").append(eps).append(" eps");
             else if (!cnt.isEmpty()) m.append(m.length() > 0 ? " · " : "").append("Ep ").append(cnt);
             meta = m.toString();

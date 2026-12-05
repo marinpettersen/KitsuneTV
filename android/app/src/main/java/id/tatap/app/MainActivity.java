@@ -159,6 +159,8 @@ public class MainActivity extends Activity {
     private static final String[] PHONE_KOLEKSI_LABELS = {"Favorit", "Riwayat"};
     /** true di HP dengan layout baru (ada tab Beranda): tampilan Figma Phone. */
     private boolean phoneKit = false;
+    /** Grup chip HP yang terakhir tampil, untuk mengembalikan posisi geser saat grup berganti. */
+    private String phoneChipGroup = "";
     private View layoutSelectActions;
     private TextView btnSelectAll, btnSelectDelete;
     private ImageView btnHeaderSearch;
@@ -1632,6 +1634,13 @@ public class MainActivity extends Activity {
         HorizontalScrollView hsv = (HorizontalScrollView) layoutScheduleDays;
         LinearLayout row = (LinearLayout) hsv.getChildAt(0);
         hsv.setFillViewport(koleksi);
+        // Pindah grup (Jadwal -> Jelajah, dst.): mulai dari chip pertama, bukan posisi geser
+        // dari grup sebelumnya. Di dalam grup yang sama posisi geser dibiarkan.
+        String group = koleksi ? "koleksi" : "jadwal".equals(currentView) ? "jadwal" : "jelajah";
+        if (!group.equals(phoneChipGroup)) {
+            phoneChipGroup = group;
+            if (!"jadwal".equals(group)) hsv.post(() -> hsv.scrollTo(0, 0));
+        }
         if (koleksi) {
             row.setBackgroundResource(R.drawable.bg_ph_segment);
             int p = dpToPx(3);
