@@ -818,12 +818,18 @@ final class TvHomeRows {
         if (phone) {
             // HP: hero = sorotan dari baris "Musim ini" (5 judul pertama, digeser dengan jari).
             if (row.title.equals("Musim ini")) {
+                // Muat ulang (kembali dari aplikasi lain): tetap di judul yang sedang tampil.
+                String keep = heroPoolRow != null && heroIndex < heroPool.size()
+                        ? heroPool.get(heroIndex).optString("slug", "") : "";
                 heroPool.clear();
                 heroPool.addAll(list.subList(0, Math.min(5, list.size())));
                 heroPoolRow = row;
                 heroIndex = 0;
+                for (int i = 0; i < heroPool.size() && !keep.isEmpty(); i++) {
+                    if (keep.equals(heroPool.get(i).optString("slug", ""))) { heroIndex = i; break; }
+                }
                 heroItem = null;
-                setHero(heroPool.get(0), row);
+                setHero(heroPool.get(heroIndex), row);
             } else if (heroItem == null) {
                 setHero(list.get(0), row);
             }
