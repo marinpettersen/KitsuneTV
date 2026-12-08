@@ -22,3 +22,8 @@ signing.properties
 local.properties
 *.properties
 !gradle/wrapper/gradle-wrapper.properties
+
+# Desktop (Tauri): hasil build sidecar dan target Rust
+desktop/src-tauri/backend/
+desktop/src-tauri/target/
+desktop/src-tauri/gen/

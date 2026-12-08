@@ -126,7 +126,8 @@ def _spawn_background(coro):
     task.add_done_callback(_BACKGROUND_TASKS.discard)
     return task
 
-frontend_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "frontend")
+# TATAP_FRONTEND_DIR dipakai bundel desktop (Tauri + PyInstaller), yang tidak punya folder ../frontend.
+frontend_dir = os.getenv("TATAP_FRONTEND_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "frontend")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):

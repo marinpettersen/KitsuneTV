@@ -26,6 +26,9 @@ WINRES_FILE = os.path.join(ROOT_DIR, "launcher", "winres", "winres.json")
 MANIFEST_FILE = os.path.join(ROOT_DIR, "launcher", "winres", "tatap.manifest")
 FRONTEND_HTML = os.path.join(ROOT_DIR, "frontend", "index.html")
 README_FILE = os.path.join(ROOT_DIR, "README.md")
+TAURI_CONF = os.path.join(ROOT_DIR, "desktop", "src-tauri", "tauri.conf.json")
+TAURI_CARGO = os.path.join(ROOT_DIR, "desktop", "src-tauri", "Cargo.toml")
+TAURI_LOCK = os.path.join(ROOT_DIR, "desktop", "src-tauri", "Cargo.lock")
 
 SEMVER_REGEX = re.compile(
     r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)"
@@ -147,7 +150,13 @@ def apply_version(new_version: str, sync_readme: bool = False):
     update_file(FRONTEND_HTML, repl_html)
     print(f" ✓ {os.path.relpath(FRONTEND_HTML, ROOT_DIR)} -> v{new_version}")
 
-    # 6. README.md (Download links)
+    # 6. Aplikasi desktop Tauri (tauri.conf.json, Cargo.toml, Cargo.lock)
+    update_file(TAURI_CONF, lambda c: re.sub(r'("version":\s*")[^"]+(")', rf'\g<1>{new_version}\g<2>', c, count=1))
+    update_file(TAURI_CARGO, lambda c: re.sub(r'(?m)^(version\s*=\s*")[^"]+(")', rf'\g<1>{new_version}\g<2>', c, count=1))
+    update_file(TAURI_LOCK, lambda c: re.sub(r'(name = "kitsunetv-desktop"\nversion = ")[^"]+(")', rf'\g<1>{new_version}\g<2>', c, count=1))
+    print(f" ✓ desktop/src-tauri/{{tauri.conf.json,Cargo.toml,Cargo.lock}} -> {new_version}")
+
+    # 7. README.md (Download links)
     if sync_readme:
         sync_readme_version(new_version)
     else:
@@ -210,6 +219,17 @@ def check_consistency():
                 errors.append(f"frontend/index.html tidak memuat 'v{curr}'")
             else:
                 print(f" ✓ frontend/index.html: 'v{curr}'")
+
+    # desktop/src-tauri (Tauri)
+    for path, pattern in ((TAURI_CONF, r'"version":\s*"([^"]+)"'), (TAURI_CARGO, r'(?m)^version\s*=\s*"([^"]+)"')):
+        rel = os.path.relpath(path, ROOT_DIR)
+        if os.path.exists(path):
+            with open(path, "r", encoding="utf-8") as f:
+                m = re.search(pattern, f.read())
+            if not m or m.group(1) != curr:
+                errors.append(f"{rel} ({m.group(1) if m else 'N/A'}) tidak cocok dengan VERSION ({curr})")
+            else:
+                print(f" ✓ {rel}: '{curr}'")
 
     # README.md (Harus mengarah ke versi SemVer valid yang <= curr, merefleksikan latest public release)
     if os.path.exists(README_FILE):
