@@ -19,7 +19,8 @@ android {
     compileSdk 34
 
     defaultConfig {
-        applicationId "id.tatap.app"
+        // ID aplikasi KitsuneTV. namespace & paket Java sengaja tetap id.tatap.app (hanya nama kode internal).
+        applicationId "id.kitsunetv.app"
         minSdk 24
         targetSdk 34
         versionCode parseVersionCode(currentVersionName)

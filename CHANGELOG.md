@@ -15,6 +15,11 @@ Format versi menggunakan skema `MAJOR.MINOR.PATCH`:
 
 ## [Unreleased]
 
+### Changed (setelah rilis 2.12.8)
+- **ID aplikasi Android menjadi `id.kitsunetv.app` (TV: `id.kitsunetv.app.tv`), sebelumnya `id.tatap.app`.** Alasan: ID lama sama dengan aplikasi Tatap asli, padahal kunci tanda tangannya berbeda, sehingga keduanya tidak bisa terpasang bersamaan dan update silang selalu gagal. Hanya `applicationId` di `build.gradle` yang diubah; `namespace` dan paket Java tetap `id.tatap.app` karena hanya nama kode internal. FileProvider, updater, dan deteksi TV sudah membaca ID secara dinamis. **Breaking:** Android menganggap ini aplikasi baru, jadi aplikasi lama tidak tertimpa dan data lokal tidak ikut pindah. Pindahkan riwayat, progres, dan favorit lewat Sinkron antar perangkat, lalu hapus aplikasi lama. Karena itu rilis berikutnya MAJOR (calon v3.0.0).
+- **README diperbarui untuk KitsuneTV:** nama dan logo baru, kredit fork dari Tatap (Cerminsiji), daftar fitur terbaru, panduan pindah ke ID aplikasi baru, menu TV dan web terbaru, serta badge dan `git clone` yang mengarah ke repo `marinpettersen/KitsuneTV`.
+- **Repo fork diganti nama menjadi `marinpettersen/KitsuneTV`.** Pengecek pembaruan (backend web + salinan Android, `AppUpdateManager.java`), User-Agent AniSkip, tautan unduhan README, dan test in-app update kini memakai alamat baru. GitHub masih mengalihkan alamat lama `marinpettersen/tatap`, jadi aplikasi v2.12.8 yang sudah terpasang tetap bisa mengecek pembaruan, selama tidak ada repo baru bernama `tatap` di akun yang sama. Belum dirilis; versi dinaikkan (PATCH) saat rilis berikutnya.
+
 ### Justifikasi SemVer 2.0.0 (calon MINOR)
 Ada fitur baru yang kompatibel ke belakang (beranda TV berbentuk baris), ditambah perbaikan respons remote dan label antarmuka. Versi belum dinaikkan.
 

@@ -27,7 +27,7 @@ Gunakan tabel ini sebagai panduan instan: cari skenario tugas Anda di kolom pert
 | **Packaging Desktop (Linux/Win)** | [`tools/build_linux_appimage.py`](file:///home/b-ict/tatap/tools/build_linux_appimage.py)<br>[`tools/build_windows_portable.py`](file:///home/b-ict/tatap/tools/build_windows_portable.py) | [`launcher/main.go`](file:///home/b-ict/tatap/launcher/main.go) | Gunakan isolasi wheel murni `win_amd64` python 311 (cegah tabrakan `pydantic-core`). Di Linux, `AppRun` memprioritaskan Chromium app mode. | `python3 tools/build_linux_appimage.py`<br>`python3 tools/build_windows_portable.py` |
 | **Versi & Rilis SemVer 2.0.0** | [`VERSION`](file:///home/b-ict/tatap/VERSION)<br>[`CHANGELOG.md`](file:///home/b-ict/tatap/CHANGELOG.md) | Utilitas atomik | DILARANG mengedit versi manual satu per satu! Wajib gunakan `bump_version.py` dan perbarui `CHANGELOG.md` dengan alasan kenaikan nomor versi. DILARANG bump version jika rilis masih berstatus DRAFT di GitHub (selesaikan pada versi draft yang sama)! | `python3 tools/bump_version.py <patch\|minor\|major>`<br>`pytest tests/test_semver.py` |
 | **Aset Rilis GitHub** | [`dist/`](file:///home/b-ict/tatap/dist/) | GitHub Release Tag | Rilis publik **HANYA BOLEH MEMUAT 4 ASET RESMI**. Segera hapus file mentah (`app-release.apk`, `app-debug.apk`) via `gh release delete-asset`. | `gh release view v<VERSION>` |
-| **Download Buttons README.md** | [`README.md`](file:///home/b-ict/tatap/README.md) | GitHub Public Release | Tautan unduhan di README.md WAJIB selalu mengarah ke versi rilis publik terbaru (`tatap-release-v<LATEST_PUBLIC>.apk`). JANGAN arahkan ke versi DRAFT (memicu error 404). Gunakan `python3 tools/bump_version.py --sync-readme` hanya setelah rilis publik. | `curl -sIL <url> \| grep HTTP/` |
+| **Download Buttons README.md** | [`README.md`](file:///home/b-ict/tatap/README.md) | GitHub Public Release | Tautan unduhan di README.md WAJIB selalu mengarah ke versi rilis publik terbaru (`kitsune-release-v<LATEST_PUBLIC>.apk`). JANGAN arahkan ke versi DRAFT (memicu error 404). Gunakan `python3 tools/bump_version.py --sync-readme` hanya setelah rilis publik. | `curl -sIL <url> \| grep HTTP/` |
 
 ---
 
@@ -73,7 +73,7 @@ tatap/
 │   ├── keystore/
 │   │   └── release.jks                # Production Release Keystore (v1 & v2 Multi-Scheme Signing)
 │   └── app/
-│       ├── build.gradle               # 16KB packaging (useLegacyPackaging), Chaquopy deps, & signingConfigs
+│       ├── build.gradle               # 16KB packaging (useLegacyPackaging), Chaquopy deps, signingConfigs, applicationId id.kitsunetv.app (TV: id.kitsunetv.app.tv; namespace & paket Java tetap id.tatap.app)
 │       └── src/main/
 │           ├── AndroidManifest.xml    # Deklarasi permission, Leanback launcher, TV banner, FileProvider, nativeLibs
 │           ├── res/
@@ -124,11 +124,11 @@ tatap/
 │   └── test_relations.py              # Verifikasi relasi sekuel/prekuel katalog
 │
 └── dist/                              # DIREKTORI OUTPUT BINARY RILIS (Gitignored)
-    ├── Tatap-x86_64.AppImage          # Binary resmi Linux AppImage (~58 MB)
-    ├── tatap-windows-x64-portable.zip # Arsip resmi Windows Portable (~26 MB)
+    ├── Kitsune-x86_64.AppImage        # Binary resmi Linux AppImage (~58 MB)
+    ├── kitsune-windows-x64-portable.zip # Arsip resmi Windows Portable (~26 MB)
     └── android/
-        ├── tatap-release-v<VER>.apk   # Official Signed Mobile APK (~35 MB)
-        └── tatap-tv-release-v<VER>.apk# Official Signed Android TV APK (~35 MB)
+        ├── kitsune-release-v<VER>.apk   # Official Signed Mobile APK (~35 MB)
+        └── kitsune-tv-release-v<VER>.apk# Official Signed Android TV APK (~35 MB)
 ```
 
 ---
@@ -333,15 +333,15 @@ python3 tools/build_windows_portable.py
 cd android && ./gradlew assembleRelease
 
 # 8. Verifikasi Tanda Tangan APK Resmi
-apksigner verify --verbose --print-certs dist/android/tatap-release-v<VER>.apk
-apksigner verify --verbose --print-certs dist/android/tatap-tv-release-v<VER>.apk
+apksigner verify --verbose --print-certs dist/android/kitsune-release-v<VER>.apk
+apksigner verify --verbose --print-certs dist/android/kitsune-tv-release-v<VER>.apk
 
 # 9. Unggah Rilis Resmi ke GitHub & Bersihkan File Mentah (Strictly 4 Official Assets)
 gh release upload v<VER> \
-  dist/android/tatap-release-v<VER>.apk \
-  dist/android/tatap-tv-release-v<VER>.apk \
-  dist/tatap-windows-x64-portable.zip \
-  dist/Tatap-x86_64.AppImage \
+  dist/android/kitsune-release-v<VER>.apk \
+  dist/android/kitsune-tv-release-v<VER>.apk \
+  dist/kitsune-windows-x64-portable.zip \
+  dist/Kitsune-x86_64.AppImage \
   --clobber
 gh release delete-asset v<VER> app-release.apk -y
 gh release delete-asset v<VER> app-debug.apk -y

@@ -195,7 +195,7 @@ def get_skip_times(mal_id, episode_num: int, episode_length: float = 0, timeout:
     url = f"https://api.aniskip.com/v2/skip-times/{mal_int}/{ep_int}?types=op&types=ed&types=mixed-op&types=mixed-ed&episodeLength={ep_len_param}"
 
     headers = {
-        "User-Agent": "Tatap (https://github.com/marinpettersen/tatap)",
+        "User-Agent": "Tatap (https://github.com/marinpettersen/KitsuneTV)",
         "Accept": "application/json"
     }
 
