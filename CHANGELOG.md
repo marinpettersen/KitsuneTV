@@ -15,10 +15,21 @@ Format versi menggunakan skema `MAJOR.MINOR.PATCH`:
 
 ## [Unreleased]
 
-### Changed (setelah rilis 2.12.8)
-- **ID aplikasi Android menjadi `id.kitsunetv.app` (TV: `id.kitsunetv.app.tv`), sebelumnya `id.tatap.app`.** Alasan: ID lama sama dengan aplikasi Tatap asli, padahal kunci tanda tangannya berbeda, sehingga keduanya tidak bisa terpasang bersamaan dan update silang selalu gagal. Hanya `applicationId` di `build.gradle` yang diubah; `namespace` dan paket Java tetap `id.tatap.app` karena hanya nama kode internal. FileProvider, updater, dan deteksi TV sudah membaca ID secara dinamis. **Breaking:** Android menganggap ini aplikasi baru, jadi aplikasi lama tidak tertimpa dan data lokal tidak ikut pindah. Pindahkan riwayat, progres, dan favorit lewat Sinkron antar perangkat, lalu hapus aplikasi lama. Karena itu rilis berikutnya MAJOR (calon v3.0.0).
+## [3.0.0] - 2026-12-09
+
+### Justifikasi SemVer 2.0.0 (MAJOR: 2.12.8 -> 3.0.0)
+ID aplikasi Android berubah, sehingga Android memasang versi ini sebagai aplikasi terpisah dan data lokal harus dipindahkan lewat Sinkron. Ini perubahan yang tidak kompatibel ke belakang bagi instalasi lama, jadi digit MAJOR dinaikkan dan MINOR/PATCH direset ke 0.
+
+### Changed
+- **ID aplikasi Android menjadi `id.kitsunetv.app` (TV: `id.kitsunetv.app.tv`), sebelumnya `id.tatap.app`.** Alasan: ID lama sama dengan aplikasi Tatap asli, padahal kunci tanda tangannya berbeda, sehingga keduanya tidak bisa terpasang bersamaan dan update silang selalu gagal. Hanya `applicationId` di `build.gradle` yang diubah; `namespace` dan paket Java tetap `id.tatap.app` karena hanya nama kode internal. FileProvider, updater, dan deteksi TV sudah membaca ID secara dinamis. **Breaking:** Android menganggap ini aplikasi baru, jadi aplikasi lama tidak tertimpa dan data lokal tidak ikut pindah. Pindahkan riwayat, progres, dan favorit lewat Sinkron antar perangkat, lalu hapus aplikasi lama.
+- **Launcher Windows menjadi `Kitsune.exe`** (sebelumnya `Tatap.exe`), skrip penghenti server menjadi `Stop-Kitsune.bat`, dan judul jendela serta pesan galat launcher memakai nama KitsuneTV. Nama bridge JavaScript (`tatap_set_fullscreen`, dll.) dan mutex instans tunggal sengaja tidak diubah. Metadata versi di `winres.json` ikut diperbarui, tetapi resource `rsrc_windows_amd64.syso` yang ter-commit tidak diregenerasi, jadi properti berkas exe di Windows Explorer masih memakai nilai lama.
 - **README diperbarui untuk KitsuneTV:** nama dan logo baru, kredit fork dari Tatap (Cerminsiji), daftar fitur terbaru, panduan pindah ke ID aplikasi baru, menu TV dan web terbaru, serta badge dan `git clone` yang mengarah ke repo `marinpettersen/KitsuneTV`.
-- **Repo fork diganti nama menjadi `marinpettersen/KitsuneTV`.** Pengecek pembaruan (backend web + salinan Android, `AppUpdateManager.java`), User-Agent AniSkip, tautan unduhan README, dan test in-app update kini memakai alamat baru. GitHub masih mengalihkan alamat lama `marinpettersen/tatap`, jadi aplikasi v2.12.8 yang sudah terpasang tetap bisa mengecek pembaruan, selama tidak ada repo baru bernama `tatap` di akun yang sama. Belum dirilis; versi dinaikkan (PATCH) saat rilis berikutnya.
+- **Repo fork diganti nama menjadi `marinpettersen/KitsuneTV`.** Pengecek pembaruan (backend web + salinan Android, `AppUpdateManager.java`), User-Agent AniSkip, tautan unduhan README, dan test in-app update kini memakai alamat baru. GitHub masih mengalihkan alamat lama `marinpettersen/tatap`, jadi aplikasi v2.12.8 yang sudah terpasang tetap bisa mengecek pembaruan, selama tidak ada repo baru bernama `tatap` di akun yang sama.
+
+### Added
+- **Berkas `LICENSE` berisi teks resmi GPL-3.0** (dari gnu.org). README sudah lama menyatakan lisensi GPL-3.0 dan menautkan ke `LICENSE`, tetapi berkasnya belum ada.
+
+## [2.12.8] - 2026-12-09 (isi rilis publik)
 
 ### Justifikasi SemVer 2.0.0 (calon MINOR)
 Ada fitur baru yang kompatibel ke belakang (beranda TV berbentuk baris), ditambah perbaikan respons remote dan label antarmuka. Versi belum dinaikkan.

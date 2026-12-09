@@ -6,7 +6,7 @@ Script ini mengotomatiskan pembuatan bundle portable Windows untuk Tatap:
 1. Mengunduh official Python 3.11 Embeddable x64 (python.org)
 2. Mengunduh wheel packages Windows x64 (curl_cffi, fastapi, uvicorn, dll.)
 3. Mengekstrak dan mengonfigurasi embedded runtime (python311._pth)
-4. Mengompilasi launcher native Windows Tatap.exe menggunakan Go
+4. Mengompilasi launcher native Windows Kitsune.exe menggunakan Go
 5. Menyalin aset backend dan frontend
 6. Membungkus hasil build ke dalam zip: dist/kitsune-windows-x64-portable.zip
 """
@@ -123,7 +123,7 @@ def install_windows_dependencies(site_packages_dir):
     log(f"Dependencies Windows x64 berhasil dipasang ke {site_packages_dir}")
 
 def build_launcher(target_exe):
-    log("Mengompilasi launcher native Windows Tatap.exe dengan Go...")
+    log("Mengompilasi launcher native Windows Kitsune.exe dengan Go...")
     launcher_dir = os.path.join(ROOT_DIR, "launcher")
     launcher_src = os.path.join(launcher_dir, "main.go")
     if not os.path.exists(launcher_src):
@@ -188,7 +188,7 @@ def copy_project_files(target_dir):
     # Salin README dan script bantuan
     shutil.copy2(os.path.join(ROOT_DIR, "windows", "README.txt"), os.path.join(target_dir, "README.txt"))
     shutil.copy2(os.path.join(ROOT_DIR, "windows", "run-console.bat"), os.path.join(target_dir, "run-console.bat"))
-    shutil.copy2(os.path.join(ROOT_DIR, "windows", "Stop-Tatap.bat"), os.path.join(target_dir, "Stop-Tatap.bat"))
+    shutil.copy2(os.path.join(ROOT_DIR, "windows", "Stop-Kitsune.bat"), os.path.join(target_dir, "Stop-Kitsune.bat"))
     # logic-guide.md opsional (tidak ada di repo publik).
     guide_src = os.path.join(ROOT_DIR, "logic-guide.md")
     if os.path.exists(guide_src):
@@ -206,13 +206,13 @@ def create_portable_zip(source_dir, output_zip):
     log(f"Paket portable selesai: {output_zip} ({zip_size / (1024 * 1024):.2f} MB)")
 
 def main():
-    log("=== Memulai Build Tatap Windows Portable ===")
+    log("=== Memulai Build KitsuneTV Windows Portable ===")
     os.makedirs(DIST_DIR, exist_ok=True)
     os.makedirs(OUTPUT_FOLDER, exist_ok=True)
 
     runtime_dir = os.path.join(OUTPUT_FOLDER, "runtime")
     site_packages_dir = os.path.join(runtime_dir, "site-packages")
-    target_exe = os.path.join(OUTPUT_FOLDER, "Tatap.exe")
+    target_exe = os.path.join(OUTPUT_FOLDER, "Kitsune.exe")
     output_zip = os.path.join(DIST_DIR, "kitsune-windows-x64-portable.zip")
 
     # 1. Setup embedded python runtime
@@ -221,7 +221,7 @@ def main():
     # 2. Download dan pasang dependensi Windows
     install_windows_dependencies(site_packages_dir)
 
-    # 3. Compile Tatap.exe
+    # 3. Compile Kitsune.exe
     build_launcher(target_exe)
 
     # 4. Copy project files

@@ -3,12 +3,12 @@
 ==================================================
 
 CARA MENGGUNAKAN:
-1. Cukup klik ganda "Tatap.exe".
+1. Cukup klik ganda "Kitsune.exe".
 2. Aplikasi akan langsung membuka jendela native Tatap (WebView2, bukan tab Edge).
 3. Syarat: Microsoft Edge WebView2 Runtime terinstall (sudah bawaan Windows 10/11).
    Jika belum ada, Tatap menampilkan pesan berisi link unduhan resmi.
 4. Tutup jendela untuk keluar; backend ikut dimatikan otomatis.
-5. Untuk mematikan server secara manual kapan saja, jalankan "Stop-Tatap.bat".
+5. Untuk mematikan server secara manual kapan saja, jalankan "Stop-Kitsune.bat".
 
 DATA & LOG:
 - Data riwayat tontonan dan bookmark tersimpan di "backend\anime.db".
@@ -23,7 +23,7 @@ PEMUTAR EKSTERNAL MPV (OPSIONAL):
   3. Buka menu Setelan di Tatap, ubah Player menjadi "MPV".
 
 TROUBLESHOOTING:
-- Jika ingin melihat log server atau jika Tatap.exe tidak merespons, jalankan "run-console.bat".
+- Jika ingin melihat log server atau jika Kitsune.exe tidak merespons, jalankan "run-console.bat".
 - Seluruh aplikasi ini 100% portable: Anda dapat memindahkan folder ini ke flashdisk/drive lain tanpa perlu install ulang.
 
 SUBTITLE INDONESIA (AI FANSUB — BYOK):
@@ -40,4 +40,4 @@ KEAMANAN & INTEGRITAS (OPEN-SOURCE):
 - Tatap adalah aplikasi open-source mandiri (self-hosted di localhost 127.0.0.1).
 - Tatap bebas dari telemetri, iklan, miner, maupun malware apa pun.
 - Seluruh kode sumber dapat diaudit secara terbuka di: https://github.com/asfaraguest/tatap
-- Beberapa antivirus pihak ketiga (seperti Avast/AVG/Avira) mungkin memunculkan peringatan heuristik generic (Evo-gen) karena Tatap.exe dikompilasi dengan Go dan belum membeli sertifikat komersial Authenticode tahunan. Peringatan ini merupakan false positive dan berkas aman ditambahkan ke daftar pengecualian (whitelist).
+- Beberapa antivirus pihak ketiga (seperti Avast/AVG/Avira) mungkin memunculkan peringatan heuristik generic (Evo-gen) karena Kitsune.exe dikompilasi dengan Go dan belum membeli sertifikat komersial Authenticode tahunan. Peringatan ini merupakan false positive dan berkas aman ditambahkan ke daftar pengecualian (whitelist).

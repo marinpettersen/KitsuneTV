@@ -72,7 +72,7 @@ Pilih paket instalasi resmi sesuai perangkat Anda:
 | :--- | :---: | :---: | :--- |
 | **Android Ponsel / Tablet** | [![Unduh Android APK](https://img.shields.io/badge/Download-Android%20APK-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/marinpettersen/KitsuneTV/releases/latest/download/kitsune-release-v2.12.8.apk) | `.apk` (~35 MB) | Signed Production APK (Android 7.0 s/d 16, Watch Portrait View & Adaptive Icons) |
 | **Android TV / Google TV** | [![Unduh Android TV APK](https://img.shields.io/badge/Download-Android%20TV%20APK-0081C9?style=for-the-badge&logo=android&logoColor=white)](https://github.com/marinpettersen/KitsuneTV/releases/latest/download/kitsune-tv-release-v2.12.8.apk) | `.apk` (~35 MB) | Signed Production APK khusus TV (Leanback 10-foot UI & Remote D-pad) |
-| **Windows (x64)** | [![Unduh Windows Portable](https://img.shields.io/badge/Download-Windows%20Portable-0078D6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/marinpettersen/KitsuneTV/releases/latest/download/kitsune-windows-x64-portable.zip) | `.zip` (~26 MB) | Standalone Portable (Ekstrak zip & jalankan `Tatap.exe`) |
+| **Windows (x64)** | [![Unduh Windows Portable](https://img.shields.io/badge/Download-Windows%20Portable-0078D6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/marinpettersen/KitsuneTV/releases/latest/download/kitsune-windows-x64-portable.zip) | `.zip` (~26 MB) | Standalone Portable (Ekstrak zip & jalankan `Kitsune.exe`) |
 | **Linux (x86_64)** | [![Unduh Linux AppImage](https://img.shields.io/badge/Download-Linux%20AppImage-FCC624?style=for-the-badge&logo=linux&logoColor=black)](https://github.com/marinpettersen/KitsuneTV/releases/latest/download/Kitsune-x86_64.AppImage) | `.AppImage` (~58 MB) | Standalone AppImage (Berikan izin `chmod +x` lalu jalankan) |
 
 > [!TIP]
@@ -99,7 +99,7 @@ Paket **Windows Portable** adalah aplikasi desktop mandiri (*standalone*) tanpa 
    - Unduh berkas **`kitsune-windows-x64-portable.zip`** dari tabel di atas.
    - Ekstrak seluruh isi berkas zip ke folder mana pun di PC Anda (misalnya `D:\KitsuneTV` atau flashdisk portabel).
 2. **Jalankan Aplikasi Langsung:**
-   - Masuk ke folder hasil ekstrak dan klik dua kali pada **`Tatap.exe`** (nama launcher belum diganti).
+   - Masuk ke folder hasil ekstrak dan klik dua kali pada **`Kitsune.exe`** (versi sebelum 3.0.0: `Tatap.exe`).
    - Aplikasi akan langsung menampilkan layar *Bootscreen Splash* responsif sembari menginisialisasi backend lokal (`127.0.0.1:8767`) dan membuka jendela aplikasi desktop berbasis Microsoft Edge WebView2 dengan akselerasi GPU zero-copy.
    - *Tidak membutuhkan instalasi Python, Node.js, maupun dependensi eksternal lainnya.*
 3. **Mode Pinned Always-On-Top Mini Player (Multitasking Sambil Nonton):**

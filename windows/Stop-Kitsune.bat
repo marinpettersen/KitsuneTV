@@ -1,10 +1,10 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-title Tatap - Hentikan Server
+title KitsuneTV - Hentikan Server
 
 echo ==============================================
-echo  Menghentikan Server Tatap...
+echo  Menghentikan Server KitsuneTV...
 echo ==============================================
 
 REM Kirim permintaan shutdown ke server
@@ -16,5 +16,5 @@ for /f "tokens=5" %%a in ('netstat -aon 2^>nul ^| findstr /r ":8767.*LISTENING"'
     taskkill /F /PID %%a >nul 2>&1
 )
 
-echo Server Tatap berhasil dimatikan.
+echo Server KitsuneTV berhasil dimatikan.
 timeout /t 2 >nul
