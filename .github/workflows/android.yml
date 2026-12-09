@@ -52,14 +52,21 @@ jobs:
       - name: Decode Keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            mkdir -p android/keystore
-            echo "$KEYSTORE_BASE64" | base64 -d > android/keystore/release.jks
-            echo "Keystore successfully decoded"
-          else
-            echo "KEYSTORE_BASE64 secret is not configured"
-          fi
+          set -euo pipefail
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name secret is not configured"
+              exit 1
+            fi
+          done
+          mkdir -p android/keystore
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/keystore/release.jks
+          test -s android/keystore/release.jks
+          echo "Production keystore decoded"
 
       - name: Build Release APK
         working-directory: ./android
@@ -74,24 +81,68 @@ jobs:
         working-directory: ./android
         run: ./gradlew assembleDebug --stacktrace
 
-      - name: Sign & Prepare Official APK for Release
+      - name: Sign, verify & prepare official APKs
         if: startsWith(github.ref, 'refs/tags/')
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          mkdir -p dist/android
+          set -euo pipefail
           TAG_NAME="${GITHUB_REF#refs/tags/}"
-          # Copy signed release APKs according to official naming
-          find android/app/build/outputs/apk -type f -name "tatap-*-release-*.apk" -o -name "tatap-release-*.apk" | while read -r apk; do
-            echo "Copying $apk to dist/android/"
-            cp "$apk" dist/android/
-          done
-          # Ensure fallback naming if needed
-          if [ ! -f "dist/android/tatap-release-${TAG_NAME}.apk" ]; then
-            find android/app/build/outputs/apk -type f -name "*mobile*release*.apk" | head -n 1 | xargs -I {} cp {} "dist/android/tatap-release-${TAG_NAME}.apk"
+          MOBILE_APK="android/app/build/outputs/apk/mobile/release/tatap-release-${TAG_NAME}.apk"
+          TV_APK="android/app/build/outputs/apk/tv/release/tatap-tv-release-${TAG_NAME}.apk"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          APKSIGNER="$(command -v apksigner || true)"
+          if [ -z "$APKSIGNER" ]; then
+            for candidate in "$SDK_ROOT"/build-tools/*/apksigner; do
+              if [ -x "$candidate" ]; then
+                APKSIGNER="$candidate"
+              fi
+            done
           fi
-          if [ ! -f "dist/android/tatap-tv-release-${TAG_NAME}.apk" ]; then
-            find android/app/build/outputs/apk -type f -name "*tv*release*.apk" | head -n 1 | xargs -I {} cp {} "dist/android/tatap-tv-release-${TAG_NAME}.apk"
+          if [ -z "$APKSIGNER" ] || [ ! -x "$APKSIGNER" ]; then
+            echo "::error::apksigner was not found in the Android SDK"
+            exit 1
           fi
-          echo "Release APKs prepared in dist/android/:"
+
+          sign_and_verify() {
+            local apk="$1"
+            local signed_apk="${apk%.apk}.signed.apk"
+            local verification
+            test -s "$apk"
+            "$APKSIGNER" sign \
+              --ks android/keystore/release.jks \
+              --ks-key-alias "$KEY_ALIAS" \
+              --ks-pass env:KEYSTORE_PASSWORD \
+              --key-pass env:KEY_PASSWORD \
+              --v1-signing-enabled true \
+              --v2-signing-enabled true \
+              --out "$signed_apk" "$apk"
+            mv "$signed_apk" "$apk"
+            verification="$("$APKSIGNER" verify --verbose --print-certs "$apk")"
+            printf '%s\n' "$verification"
+            grep -Fq 'Verified using v1 scheme (JAR signing): true' <<< "$verification" || {
+              echo "::error::APK does not verify with signature scheme v1: $apk"
+              return 1
+            }
+            grep -Fq 'Verified using v2 scheme (APK Signature Scheme v2): true' <<< "$verification" || {
+              echo "::error::APK does not verify with signature scheme v2: $apk"
+              return 1
+            }
+            grep -Fq 'Signer #1 certificate DN: CN=Kitsune, OU=KitsuneApp, O=Kitsune' <<< "$verification" || {
+              echo "::error::APK does not use the official Kitsune release certificate: $apk"
+              return 1
+            }
+          }
+
+          sign_and_verify "$MOBILE_APK"
+          sign_and_verify "$TV_APK"
+
+          mkdir -p dist/android
+          cp "$MOBILE_APK" "dist/android/$(basename "$MOBILE_APK")"
+          cp "$TV_APK" "dist/android/$(basename "$TV_APK")"
+          echo "Verified release APKs prepared in dist/android/:"
           ls -lh dist/android/
 
       - name: Upload Release APK Artifact
@@ -111,6 +162,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           draft: true
+          overwrite_files: true
           files: |
             dist/android/tatap-release-*.apk
             dist/android/tatap-tv-release-*.apk
