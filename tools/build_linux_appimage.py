@@ -8,7 +8,7 @@ Script ini mengotomatiskan pembuatan paket portabel AppImage untuk Linux:
 3. Mengekstrak dan mengonfigurasi AppDir (dist/Tatap.AppDir)
 4. Memasang dependensi Python Linux via pip standalone (fastapi, uvicorn, curl_cffi, dll.)
 5. Menyalin backend, frontend, icon, tatap.desktop, dan AppRun
-6. Membungkus menjadi executable mandiri: dist/Tatap-x86_64.AppImage
+6. Membungkus menjadi executable mandiri: dist/Kitsune-x86_64.AppImage
 """
 
 import os
@@ -36,7 +36,7 @@ APPIMAGETOOL_URL = (
 )
 APPIMAGETOOL_NAME = "appimagetool-x86_64.AppImage"
 
-OUTPUT_APPIMAGE = os.path.join(DIST_DIR, "Tatap-x86_64.AppImage")
+OUTPUT_APPIMAGE = os.path.join(DIST_DIR, "Kitsune-x86_64.AppImage")
 
 
 def log(msg):

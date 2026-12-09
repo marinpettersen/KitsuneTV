@@ -258,8 +258,8 @@ async def check_update(force: bool = False):
     Memfilter 4 berkas resmi sesuai aturan paten agent.md:
     1. kitsune-release-v<VER>.apk (Official Signed Mobile APK; rilis lama: tatap-release-)
     2. kitsune-tv-release-v<VER>.apk (Official Signed Android/Google TV APK; rilis lama: tatap-tv-release-)
-    3. tatap-windows-x64-portable.zip (Windows Portable)
-    4. Tatap-x86_64.AppImage (Linux AppImage)
+    3. kitsune-windows-x64-portable.zip (Windows Portable)
+    4. Kitsune-x86_64.AppImage (Linux AppImage)
     """
     cache_key = "github_latest_release"
     if not force:
@@ -280,8 +280,8 @@ async def check_update(force: bool = False):
         return {
             "android": f"{base}/kitsune-release-{tag}.apk",
             "android_tv": f"{base}/kitsune-tv-release-{tag}.apk",
-            "windows": f"{base}/tatap-windows-x64-portable.zip",
-            "linux": f"{base}/Tatap-x86_64.AppImage"
+            "windows": f"{base}/kitsune-windows-x64-portable.zip",
+            "linux": f"{base}/Kitsune-x86_64.AppImage"
         }
 
     curr_clean = re.sub(r"^v", "", CURRENT_VERSION)

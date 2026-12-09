@@ -303,8 +303,8 @@ public class AppUpdateManager {
             String base = "https://github.com/marinpettersen/tatap/releases/download/" + tag;
             assets.put("android", base + "/kitsune-release-" + tag + ".apk");
             assets.put("android_tv", base + "/kitsune-tv-release-" + tag + ".apk");
-            assets.put("windows", base + "/tatap-windows-x64-portable.zip");
-            assets.put("linux", base + "/Tatap-x86_64.AppImage");
+            assets.put("windows", base + "/kitsune-windows-x64-portable.zip");
+            assets.put("linux", base + "/Kitsune-x86_64.AppImage");
             data.put("assets", assets);
             return data;
         } catch (Exception e) {

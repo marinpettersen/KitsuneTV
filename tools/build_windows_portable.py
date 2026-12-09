@@ -8,7 +8,7 @@ Script ini mengotomatiskan pembuatan bundle portable Windows untuk Tatap:
 3. Mengekstrak dan mengonfigurasi embedded runtime (python311._pth)
 4. Mengompilasi launcher native Windows Tatap.exe menggunakan Go
 5. Menyalin aset backend dan frontend
-6. Membungkus hasil build ke dalam zip: dist/tatap-windows-x64-portable.zip
+6. Membungkus hasil build ke dalam zip: dist/kitsune-windows-x64-portable.zip
 """
 
 import os
@@ -213,7 +213,7 @@ def main():
     runtime_dir = os.path.join(OUTPUT_FOLDER, "runtime")
     site_packages_dir = os.path.join(runtime_dir, "site-packages")
     target_exe = os.path.join(OUTPUT_FOLDER, "Tatap.exe")
-    output_zip = os.path.join(DIST_DIR, "tatap-windows-x64-portable.zip")
+    output_zip = os.path.join(DIST_DIR, "kitsune-windows-x64-portable.zip")
 
     # 1. Setup embedded python runtime
     setup_runtime(runtime_dir)

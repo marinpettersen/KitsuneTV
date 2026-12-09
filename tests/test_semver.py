@@ -115,8 +115,8 @@ def test_update_checker_assets_filtering():
     dummy_assets = [
         {"name": "kitsune-release-v2.3.0.apk", "browser_download_url": "https://.../mobile.apk"},
         {"name": "kitsune-tv-release-v2.3.0.apk", "browser_download_url": "https://.../tv.apk"},
-        {"name": "tatap-windows-x64-portable.zip", "browser_download_url": "https://.../win.zip"},
-        {"name": "Tatap-x86_64.AppImage", "browser_download_url": "https://.../linux.appimage"},
+        {"name": "kitsune-windows-x64-portable.zip", "browser_download_url": "https://.../win.zip"},
+        {"name": "Kitsune-x86_64.AppImage", "browser_download_url": "https://.../linux.appimage"},
         {"name": "app-release.apk", "browser_download_url": "https://.../raw.apk"}, # Dilarang
     ]
 
