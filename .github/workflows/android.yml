@@ -81,12 +81,8 @@ jobs:
         working-directory: ./android
         run: ./gradlew assembleDebug --stacktrace
 
-      - name: Sign, verify & prepare official APKs
+      - name: Verify & prepare official APKs
         if: startsWith(github.ref, 'refs/tags/')
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
           TAG_NAME="${GITHUB_REF#refs/tags/}"
@@ -106,38 +102,31 @@ jobs:
             exit 1
           fi
 
-          sign_and_verify() {
+          verify_signatures() {
             local apk="$1"
-            local signed_apk="${apk%.apk}.signed.apk"
-            local verification
+            local v1_verification
+            local supported_verification
             test -s "$apk"
-            "$APKSIGNER" sign \
-              --ks android/keystore/release.jks \
-              --ks-key-alias "$KEY_ALIAS" \
-              --ks-pass env:KEYSTORE_PASSWORD \
-              --key-pass env:KEY_PASSWORD \
-              --v1-signing-enabled true \
-              --v2-signing-enabled true \
-              --out "$signed_apk" "$apk"
-            mv "$signed_apk" "$apk"
-            verification="$("$APKSIGNER" verify --verbose --print-certs "$apk")"
-            printf '%s\n' "$verification"
-            grep -Fq 'Verified using v1 scheme (JAR signing): true' <<< "$verification" || {
-              echo "::error::APK does not verify with signature scheme v1: $apk"
+            # minSdkVersion is 24; use API 23 only to inspect the v1 signature.
+            v1_verification="$("$APKSIGNER" verify --min-sdk-version 23 --verbose --print-certs "$apk")"
+            grep -Fq 'Verified using v1 scheme (JAR signing): true' <<< "$v1_verification" || {
+              echo "::error::APK does not verify with signature scheme v1 at API 23: $apk"
               return 1
             }
-            grep -Fq 'Verified using v2 scheme (APK Signature Scheme v2): true' <<< "$verification" || {
-              echo "::error::APK does not verify with signature scheme v2: $apk"
+            supported_verification="$("$APKSIGNER" verify --verbose --print-certs "$apk")"
+            grep -Fq 'Verified using v2 scheme (APK Signature Scheme v2): true' <<< "$supported_verification" || {
+              echo "::error::APK does not verify with signature scheme v2 for its supported API range: $apk"
               return 1
             }
-            grep -Fq 'Signer #1 certificate DN: CN=Kitsune, OU=KitsuneApp, O=Kitsune' <<< "$verification" || {
+            grep -Fq 'Signer #1 certificate DN: CN=Kitsune, OU=KitsuneApp, O=Kitsune' <<< "$supported_verification" || {
               echo "::error::APK does not use the official Kitsune release certificate: $apk"
               return 1
             }
+            echo "Verified v1/v2 and production certificate: $apk"
           }
 
-          sign_and_verify "$MOBILE_APK"
-          sign_and_verify "$TV_APK"
+          verify_signatures "$MOBILE_APK"
+          verify_signatures "$TV_APK"
 
           mkdir -p dist/android
           cp "$MOBILE_APK" "dist/android/$(basename "$MOBILE_APK")"
