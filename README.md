@@ -12,8 +12,8 @@
   </p>
 
   <p>
-    <a href="https://github.com/marinpettersen/KitsuneTV/releases/latest/download/kitsune-release-v2.12.8.apk"><img src="https://img.shields.io/badge/Download-Android%20Mobile-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android Mobile APK"></a>
-    <a href="https://github.com/marinpettersen/KitsuneTV/releases/latest/download/kitsune-tv-release-v2.12.8.apk"><img src="https://img.shields.io/badge/Download-Android%20TV-0081C9?style=for-the-badge&logo=android&logoColor=white" alt="Android TV APK"></a>
+    <a href="https://github.com/marinpettersen/KitsuneTV/releases/latest/download/kitsune-release-v3.0.0.apk"><img src="https://img.shields.io/badge/Download-Android%20Mobile-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android Mobile APK"></a>
+    <a href="https://github.com/marinpettersen/KitsuneTV/releases/latest/download/kitsune-tv-release-v3.0.0.apk"><img src="https://img.shields.io/badge/Download-Android%20TV-0081C9?style=for-the-badge&logo=android&logoColor=white" alt="Android TV APK"></a>
     <a href="https://github.com/marinpettersen/KitsuneTV/releases/latest/download/kitsune-windows-x64-portable.zip"><img src="https://img.shields.io/badge/Download-Windows%20x64-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="Windows Portable"></a>
     <a href="https://github.com/marinpettersen/KitsuneTV/releases/latest/download/Kitsune-x86_64.AppImage"><img src="https://img.shields.io/badge/Download-Linux%20AppImage-FCC624?style=for-the-badge&logo=linux&logoColor=black" alt="Linux AppImage"></a>
   </p>
@@ -70,8 +70,8 @@ Pilih paket instalasi resmi sesuai perangkat Anda:
 
 | Platform Perangkat | Tombol Unduh Langsung | Format Berkas | Keterangan & Kompatibilitas |
 | :--- | :---: | :---: | :--- |
-| **Android Ponsel / Tablet** | [![Unduh Android APK](https://img.shields.io/badge/Download-Android%20APK-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/marinpettersen/KitsuneTV/releases/latest/download/kitsune-release-v2.12.8.apk) | `.apk` (~35 MB) | Signed Production APK (Android 7.0 s/d 16, Watch Portrait View & Adaptive Icons) |
-| **Android TV / Google TV** | [![Unduh Android TV APK](https://img.shields.io/badge/Download-Android%20TV%20APK-0081C9?style=for-the-badge&logo=android&logoColor=white)](https://github.com/marinpettersen/KitsuneTV/releases/latest/download/kitsune-tv-release-v2.12.8.apk) | `.apk` (~35 MB) | Signed Production APK khusus TV (Leanback 10-foot UI & Remote D-pad) |
+| **Android Ponsel / Tablet** | [![Unduh Android APK](https://img.shields.io/badge/Download-Android%20APK-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/marinpettersen/KitsuneTV/releases/latest/download/kitsune-release-v3.0.0.apk) | `.apk` (~35 MB) | Signed Production APK (Android 7.0 s/d 16, Watch Portrait View & Adaptive Icons) |
+| **Android TV / Google TV** | [![Unduh Android TV APK](https://img.shields.io/badge/Download-Android%20TV%20APK-0081C9?style=for-the-badge&logo=android&logoColor=white)](https://github.com/marinpettersen/KitsuneTV/releases/latest/download/kitsune-tv-release-v3.0.0.apk) | `.apk` (~35 MB) | Signed Production APK khusus TV (Leanback 10-foot UI & Remote D-pad) |
 | **Windows (x64)** | [![Unduh Windows Portable](https://img.shields.io/badge/Download-Windows%20Portable-0078D6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/marinpettersen/KitsuneTV/releases/latest/download/kitsune-windows-x64-portable.zip) | `.zip` (~26 MB) | Standalone Portable (Ekstrak zip & jalankan `Kitsune.exe`) |
 | **Linux (x86_64)** | [![Unduh Linux AppImage](https://img.shields.io/badge/Download-Linux%20AppImage-FCC624?style=for-the-badge&logo=linux&logoColor=black)](https://github.com/marinpettersen/KitsuneTV/releases/latest/download/Kitsune-x86_64.AppImage) | `.AppImage` (~58 MB) | Standalone AppImage (Berikan izin `chmod +x` lalu jalankan) |
 
@@ -83,7 +83,7 @@ Seluruh versi rilis sebelumnya tersedia di [halaman rilis GitHub](https://github
 
 ### Pindah dari Tatap atau KitsuneTV versi lama
 
-Mulai rilis setelah v2.12.8, ID aplikasi Android berubah dari `id.tatap.app` menjadi **`id.kitsunetv.app`** (TV: `id.kitsunetv.app.tv`), supaya tidak bentrok dengan aplikasi Tatap asli. Android menganggapnya aplikasi baru, jadi versi lama tidak tertimpa dan datanya tidak ikut pindah otomatis. Cara pindah:
+Mulai v3.0.0, ID aplikasi Android berubah dari `id.tatap.app` menjadi **`id.kitsunetv.app`** (TV: `id.kitsunetv.app.tv`), supaya tidak bentrok dengan aplikasi Tatap asli. Android menganggapnya aplikasi baru, jadi versi lama tidak tertimpa dan datanya tidak ikut pindah otomatis. Cara pindah:
 
 1. Di aplikasi lama, buka **Menu → Sinkron**, nyalakan sinkron, lalu catat kodenya. Nyalakan juga **Ikut sinkronkan pengaturan AI** bila ingin API key ikut pindah.
 2. Pasang KitsuneTV versi baru, buka **Menu → Sinkron**, lalu masukkan kode yang sama. Riwayat, progres tonton, dan favorit akan ditarik kembali.
