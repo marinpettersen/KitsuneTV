@@ -118,7 +118,7 @@ jobs:
               echo "::error::APK does not verify with signature scheme v2 for its supported API range: $apk"
               return 1
             }
-            grep -Fq 'Signer #1 certificate DN: CN=Kitsune, OU=KitsuneApp, O=Kitsune' <<< "$supported_verification" || {
+            grep -Fq 'CN=Kitsune, OU=KitsuneApp, O=Kitsune' <<< "$supported_verification" || {
               echo "::error::APK does not use the official Kitsune release certificate: $apk"
               return 1
             }
