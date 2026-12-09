@@ -73,10 +73,10 @@ def test_version_files_synchronized():
     README_FILE = os.path.join(ROOT_DIR, "README.md")
     with open(README_FILE, "r", encoding="utf-8") as f:
         c = f.read()
-    m1 = re.search(r'tatap-release-v([0-9.]+)\.apk', c)
-    m2 = re.search(r'tatap-tv-release-v([0-9.]+)\.apk', c)
-    assert m1 is not None, "README.md tidak memuat tautan tatap-release-v*.apk"
-    assert m2 is not None, "README.md tidak memuat tautan tatap-tv-release-v*.apk"
+    m1 = re.search(r'(?:tatap|kitsune)-release-v([0-9.]+)\.apk', c)
+    m2 = re.search(r'(?:tatap|kitsune)-tv-release-v([0-9.]+)\.apk', c)
+    assert m1 is not None, "README.md tidak memuat tautan kitsune-release-v*.apk"
+    assert m2 is not None, "README.md tidak memuat tautan kitsune-tv-release-v*.apk"
     assert m1.group(1) == m2.group(1), f"Versi APK mobile ({m1.group(1)}) dan TV ({m2.group(1)}) di README.md tidak sama!"
     from tools.bump_version import parse_semver, calculate_version_code
     parse_semver(m1.group(1))
@@ -97,8 +97,9 @@ def test_sync_readme_version_utility(tmp_path, monkeypatch):
     monkeypatch.setattr(bv, "README_FILE", str(test_readme))
     sync_readme_version("2.9.0")
     content = test_readme.read_text()
-    assert "tatap-release-v2.9.0.apk" in content
-    assert "tatap-tv-release-v2.9.0.apk" in content
+    assert "kitsune-release-v2.9.0.apk" in content
+    assert "kitsune-tv-release-v2.9.0.apk" in content
+    assert "tatap-" not in content.replace("asfaraguest/tatap", "")
 
 
 def test_version_code_calculation():
@@ -112,8 +113,8 @@ def test_version_code_calculation():
 def test_update_checker_assets_filtering():
     # Simulasi filtering 4 aset resmi Tatap
     dummy_assets = [
-        {"name": "tatap-release-v2.3.0.apk", "browser_download_url": "https://.../mobile.apk"},
-        {"name": "tatap-tv-release-v2.3.0.apk", "browser_download_url": "https://.../tv.apk"},
+        {"name": "kitsune-release-v2.3.0.apk", "browser_download_url": "https://.../mobile.apk"},
+        {"name": "kitsune-tv-release-v2.3.0.apk", "browser_download_url": "https://.../tv.apk"},
         {"name": "tatap-windows-x64-portable.zip", "browser_download_url": "https://.../win.zip"},
         {"name": "Tatap-x86_64.AppImage", "browser_download_url": "https://.../linux.appimage"},
         {"name": "app-release.apk", "browser_download_url": "https://.../raw.apk"}, # Dilarang
@@ -128,9 +129,10 @@ def test_update_checker_assets_filtering():
     for a in dummy_assets:
         fname = a["name"].lower()
         dl_url = a["browser_download_url"]
-        if "tatap-tv-release-" in fname and fname.endswith(".apk") and not fname.endswith(".idsig"):
+        is_apk = fname.endswith(".apk") and not fname.endswith(".idsig")
+        if is_apk and ("kitsune-tv-release-" in fname or "tatap-tv-release-" in fname):
             assets_out["android_tv"] = dl_url
-        elif "tatap-release-" in fname and fname.endswith(".apk") and not fname.endswith(".idsig"):
+        elif is_apk and ("kitsune-release-" in fname or "tatap-release-" in fname):
             assets_out["android"] = dl_url
         elif "windows" in fname and fname.endswith(".zip"):
             assets_out["windows"] = dl_url

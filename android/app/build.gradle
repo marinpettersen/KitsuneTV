@@ -96,9 +96,9 @@ android {
         variant.outputs.all { output ->
             if (variant.buildType.name == "release") {
                 if (variant.flavorName == "mobile") {
-                    outputFileName = "tatap-release-v${defaultConfig.versionName}.apk"
+                    outputFileName = "kitsune-release-v${defaultConfig.versionName}.apk"
                 } else if (variant.flavorName == "tv") {
-                    outputFileName = "tatap-tv-release-v${defaultConfig.versionName}.apk"
+                    outputFileName = "kitsune-tv-release-v${defaultConfig.versionName}.apk"
                 }
             }
         }

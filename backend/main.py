@@ -256,8 +256,8 @@ async def get_version():
 async def check_update(force: bool = False):
     """Pemeriksaan pembaruan versi Tatap secara on-demand via GitHub Releases API & Multi-Tier Fallback.
     Memfilter 4 berkas resmi sesuai aturan paten agent.md:
-    1. tatap-release-v<VER>.apk (Official Signed Mobile APK)
-    2. tatap-tv-release-v<VER>.apk (Official Signed Android/Google TV APK)
+    1. kitsune-release-v<VER>.apk (Official Signed Mobile APK; rilis lama: tatap-release-)
+    2. kitsune-tv-release-v<VER>.apk (Official Signed Android/Google TV APK; rilis lama: tatap-tv-release-)
     3. tatap-windows-x64-portable.zip (Windows Portable)
     4. Tatap-x86_64.AppImage (Linux AppImage)
     """
@@ -278,8 +278,8 @@ async def check_update(force: bool = False):
         tag = f"v{ver_clean}" if not ver_clean.startswith("v") else ver_clean
         base = f"https://github.com/marinpettersen/tatap/releases/download/{tag}"
         return {
-            "android": f"{base}/tatap-release-{tag}.apk",
-            "android_tv": f"{base}/tatap-tv-release-{tag}.apk",
+            "android": f"{base}/kitsune-release-{tag}.apk",
+            "android_tv": f"{base}/kitsune-tv-release-{tag}.apk",
             "windows": f"{base}/tatap-windows-x64-portable.zip",
             "linux": f"{base}/Tatap-x86_64.AppImage"
         }
@@ -318,9 +318,10 @@ async def check_update(force: bool = False):
             for a in raw_assets:
                 fname = (a.get("name") or "").lower()
                 dl_url = a.get("browser_download_url") or ""
-                if "tatap-tv-release-" in fname and fname.endswith(".apk") and not fname.endswith(".idsig"):
+                is_apk = fname.endswith(".apk") and not fname.endswith(".idsig")
+                if is_apk and ("kitsune-tv-release-" in fname or "tatap-tv-release-" in fname):
                     assets_out["android_tv"] = dl_url
-                elif "tatap-release-" in fname and fname.endswith(".apk") and not fname.endswith(".idsig"):
+                elif is_apk and ("kitsune-release-" in fname or "tatap-release-" in fname):
                     assets_out["android"] = dl_url
                 elif "windows" in fname and fname.endswith(".zip"):
                     assets_out["windows"] = dl_url

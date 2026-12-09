@@ -301,8 +301,8 @@ public class AppUpdateManager {
 
             JSONObject assets = new JSONObject();
             String base = "https://github.com/marinpettersen/tatap/releases/download/" + tag;
-            assets.put("android", base + "/tatap-release-" + tag + ".apk");
-            assets.put("android_tv", base + "/tatap-tv-release-" + tag + ".apk");
+            assets.put("android", base + "/kitsune-release-" + tag + ".apk");
+            assets.put("android_tv", base + "/kitsune-tv-release-" + tag + ".apk");
             assets.put("windows", base + "/tatap-windows-x64-portable.zip");
             assets.put("linux", base + "/Tatap-x86_64.AppImage");
             data.put("assets", assets);
