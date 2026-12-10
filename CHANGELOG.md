@@ -22,6 +22,7 @@ Rename identifier runtime dan konfigurasi aktif ke KitsuneTV mengubah kontrak na
 - **Rename identifier aktif ke KitsuneTV.** Android package/namespace, preference dan storage keys, setting SQLite, environment, bridge desktop, dan identitas launcher memakai nama baru. Migrasi sekali jalan menyalin data aplikasi lama; environment eksternal perlu diperbarui manual. Nama upstream dan identifier lama yang dipakai sebagai sumber migrasi/riwayat tetap dicatat seperlunya.
 
 ### Fixed
+- **Workflow installer Windows gagal di langkah cek versi.** `desktop.yml` menjalankan `bump_version.py --check` dengan Python Windows yang memakai cp1252, sehingga karakter ✓ memicu `UnicodeEncodeError`. Workflow kini mengatur `PYTHONUTF8=1`. Tanpa kenaikan versi: setara PATCH pada workflow, tidak mengubah aplikasi.
 - **Migrasi direktori Linux yang gagal tidak lagi memakai folder kosong.** Bila `mv` folder data (`AppRun`) atau state (`manage.sh`) lama ke nama KitsuneTV gagal, aplikasi kini tetap memakai folder lama sehingga riwayat dan database tidak tampak hilang. Bagian dari rename 4.0.0, tanpa kenaikan versi.
 - **Tautan repositori di `docs/TROUBLESHOOTING_ANDROID.md` dan `windows/README.txt`** kini mengarah ke `marinpettersen/KitsuneTV`, bukan repo lama.
 - **Cache browser lama tidak lagi memuat JS/CSS sebelum rename.** Parameter `?v=` untuk `api.js`, `term.js`, `app.js`, dan `style.css` di `frontend/index.html` dinaikkan ke `4.0.0`, karena `window.Tatap` sudah diganti `window.KitsuneTV` dan campuran file lama/baru akan merusak UI.
