@@ -163,7 +163,7 @@ def test_backend_update_tier3_raw_fallback(monkeypatch):
         url_s = str(url)
         if "api.github.com" in url_s:
             return httpx.Response(403, json={"message": "API rate limit exceeded"})
-        if "github.com/marinpettersen/tatap/releases/latest" in url_s:
+        if "github.com/marinpettersen/KitsuneTV/releases/latest" in url_s:
             raise httpx.ConnectError("Simulated DNS failure")
         return await orig_get(self, url, *args, **kwargs)
 

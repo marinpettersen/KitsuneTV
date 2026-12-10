@@ -94,8 +94,9 @@ def update_file(path: str, transform_fn):
 def sync_readme_version(version: str) -> bool:
     parse_semver(version)
     def repl_readme(content: str) -> str:
-        content = re.sub(r'tatap-release-v[0-9.]+\.apk', f'tatap-release-v{version}.apk', content)
-        content = re.sub(r'tatap-tv-release-v[0-9.]+\.apk', f'tatap-tv-release-v{version}.apk', content)
+        # Nama lama (tatap-*) ikut diganti ke nama rebranding (kitsune-*).
+        content = re.sub(r'(?:tatap|kitsune)-release-v[0-9.]+\.apk', f'kitsune-release-v{version}.apk', content)
+        content = re.sub(r'(?:tatap|kitsune)-tv-release-v[0-9.]+\.apk', f'kitsune-tv-release-v{version}.apk', content)
         return content
     updated = update_file(README_FILE, repl_readme)
     if updated:
@@ -235,8 +236,8 @@ def check_consistency():
     if os.path.exists(README_FILE):
         with open(README_FILE, "r", encoding="utf-8") as f:
             c = f.read()
-            m1 = re.search(r'tatap-release-v([0-9.]+)\.apk', c)
-            m2 = re.search(r'tatap-tv-release-v([0-9.]+)\.apk', c)
+            m1 = re.search(r'(?:tatap|kitsune)-release-v([0-9.]+)\.apk', c)
+            m2 = re.search(r'(?:tatap|kitsune)-tv-release-v([0-9.]+)\.apk', c)
             if not m1 or not m2 or m1.group(1) != m2.group(1):
                 errors.append(f"README.md download links tidak konsisten ({m1.group(1) if m1 else 'N/A'} vs {m2.group(1) if m2 else 'N/A'})")
             else:

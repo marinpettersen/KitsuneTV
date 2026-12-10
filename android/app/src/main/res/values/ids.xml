@@ -4,4 +4,14 @@
     <item name="layout_tv_root" type="id" />
     <item name="tag_orig_foreground" type="id" />
     <item name="tag_frameless" type="id" />
+    <!-- Hanya ada di layout HP (layout/activity_main.xml); flavor TV memakai activity_main.xml
+         sendiri tanpa view ini, jadi id-nya didaftarkan di sini agar kode bersama tetap terkompilasi. -->
+    <item name="btn_header_search" type="id" />
+    <item name="btn_select_all" type="id" />
+    <item name="btn_select_cancel" type="id" />
+    <item name="btn_select_delete" type="id" />
+    <item name="layout_select_actions" type="id" />
+    <item name="layout_hero_card" type="id" />
+    <item name="layout_hero_dots" type="id" />
+    <item name="sv_phone_home" type="id" />
 </resources>

@@ -8,7 +8,7 @@ echo  Tatap - Nonton Santai di Lokal (Console Mode)
 echo ==============================================
 echo.
 
-REM Cek apakah port 8767 sedang dipakai oleh proses lain (misal Tatap.exe di background)
+REM Cek apakah port 8767 sedang dipakai oleh proses lain (misal Kitsune.exe di background)
 for /f "tokens=5" %%a in ('netstat -aon 2^>nul ^| findstr /r ":8767.*LISTENING"') do (
     echo [INFO] Port 8767 sedang digunakan oleh proses dengan PID: %%a
     echo [INFO] Menghentikan proses lama agar console mode bisa berjalan...

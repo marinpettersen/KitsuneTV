@@ -257,10 +257,10 @@ async def get_version():
 async def check_update(force: bool = False):
     """Pemeriksaan pembaruan versi Tatap secara on-demand via GitHub Releases API & Multi-Tier Fallback.
     Memfilter 4 berkas resmi sesuai aturan paten agent.md:
-    1. tatap-release-v<VER>.apk (Official Signed Mobile APK)
-    2. tatap-tv-release-v<VER>.apk (Official Signed Android/Google TV APK)
-    3. tatap-windows-x64-portable.zip (Windows Portable)
-    4. Tatap-x86_64.AppImage (Linux AppImage)
+    1. kitsune-release-v<VER>.apk (Official Signed Mobile APK; rilis lama: tatap-release-)
+    2. kitsune-tv-release-v<VER>.apk (Official Signed Android/Google TV APK; rilis lama: tatap-tv-release-)
+    3. kitsune-windows-x64-portable.zip (Windows Portable)
+    4. Kitsune-x86_64.AppImage (Linux AppImage)
     """
     cache_key = "github_latest_release"
     if not force:
@@ -277,17 +277,17 @@ async def check_update(force: bool = False):
 
     def build_official_assets(ver_clean):
         tag = f"v{ver_clean}" if not ver_clean.startswith("v") else ver_clean
-        base = f"https://github.com/marinpettersen/tatap/releases/download/{tag}"
+        base = f"https://github.com/marinpettersen/KitsuneTV/releases/download/{tag}"
         return {
-            "android": f"{base}/tatap-release-{tag}.apk",
-            "android_tv": f"{base}/tatap-tv-release-{tag}.apk",
-            "windows": f"{base}/tatap-windows-x64-portable.zip",
-            "linux": f"{base}/Tatap-x86_64.AppImage"
+            "android": f"{base}/kitsune-release-{tag}.apk",
+            "android_tv": f"{base}/kitsune-tv-release-{tag}.apk",
+            "windows": f"{base}/kitsune-windows-x64-portable.zip",
+            "linux": f"{base}/Kitsune-x86_64.AppImage"
         }
 
     curr_clean = re.sub(r"^v", "", CURRENT_VERSION)
     headers = {
-        "User-Agent": f"Tatap-App/{CURRENT_VERSION} (https://github.com/marinpettersen/tatap)",
+        "User-Agent": f"Tatap-App/{CURRENT_VERSION} (https://github.com/marinpettersen/KitsuneTV)",
         "Accept": "application/vnd.github.v3+json, text/html;q=0.9, */*;q=0.8"
     }
 
@@ -296,7 +296,7 @@ async def check_update(force: bool = False):
 
     # TIER 1: GitHub REST API
     try:
-        url_api = "https://api.github.com/repos/marinpettersen/tatap/releases/latest"
+        url_api = "https://api.github.com/repos/marinpettersen/KitsuneTV/releases/latest"
         async with httpx.AsyncClient(timeout=12.0, follow_redirects=True) as client:
             resp = await client.get(url_api, headers=headers)
         if resp.status_code == 200:
@@ -319,9 +319,10 @@ async def check_update(force: bool = False):
             for a in raw_assets:
                 fname = (a.get("name") or "").lower()
                 dl_url = a.get("browser_download_url") or ""
-                if "tatap-tv-release-" in fname and fname.endswith(".apk") and not fname.endswith(".idsig"):
+                is_apk = fname.endswith(".apk") and not fname.endswith(".idsig")
+                if is_apk and ("kitsune-tv-release-" in fname or "tatap-tv-release-" in fname):
                     assets_out["android_tv"] = dl_url
-                elif "tatap-release-" in fname and fname.endswith(".apk") and not fname.endswith(".idsig"):
+                elif is_apk and ("kitsune-release-" in fname or "tatap-release-" in fname):
                     assets_out["android"] = dl_url
                 elif "windows" in fname and fname.endswith(".zip"):
                     assets_out["windows"] = dl_url
@@ -341,7 +342,7 @@ async def check_update(force: bool = False):
                 "notes": notes_body,
                 "body": notes_body,
                 "published_at": rel_data.get("published_at") or "",
-                "release_url": rel_data.get("html_url") or f"https://github.com/marinpettersen/tatap/releases/tag/{tag_name}",
+                "release_url": rel_data.get("html_url") or f"https://github.com/marinpettersen/KitsuneTV/releases/tag/{tag_name}",
                 "assets": assets_out
             }
         else:
@@ -352,7 +353,7 @@ async def check_update(force: bool = False):
     # TIER 2: GitHub Web Releases Redirect (Bypasses API rate-limits 403 on CGNAT / cellular)
     if not out_payload:
         try:
-            url_web = "https://github.com/marinpettersen/tatap/releases/latest"
+            url_web = "https://github.com/marinpettersen/KitsuneTV/releases/latest"
             async with httpx.AsyncClient(timeout=12.0, follow_redirects=True) as client:
                 r_web = await client.get(url_web, headers=headers)
             if r_web.status_code == 200:
@@ -393,7 +394,7 @@ async def check_update(force: bool = False):
     # TIER 3: GitHub Raw Fastly CDN (VERSION & CHANGELOG.md)
     if not out_payload:
         try:
-            url_raw_ver = "https://raw.githubusercontent.com/marinpettersen/tatap/main/VERSION"
+            url_raw_ver = "https://raw.githubusercontent.com/marinpettersen/KitsuneTV/main/VERSION"
             async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as client:
                 r_raw = await client.get(url_raw_ver, headers=headers)
             if r_raw.status_code == 200 and r_raw.text.strip():
@@ -415,7 +416,7 @@ async def check_update(force: bool = False):
                     "notes": f"Pembaruan rilis Tatap {tag_name} terdeteksi dari repositori resmi.",
                     "body": f"Pembaruan rilis Tatap {tag_name} terdeteksi dari repositori resmi.",
                     "published_at": "",
-                    "release_url": f"https://github.com/marinpettersen/tatap/releases/tag/{tag_name}",
+                    "release_url": f"https://github.com/marinpettersen/KitsuneTV/releases/tag/{tag_name}",
                     "assets": build_official_assets(latest_clean)
                 }
         except Exception as e:

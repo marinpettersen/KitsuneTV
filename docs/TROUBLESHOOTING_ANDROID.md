@@ -15,7 +15,7 @@ Pada pembaruan Samsung One UI versi terbaru (Android 14 ke atas), Samsung mengak
 2. Gulir ke bawah dan pilih **Keamanan dan privasi (Security and privacy)**.
 3. Temukan dan ketuk menu **Pemblokir Otomatis (Auto Blocker)**.
 4. Ubah sakelar menjadi **Nonaktif (Turn OFF)** sementara waktu.
-5. Buka kembali file `tatap-release-v<VERSION>.apk` melalui aplikasi **File Saya (My Files)** atau browser Anda, lalu lanjutkan proses instalasi seperti biasa.
+5. Buka kembali file `kitsune-release-v<VERSION>.apk` melalui aplikasi **File Saya (My Files)** atau browser Anda, lalu lanjutkan proses instalasi seperti biasa.
 6. *(Opsional)* Setelah Tatap berhasil terpasang, Anda dapat mengaktifkan kembali fitur *Auto Blocker* jika menginginkannya.
 
 ---
@@ -66,7 +66,7 @@ Pesan ini muncul ketika sistem Android tidak dapat membaca berkas APK secara utu
    Unduhan lewat browser seluler terkadang terhenti sebelum selesai akibat fluktuasi sinyal internet.
    - **Solusi:** Periksa ukuran berkas APK pada manajer berkas. Berkas resmi Tatap Mobile memiliki ukuran sekitar **~35 MB s/d 36 MB**. Jika ukuran berkas yang terunduh hanya beberapa MB atau KB, silakan unduh ulang menggunakan koneksi Wi-Fi yang stabil.
 2. **Salah Mengunduh Varian TV:**  
-   Pastikan Anda mengunduh varian **Mobile** (`tatap-release-v<VERSION>.apk`), bukan varian Android TV (`tatap-tv-release-v<VERSION>.apk`).
+   Pastikan Anda mengunduh varian **Mobile** (`kitsune-release-v<VERSION>.apk`), bukan varian Android TV (`kitsune-tv-release-v<VERSION>.apk`).
 3. **Versi Android Minimum:**  
    Tatap membutuhkan sistem operasi **Android 7.0 (Nougat, API level 24)** atau yang lebih baru.
 
