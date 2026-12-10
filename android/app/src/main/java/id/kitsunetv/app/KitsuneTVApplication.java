@@ -20,9 +20,9 @@ public final class KitsuneTVApplication extends PyApplication {
     }
 
     private void migratePreferences(String oldName, String newName) {
-        if (getSharedPreferencesPath(newName).exists()) return;
+        if (sharedPrefsFile(newName).exists()) return;
 
-        java.io.File oldFile = getSharedPreferencesPath(oldName);
+        java.io.File oldFile = sharedPrefsFile(oldName);
         if (!oldFile.exists()) return;
 
         SharedPreferences oldPrefs = getSharedPreferences(oldName, MODE_PRIVATE);
@@ -54,5 +54,10 @@ public final class KitsuneTVApplication extends PyApplication {
         }
 
         if (editor.commit()) deleteSharedPreferences(oldName);
+    }
+
+    // The SDK has no public getter for this path; SharedPreferences live in <dataDir>/shared_prefs.
+    private java.io.File sharedPrefsFile(String name) {
+        return new java.io.File(new java.io.File(getApplicationInfo().dataDir, "shared_prefs"), name + ".xml");
     }
 }

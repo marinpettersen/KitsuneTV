@@ -230,6 +230,8 @@ def test_android_preferences_migrate_idempotently_and_clean_up_after_commit():
     assert 'LEGACY_HISTORY_PREFS = "tatap_history"' in source
     assert 'migratePreferences(LEGACY_PLAYER_PREFS, "kitsunetv_player_prefs")' in source
     assert 'migratePreferences(LEGACY_HISTORY_PREFS, "kitsunetv_history")' in source
-    assert "if (getSharedPreferencesPath(newName).exists()) return;" in source
+    assert "if (sharedPrefsFile(newName).exists()) return;" in source
+    # Hidden SDK API breaks the release compile.
+    assert "getSharedPreferencesPath" not in source
     assert "if (editor.commit()) deleteSharedPreferences(oldName);" in source
     assert source.index("if (editor.commit()) deleteSharedPreferences(oldName);") > source.index("for (Map.Entry<String, ?> entry")
