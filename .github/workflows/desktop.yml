@@ -61,7 +61,7 @@ jobs:
           $env:TATAP_DATABASE_PATH = "$env:RUNNER_TEMP/smoke/anime.db"
           $env:TATAP_CACHE_DIR = "$env:RUNNER_TEMP/smoke/cache"
           $env:TATAP_FRONTEND_DIR = (Resolve-Path "$dir/frontend").Path
-          $p = Start-Process -FilePath "$dir/tatap-backend.exe" -PassThru -WindowStyle Hidden
+          $p = Start-Process -FilePath "$dir/kitsune-backend.exe" -PassThru -WindowStyle Hidden
           $ok = $false
           for ($i = 0; $i -lt 60; $i++) {
             Start-Sleep -Seconds 1

@@ -6,7 +6,7 @@ Aplikasi desktop Windows: jendela Tauri (WebView2) yang membuka frontend web Kit
 ## Cara kerja
 
 1. Tauri membuka jendela di halaman pembuka lokal (`desktop/splash/index.html`).
-2. Aplikasi menjalankan `tatap-backend.exe` (hasil PyInstaller `--onedir`) di `127.0.0.1`. Port 8767 dipakai bila
+2. Aplikasi menjalankan `kitsune-backend.exe` (hasil PyInstaller `--onedir`) di `127.0.0.1`. Port 8767 dipakai bila
    kosong, jika tidak, port bebas lain.
 3. Setelah `/api/ping` menjawab, halaman pembuka memindah jendela ke `http://127.0.0.1:<port>/`. Frontend dilayani
    backend lewat `TATAP_FRONTEND_DIR`, jadi kode web tidak diubah.
@@ -24,7 +24,7 @@ manual (tab Actions, Run workflow) untuk uji. Hasilnya:
 - `KitsuneTV_<versi>_x64_en-US.msi`
 
 Untuk tag, keduanya dilampirkan ke GitHub Release berstatus draft. Untuk run manual, ambil dari Artifacts
-(`KitsuneTV-Windows-Installer`). Tag harus sama dengan isi `VERSION` (`v2.12.8` untuk `2.12.8`); workflow gagal bila beda.
+(`KitsuneTV-Windows-Installer`). Tag harus sama dengan isi `VERSION` (mis. `v3.2.0` untuk `3.2.0`); workflow gagal bila beda.
 
 Catatan: `android.yml` dan `desktop.yml` sama-sama membuat draft release untuk tag yang sama. Jika dua job selesai
 nyaris bersamaan, GitHub kadang membuat dua draft. Bila itu terjadi, pindahkan aset ke satu draft dan hapus yang lain.
@@ -51,7 +51,7 @@ Daftar periksa uji:
 
 - Installer terpasang, ikon KitsuneTV muncul di Start Menu, jendela terbuka dan layar pembuka berpindah ke Beranda.
 - Putar satu episode, coba layar penuh (F) dan keluar dengan Esc.
-- Tutup jendela lalu cek Task Manager: tidak ada `tatap-backend.exe` tersisa.
+- Tutup jendela lalu cek Task Manager: tidak ada `kitsune-backend.exe` tersisa.
 - Buka lagi: riwayat tontonan dan tema tetap ada.
 - Jalankan dua kali berurutan: instance kedua memakai port lain dan tetap jalan.
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Bangun backend Python (FastAPI) jadi folder mandiri untuk aplikasi desktop Tauri.
 
-Hasil: desktop/src-tauri/backend/ berisi tatap-backend(.exe), _internal/ (runtime + pustaka)
+Hasil: desktop/src-tauri/backend/ berisi kitsune-backend(.exe), _internal/ (runtime + pustaka)
 dan frontend/. Folder ini dibundel Tauri sebagai resource dan dijalankan sebagai sidecar.
 
 Pilihan yang disengaja (kurangi false positive Windows Defender):
@@ -23,7 +23,7 @@ BACKEND = os.path.join(ROOT, "backend")
 FRONTEND = os.path.join(ROOT, "frontend")
 WORK = os.path.join(ROOT, ".build_cache", "desktop-sidecar")
 OUT = os.path.join(ROOT, "desktop", "src-tauri", "backend")
-NAME = "tatap-backend"
+NAME = "kitsune-backend"
 
 # Modul yang diimpor lewat string / plugin sehingga tidak terdeteksi analisis statis PyInstaller.
 COLLECT_ALL = ["curl_cffi"]

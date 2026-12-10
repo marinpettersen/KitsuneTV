@@ -89,9 +89,9 @@ fn tail_lines(path: &Path, n: usize) -> String {
 
 fn backend_exe(dir: &Path) -> PathBuf {
     if cfg!(windows) {
-        dir.join("tatap-backend.exe")
+        dir.join("kitsune-backend.exe")
     } else {
-        dir.join("tatap-backend")
+        dir.join("kitsune-backend")
     }
 }
 
