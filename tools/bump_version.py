@@ -145,7 +145,8 @@ def apply_version(new_version: str, sync_readme: bool = False):
 
     # 5. frontend/index.html (Badge versi)
     def repl_html(content: str) -> str:
-        content = re.sub(r'<span class="brand-ver" id="brand-ver">v[^<]+</span>', f'<span class="brand-ver" id="brand-ver">v{new_version}</span>', content)
+        # Semua badge versi (sidebar dan header), dengan atau tanpa id.
+        content = re.sub(r'(<span class="brand-ver"[^>]*>)v[^<]+(</span>)', rf'\g<1>v{new_version}\g<2>', content)
         content = re.sub(r'<span class="dim small">v[^<]+</span>', f'<span class="dim small">v{new_version}</span>', content)
         return content
     update_file(FRONTEND_HTML, repl_html)
@@ -216,8 +217,11 @@ def check_consistency():
     if os.path.exists(FRONTEND_HTML):
         with open(FRONTEND_HTML, "r", encoding="utf-8") as f:
             c = f.read()
+            stale = sorted({v for v in re.findall(r'<span class="brand-ver"[^>]*>v([^<]+)</span>', c) if v != curr})
             if f'v{curr}' not in c:
                 errors.append(f"frontend/index.html tidak memuat 'v{curr}'")
+            elif stale:
+                errors.append(f"frontend/index.html: badge versi basi {stale} (harus v{curr})")
             else:
                 print(f" ✓ frontend/index.html: 'v{curr}'")
 
