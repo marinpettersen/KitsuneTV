@@ -38,9 +38,9 @@ def test_web_pip_subtitles_in_app_js():
     pip_fn_end = app_js.find("function syncFullscreenSubtitles()")
     assert pip_fn_start > 0 and pip_fn_end > pip_fn_start
     pip_fn = app_js[pip_fn_start:pip_fn_end]
-    pinned_mini_pos = pip_fn.find("window.tatap_set_pinned_mini")
+    pinned_mini_pos = pip_fn.find("window.kitsunetv_set_pinned_mini")
     direct_req_pos = pip_fn.find("sourceVideo.requestPictureInPicture()")
-    assert pinned_mini_pos > 0, "Native Go tatap_set_pinned_mini API must be present"
+    assert pinned_mini_pos > 0, "Native Go kitsunetv_set_pinned_mini API must be present"
     assert direct_req_pos > 0, "Direct sourceVideo.requestPictureInPicture must be present"
     assert pinned_mini_pos < direct_req_pos, "Pinned Mini -> Direct PiP hierarchy must be maintained"
 
@@ -70,8 +70,8 @@ def test_webview2_hardware_acceleration_and_pinned_mini_player():
     assert "setPinnedMiniPlayer" in main_go
     assert "HWND_TOPMOST" in main_go
     assert "HWND_NOTOPMOST" in main_go
-    assert "tatap_set_pinned_mini" in main_go
-    assert "tatap_is_pinned_mini" in main_go
+    assert "kitsunetv_set_pinned_mini" in main_go
+    assert "kitsunetv_is_pinned_mini" in main_go
 
 
 def test_pinned_mini_player_ui_and_css():

@@ -137,13 +137,13 @@ jobs:
       - name: Upload Release APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Tatap-Android-Release
+          name: KitsuneTV-Android-Release
           path: android/app/build/outputs/apk/**/release/*.apk
 
       - name: Upload Debug APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Tatap-Android-Debug
+          name: KitsuneTV-Android-Debug
           path: android/app/build/outputs/apk/**/debug/*.apk
 
       - name: Attach ONLY Official Signed APK to GitHub Release

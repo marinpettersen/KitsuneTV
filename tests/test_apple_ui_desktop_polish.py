@@ -1,4 +1,4 @@
-"""Tests for Apple UI x OG Tatap refinement on Desktop and Web.
+"""Tests for Apple UI x OG KitsuneTV refinement on Desktop and Web.
 
 Verifies:
 1. Apple UI specular inset highlights and spring easing curves in :root.

@@ -17,7 +17,7 @@ def test_activity_player_xml_has_hold_hud():
 
 
 def test_player_activity_java_has_hold_handlers():
-    java_path = ROOT / "android/app/src/main/java/id/tatap/app/PlayerActivity.java"
+    java_path = ROOT / "android/app/src/main/java/id/kitsunetv/app/PlayerActivity.java"
     assert java_path.exists(), "PlayerActivity.java harus ada"
     content = java_path.read_text(encoding="utf-8")
 

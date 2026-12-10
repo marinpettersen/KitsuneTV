@@ -1,5 +1,5 @@
 function apiBase(){
-  var s = localStorage.getItem("tatap_server");
+  var s = localStorage.getItem("kitsunetv_server");
   if(s) return s.replace(/\/+$/,"");
   if(location.protocol === "file:" || !location.origin || location.origin === "null"){
     return "http://127.0.0.1:8767";
@@ -9,14 +9,14 @@ function apiBase(){
 async function jget(u){var r=await fetch(apiBase()+u);return r.json();}
 async function jpost(u,b){var r=await fetch(apiBase()+u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{})});return r.json();}
 async function jdel(u){var r=await fetch(apiBase()+u,{method:"DELETE"});return r.json();}
-window.Tatap={
+window.KitsuneTV={
 getSafeMode:function(){
-  var sm = localStorage.getItem("tatap_safe_mode");
+  var sm = localStorage.getItem("kitsunetv_safe_mode");
   return (sm === "0" || sm === 0 || sm === "false") ? 0 : 1;
 },
 setSafeMode:function(val){
   var v = (val === 0 || val === "0" || val === false) ? "0" : "1";
-  localStorage.setItem("tatap_safe_mode", v);
+  localStorage.setItem("kitsunetv_safe_mode", v);
   try {
     jpost("/api/settings", {safe_mode: v}).catch(function(){});
   } catch(e){}

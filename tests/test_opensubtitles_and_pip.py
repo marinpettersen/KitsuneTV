@@ -131,7 +131,7 @@ def test_smart_merge_clean_single_language():
 
 def test_android_pip_dismiss_protection_in_code():
     """Pastikan PlayerActivity.java tidak memiliki early return pada onStop saat PiP ditutup."""
-    player_java = (ROOT / "android" / "app" / "src" / "main" / "java" / "id" / "tatap" / "app" / "PlayerActivity.java").read_text(encoding="utf-8")
+    player_java = (ROOT / "android" / "app" / "src" / "main" / "java" / "id" / "kitsunetv" / "app" / "PlayerActivity.java").read_text(encoding="utf-8")
 
     # onStop tidak boleh me-return early isInPictureInPictureMode
     on_stop_pos = player_java.find("protected void onStop()")

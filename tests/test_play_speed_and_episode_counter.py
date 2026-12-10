@@ -118,19 +118,19 @@ def test_android_player_speed_and_counter_integration():
     assert 'android:nextFocusLeft="@+id/btn_quality"' in layout_xml
     assert 'android:nextFocusRight="@+id/btn_sub_style"' in layout_xml
 
-    with open("android/app/src/main/java/id/tatap/app/PlayerActivity.java", "r", encoding="utf-8") as f:
+    with open("android/app/src/main/java/id/kitsunetv/app/PlayerActivity.java", "r", encoding="utf-8") as f:
         player_java = f.read()
     assert "btnSpeed" in player_java
     assert "currentPlaybackSpeed = 1.0f;" in player_java
     assert "showSpeedSelectorDialog" in player_java
     assert "PlaybackParameters" in player_java
 
-    with open("android/app/src/main/java/id/tatap/app/AnimeAdapter.java", "r", encoding="utf-8") as f:
+    with open("android/app/src/main/java/id/kitsunetv/app/AnimeAdapter.java", "r", encoding="utf-8") as f:
         adapter_java = f.read()
     assert "eps_counter" in adapter_java
     assert 'intent.putExtra("eps_counter", epsCounter);' in adapter_java
 
-    with open("android/app/src/main/java/id/tatap/app/DetailActivity.java", "r", encoding="utf-8") as f:
+    with open("android/app/src/main/java/id/kitsunetv/app/DetailActivity.java", "r", encoding="utf-8") as f:
         detail_java = f.read()
     assert "epsCounter" in detail_java
     assert "Episode Rilis (Sedang Tayang)" in detail_java

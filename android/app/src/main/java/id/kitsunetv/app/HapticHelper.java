@@ -1,4 +1,4 @@
-package id.tatap.app;
+package id.kitsunetv.app;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -27,7 +27,7 @@ public final class HapticHelper {
     public static boolean isHapticEnabled(Context context) {
         if (context == null || TvFocusHelper.isTv(context)) return false;
         try {
-            SharedPreferences sp = context.getSharedPreferences("tatap_player_prefs", Context.MODE_PRIVATE);
+            SharedPreferences sp = context.getSharedPreferences("kitsunetv_player_prefs", Context.MODE_PRIVATE);
             return sp.getBoolean("pref_general_haptic", sp.getBoolean("pref_haptic", true));
         } catch (Throwable ignored) {
             return true;
@@ -41,7 +41,7 @@ public final class HapticHelper {
     public static boolean isSceneHapticEnabled(Context context) {
         if (context == null || TvFocusHelper.isTv(context)) return false;
         try {
-            SharedPreferences sp = context.getSharedPreferences("tatap_player_prefs", Context.MODE_PRIVATE);
+            SharedPreferences sp = context.getSharedPreferences("kitsunetv_player_prefs", Context.MODE_PRIVATE);
             return sp.getBoolean("pref_scene_haptic", false);
         } catch (Throwable ignored) {
             return false;

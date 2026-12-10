@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Tatap Semantic Versioning 2.0.0 Manager
+KitsuneTV Semantic Versioning 2.0.0 Manager
 ---------------------------------------
 Utilitas standar untuk memeriksa, memvalidasi, dan menaikkan versi
-aplikasi Tatap secara atomik di seluruh ekosistem multiplatform.
+aplikasi KitsuneTV secara atomik di seluruh ekosistem multiplatform.
 
 Penggunaan:
     python3 tools/bump_version.py patch       # Naikkan PATCH (misal 2.3.0 -> 2.3.1)
@@ -23,7 +23,7 @@ VERSION_FILE = os.path.join(ROOT_DIR, "VERSION")
 BACKEND_VER_FILE = os.path.join(ROOT_DIR, "backend", "version.py")
 ANDROID_VER_FILE = os.path.join(ROOT_DIR, "android", "app", "src", "main", "python", "backend", "version.py")
 WINRES_FILE = os.path.join(ROOT_DIR, "launcher", "winres", "winres.json")
-MANIFEST_FILE = os.path.join(ROOT_DIR, "launcher", "winres", "tatap.manifest")
+MANIFEST_FILE = os.path.join(ROOT_DIR, "launcher", "winres", "kitsunetv.manifest")
 FRONTEND_HTML = os.path.join(ROOT_DIR, "frontend", "index.html")
 README_FILE = os.path.join(ROOT_DIR, "README.md")
 
@@ -91,9 +91,9 @@ def update_file(path: str, transform_fn):
 def sync_readme_version(version: str) -> bool:
     parse_semver(version)
     def repl_readme(content: str) -> str:
-        # Nama lama (tatap-*) ikut diganti ke nama rebranding (kitsune-*).
-        content = re.sub(r'(?:tatap|kitsune)-release-v[0-9.]+\.apk', f'kitsune-release-v{version}.apk', content)
-        content = re.sub(r'(?:tatap|kitsune)-tv-release-v[0-9.]+\.apk', f'kitsune-tv-release-v{version}.apk', content)
+        # Sinkronkan tautan ke pola aset APK resmi KitsuneTV.
+        content = re.sub(r'kitsune-release-v[0-9.]+\.apk', f'kitsune-release-v{version}.apk', content)
+        content = re.sub(r'kitsune-tv-release-v[0-9.]+\.apk', f'kitsune-tv-release-v{version}.apk', content)
         return content
     updated = update_file(README_FILE, repl_readme)
     if updated:
@@ -107,7 +107,7 @@ def apply_version(new_version: str, sync_readme: bool = False):
     parse_semver(new_version) # validasi
     win_version = f"{new_version}.0"
 
-    print(f"\n🚀 [SEMVER] Memperbarui aplikasi Tatap ke v{new_version}")
+    print(f"\n🚀 [SEMVER] Memperbarui aplikasi KitsuneTV ke v{new_version}")
     print(f"   Android versionCode: {calculate_version_code(new_version)}")
     print("------------------------------------------------------------")
 
@@ -117,7 +117,7 @@ def apply_version(new_version: str, sync_readme: bool = False):
     print(f" ✓ {os.path.relpath(VERSION_FILE, ROOT_DIR)} -> {new_version}")
 
     # 2. backend/version.py & Chaquopy
-    ver_py_content = f'# Single source of truth version for Tatap backend\n# Synchronized with root VERSION file by tools/bump_version.py\n\n__version__ = "{new_version}"\n'
+    ver_py_content = f'# Single source of truth version for KitsuneTV backend\n# Synchronized with root VERSION file by tools/bump_version.py\n\n__version__ = "{new_version}"\n'
     for p in (BACKEND_VER_FILE, ANDROID_VER_FILE):
         os.makedirs(os.path.dirname(p), exist_ok=True)
         with open(p, "w", encoding="utf-8") as f:
@@ -134,7 +134,7 @@ def apply_version(new_version: str, sync_readme: bool = False):
     update_file(WINRES_FILE, repl_winres)
     print(f" ✓ {os.path.relpath(WINRES_FILE, ROOT_DIR)} -> {win_version}")
 
-    # 4. launcher/winres/tatap.manifest
+    # 4. launcher/winres/kitsunetv.manifest
     def repl_manifest(content: str) -> str:
         return re.sub(r'<assemblyIdentity\s+version="[^"]+"', f'<assemblyIdentity version="{win_version}"', content)
     update_file(MANIFEST_FILE, repl_manifest)
@@ -164,7 +164,7 @@ def apply_version(new_version: str, sync_readme: bool = False):
 
 def check_consistency():
     curr = get_current_version()
-    print(f"[AUDIT] Memeriksa konsistensi versi SemVer Tatap (Root: {curr})...")
+    print(f"[AUDIT] Memeriksa konsistensi versi SemVer KitsuneTV (Root: {curr})...")
     errors = []
 
     try:
@@ -216,8 +216,8 @@ def check_consistency():
     if os.path.exists(README_FILE):
         with open(README_FILE, "r", encoding="utf-8") as f:
             c = f.read()
-            m1 = re.search(r'(?:tatap|kitsune)-release-v([0-9.]+)\.apk', c)
-            m2 = re.search(r'(?:tatap|kitsune)-tv-release-v([0-9.]+)\.apk', c)
+            m1 = re.search(r'kitsune-release-v([0-9.]+)\.apk', c)
+            m2 = re.search(r'kitsune-tv-release-v([0-9.]+)\.apk', c)
             if not m1 or not m2 or m1.group(1) != m2.group(1):
                 errors.append(f"README.md download links tidak konsisten ({m1.group(1) if m1 else 'N/A'} vs {m2.group(1) if m2 else 'N/A'})")
             else:

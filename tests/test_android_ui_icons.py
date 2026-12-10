@@ -129,7 +129,7 @@ def test_quick_play_resume_button_ui_and_contract():
         assert 'com.google.android.material.button.MaterialButton' in content
 
     # Check DetailActivity.java
-    detail_java = os.path.join(JAVA_DIR, "id", "tatap", "app", "DetailActivity.java")
+    detail_java = os.path.join(JAVA_DIR, "id", "kitsunetv", "app", "DetailActivity.java")
     assert os.path.exists(detail_java)
     with open(detail_java, "r", encoding="utf-8") as f:
         java_code = f.read()

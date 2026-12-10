@@ -11,7 +11,7 @@ PLAYER_ACTIVITY_PATH = os.path.join(
     "main",
     "java",
     "id",
-    "tatap",
+    "kitsunetv",
     "app",
     "PlayerActivity.java"
 )
@@ -31,7 +31,7 @@ MAIN_ACTIVITY_PATH = os.path.join(
     "main",
     "java",
     "id",
-    "tatap",
+    "kitsunetv",
     "app",
     "MainActivity.java"
 )
@@ -51,7 +51,7 @@ HAPTIC_HELPER_PATH = os.path.join(
     "main",
     "java",
     "id",
-    "tatap",
+    "kitsunetv",
     "app",
     "HapticHelper.java"
 )
@@ -71,7 +71,7 @@ DETAIL_ACTIVITY_PATH = os.path.join(
     "main",
     "java",
     "id",
-    "tatap",
+    "kitsunetv",
     "app",
     "DetailActivity.java"
 )
@@ -91,7 +91,7 @@ ANIME_ADAPTER_PATH = os.path.join(
     "main",
     "java",
     "id",
-    "tatap",
+    "kitsunetv",
     "app",
     "AnimeAdapter.java"
 )

@@ -1,13 +1,13 @@
-# RULES.md — Tatap Mandatory Engineering Rules & Standards
+# RULES.md — KitsuneTV Mandatory Engineering Rules & Standards
 
-Dokumen ini mematenkan aturan mutlak yang **WAJIB DIPATUHI** oleh setiap kontributor dan agen AI (Antigravity, Gemini, Copilot, Cursor, Claude) saat bekerja pada repositori **Tatap**.
+Dokumen ini mematenkan aturan mutlak yang **WAJIB DIPATUHI** oleh setiap kontributor dan agen AI (Antigravity, Gemini, Copilot, Cursor, Claude) saat bekerja pada repositori **KitsuneTV**.
 
 ---
 
 ## 1. Kaidah Mutlak Semantic Versioning (SemVer 2.0.0)
 > [!IMPORTANT]
 > **PRINSIP PATEN: SETIAP PATCH DAN RILIS WAJIB TUNDUK PADA KAIDAH SEMVER 2.0.0**
-> Semua penomoran versi, hotfix, rilis patch, dan pembaruan fitur di Tatap **WAJIB 100% MENGIKUTI SPESIFIKASI RESMI SEMANTIC VERSIONING 2.0.0** (`v<MAJOR>.<MINOR>.<PATCH>`).
+> Semua penomoran versi, hotfix, rilis patch, dan pembaruan fitur di KitsuneTV **WAJIB 100% MENGIKUTI SPESIFIKASI RESMI SEMANTIC VERSIONING 2.0.0** (`v<MAJOR>.<MINOR>.<PATCH>`).
 > - **DILARANG KERAS** menggunakan penomoran versi bebas, format arbitrer (seperti `v2.3`, `v2.3-patch1`, build timestamp), atau melompati kaidah SemVer.
 > - **DILARANG KERAS** merilis perbaikan (*patch / hotfix*) tanpa menaikkan digit PATCH (`X.Y.Z` -> `X.Y.Z+1`).
 > - **DILARANG KERAS** merilis fitur baru (*feature*) tanpa menaikkan digit MINOR dan mereset digit PATCH ke `0` (`X.Y.0`).
@@ -47,7 +47,7 @@ Tool ini secara atomik menyinkronkan:
 - [x] `VERSION` (Root SSOT)
 - [x] `backend/version.py` & `android/app/src/main/python/backend/version.py` (`__version__` & dynamic User-Agent & `/api/version`)
 - [x] `android/app/build.gradle` (deterministik `versionCode` dan `versionName`)
-- [x] `launcher/winres/winres.json` & `tatap.manifest` (4-digit format Windows PE)
+- [x] `launcher/winres/winres.json` & `kitsunetv.manifest` (4-digit format Windows PE)
 - [x] `frontend/index.html` badge versi
 
 > [!CAUTION]
@@ -58,10 +58,10 @@ Tool ini secara atomik menyinkronkan:
 ## 2. Aturan Mutlak Rilis GitHub (Strict 4 Official Assets / Zero Raw APK)
 > [!CAUTION]
 > Halaman rilis publik GitHub **HANYA BOLEH MENYEDIAKAN TEPAT 4 BERKAS RESMI BERIKUT**:
-> 1. 📱 **`tatap-release-v<VERSION>.apk`** (Official Signed Mobile APK via Keystore produksi `android/keystore/release.jks`, v2/v3 signature verified)
-> 2. 📺 **`tatap-tv-release-v<VERSION>.apk`** (Official Signed Android TV / Google TV APK 10-Foot UI)
-> 3. 🪟 **`tatap-windows-x64-portable.zip`** (Official Windows x64 Portable)
-> 4. 🐧 **`Tatap-x86_64.AppImage`** (Official Linux x86_64 AppImage)
+> 1. 📱 **`kitsune-release-v<VERSION>.apk`** (Official Signed Mobile APK via Keystore produksi `android/keystore/release.jks`, v2/v3 signature verified)
+> 2. 📺 **`kitsune-tv-release-v<VERSION>.apk`** (Official Signed Android TV / Google TV APK 10-Foot UI)
+> 3. 🪟 **`kitsune-windows-x64-portable.zip`** (Official Windows x64 Portable)
+> 4. 🐧 **`Kitsune-x86_64.AppImage`** (Official Linux x86_64 AppImage)
 
 - **DILARANG KERAS** mengunggah atau membiarkan berkas APK mentah hasil build CI (`app-release.apk`, `app-debug.apk`, dsb.) berada di rilis publik GitHub.
 - **TIDAK PERNAH** meng-commit file binary APK ke dalam repositori git.
@@ -96,4 +96,4 @@ Tool ini secara atomik menyinkronkan:
 
 ## 6. Referensi SOP Lengkap
 Untuk arsitektur sistem, player controls, subtitle styling, dan build pipeline, baca dokumentasi lengkap di:
-👉 **[agent.md](file:///home/b-ict/tatap/agent.md)**
+👉 **[agent.md](file:///home/b-ict/kitsunetv/agent.md)**

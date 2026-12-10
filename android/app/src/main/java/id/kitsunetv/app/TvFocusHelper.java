@@ -1,4 +1,4 @@
-package id.tatap.app;
+package id.kitsunetv.app;
 
 import android.app.AlertDialog;
 import android.app.Dialog;
@@ -54,7 +54,7 @@ public class TvFocusHelper {
      * (baris tanpa hero). Pengaturan lama pref_tv_layout_new (Baru/Klasik) tetap dihormati.
      */
     public static String homeLayout(Context context) {
-        android.content.SharedPreferences sp = context.getSharedPreferences("tatap_player_prefs", Context.MODE_PRIVATE);
+        android.content.SharedPreferences sp = context.getSharedPreferences("kitsunetv_player_prefs", Context.MODE_PRIVATE);
         String v = sp.getString("pref_tv_home_layout", null);
         if ("modern".equals(v) || "grid".equals(v) || "klasik".equals(v)) return v;
         return sp.getBoolean("pref_tv_layout_new", true) ? "modern" : "klasik";

@@ -1,4 +1,4 @@
-package id.tatap.app;
+package id.kitsunetv.app;
 
 import android.app.Activity;
 import android.content.Intent;
@@ -626,7 +626,7 @@ final class TvHomeRows {
     /** Buang posisi tersimpan episode ini (lokal + backend), lalu putar dari menit 0. */
     private void restartEpisode(JSONObject item, int ep) {
         final String slug = slugOf(item);
-        activity.getSharedPreferences("tatap_player_prefs", Activity.MODE_PRIVATE).edit()
+        activity.getSharedPreferences("kitsunetv_player_prefs", Activity.MODE_PRIVATE).edit()
                 .remove("prog_" + slug + "_" + ep).remove("dur_" + slug + "_" + ep).apply();
         io.execute(() -> {
             HttpURLConnection c = null;

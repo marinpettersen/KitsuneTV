@@ -36,13 +36,13 @@ _write_lock = asyncio.Lock()
 
 
 async def _apply_pragmas(db):
-    """Terapkan PRAGMA optimal untuk koneksi database Tatap."""
+    """Terapkan PRAGMA optimal untuk koneksi database KitsuneTV."""
     # WAL + NORMAL: standar produksi untuk WAL. NORMAL tetap aman terhadap crash
     # aplikasi (hanya risiko power-loss/OS-crash yang bisa kehilangan commit terakhir).
     await db.execute("PRAGMA journal_mode=WAL;")
     await db.execute("PRAGMA synchronous=NORMAL;")
     await db.execute("PRAGMA busy_timeout=5000;")
-    if os.environ.get("TATAP_IS_TV") == "1":
+    if os.environ.get("KITSUNETV_IS_TV") == "1":
         # TV: RAM terbatas — cache kecil, temp store ke file, tanpa mmap.
         await db.execute("PRAGMA cache_size = -500;")
         await db.execute("PRAGMA temp_store = FILE;")
@@ -162,6 +162,10 @@ async def init_db():
             pass
         await db.execute("""CREATE TABLE IF NOT EXISTS settings(
             key TEXT PRIMARY KEY, value TEXT)""")
+        # Move the translation preference once, preserving an already-migrated value.
+        await db.execute("""INSERT OR IGNORE INTO settings(key, value)
+            SELECT 'kitsunetv_translate', value FROM settings WHERE key = 'tatap_translate'""")
+        await db.execute("DELETE FROM settings WHERE key = 'tatap_translate'")
         await db.execute("""CREATE TABLE IF NOT EXISTS browse_cache(
             key TEXT PRIMARY KEY, payload TEXT, fetched_at INTEGER)""")
         await db.execute("""CREATE TABLE IF NOT EXISTS slug_map(

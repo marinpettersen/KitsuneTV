@@ -3,7 +3,7 @@
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-JAVA_DIR = ROOT / "android" / "app" / "src" / "main" / "java" / "id" / "tatap" / "app"
+JAVA_DIR = ROOT / "android" / "app" / "src" / "main" / "java" / "id" / "kitsunetv" / "app"
 
 
 def test_player_activity_consumes_back_key_on_tv():

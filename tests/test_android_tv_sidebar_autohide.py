@@ -10,7 +10,7 @@ import xml.etree.ElementTree as ET
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TV_LAYOUT = os.path.join(ROOT_DIR, "android", "app", "src", "tv", "res", "layout", "activity_main.xml")
 TELEVISION_LAYOUT = os.path.join(ROOT_DIR, "android", "app", "src", "main", "res", "layout-television", "activity_main.xml")
-MAIN_ACTIVITY = os.path.join(ROOT_DIR, "android", "app", "src", "main", "java", "id", "tatap", "app", "MainActivity.java")
+MAIN_ACTIVITY = os.path.join(ROOT_DIR, "android", "app", "src", "main", "java", "id", "kitsunetv", "app", "MainActivity.java")
 
 
 def test_tv_layouts_exist_and_in_sync():

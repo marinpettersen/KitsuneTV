@@ -2,7 +2,7 @@
   <img src="frontend/assets/icon-512.png" width="112" height="112" alt="KitsuneTV Logo">
   <h1>KitsuneTV</h1>
   <p>Aplikasi pemutar anime mandiri multiplatform (Android TV, Android HP, Windows, Linux, Web) dengan backend lokal dan data yang disimpan di perangkat sendiri.</p>
-  <p><sub>Fork dari <a href="https://github.com/Cerminsiji/tatap">Tatap</a> karya Cerminsiji, dikembangkan ulang dengan desain dan fitur baru.</sub></p>
+  <p><sub>KitsuneTV adalah fork dari <a href="https://github.com/Cerminsiji/tatap">proyek sumber</a> milik Cerminsiji, dikembangkan ulang dengan desain dan fitur baru.</sub></p>
 
   <p>
     <a href="https://github.com/marinpettersen/KitsuneTV/releases/latest"><img src="https://img.shields.io/github/v/release/marinpettersen/KitsuneTV?style=flat-square&color=E8A25C&label=Rilis" alt="Release"></a>
@@ -81,15 +81,15 @@ Pilih paket instalasi resmi sesuai perangkat Anda:
 
 Seluruh versi rilis sebelumnya tersedia di [halaman rilis GitHub](https://github.com/marinpettersen/KitsuneTV/releases). Kedua APK ditandatangani dengan kunci rilis KitsuneTV (skema v1 + v2).
 
-### Pindah dari Tatap atau KitsuneTV versi lama
+### Pindah dari versi lama ke KitsuneTV
 
-Mulai v3.0.0, ID aplikasi Android berubah dari `id.tatap.app` menjadi **`id.kitsunetv.app`** (TV: `id.kitsunetv.app.tv`), supaya tidak bentrok dengan aplikasi Tatap asli. Android menganggapnya aplikasi baru, jadi versi lama tidak tertimpa dan datanya tidak ikut pindah otomatis. Cara pindah:
+Mulai v3.0.0, ID aplikasi Android berubah dari `id.tatap.app` menjadi **`id.kitsunetv.app`** (TV: `id.kitsunetv.app.tv`), agar memakai identitas paket KitsuneTV yang sekarang. Android menganggapnya aplikasi baru, jadi versi lama tidak tertimpa dan datanya tidak ikut pindah otomatis. Cara pindah:
 
 1. Di aplikasi lama, buka **Menu → Sinkron**, nyalakan sinkron, lalu catat kodenya. Nyalakan juga **Ikut sinkronkan pengaturan AI** bila ingin API key ikut pindah.
 2. Pasang KitsuneTV versi baru, buka **Menu → Sinkron**, lalu masukkan kode yang sama. Riwayat, progres tonton, dan favorit akan ditarik kembali.
 3. Setelah data muncul, hapus aplikasi lama.
 
-Nama berkas rilis juga berubah dari `tatap-*` menjadi `kitsune-*` sejak v2.12.8, sehingga pembaruan dari aplikasi versi lama perlu dipasang manual sekali dari halaman rilis.
+Nama aset APK publik sejak v2.12.8 memakai pola `kitsune-*`; jika memasang dari versi lama, unduh APK baru dari halaman rilis secara manual sekali.
 
 ### Panduan Penggunaan Windows (Portable x64)
 
@@ -99,7 +99,7 @@ Paket **Windows Portable** adalah aplikasi desktop mandiri (*standalone*) tanpa 
    - Unduh berkas **`kitsune-windows-x64-portable.zip`** dari tabel di atas.
    - Ekstrak seluruh isi berkas zip ke folder mana pun di PC Anda (misalnya `D:\KitsuneTV` atau flashdisk portabel).
 2. **Jalankan Aplikasi Langsung:**
-   - Masuk ke folder hasil ekstrak dan klik dua kali pada **`Kitsune.exe`** (versi sebelum 3.0.0: `Tatap.exe`).
+   - Masuk ke folder hasil ekstrak dan klik dua kali pada **`Kitsune.exe`**.
    - Aplikasi akan langsung menampilkan layar *Bootscreen Splash* responsif sembari menginisialisasi backend lokal (`127.0.0.1:8767`) dan membuka jendela aplikasi desktop berbasis Microsoft Edge WebView2 dengan akselerasi GPU zero-copy.
    - *Tidak membutuhkan instalasi Python, Node.js, maupun dependensi eksternal lainnya.*
 3. **Mode Pinned Always-On-Top Mini Player (Multitasking Sambil Nonton):**
@@ -225,7 +225,7 @@ Antarmuka Android TV dirancang khusus untuk pengoperasian penuh via remote kontr
 
 ## Kredit
 
-KitsuneTV adalah fork dari **[Tatap](https://github.com/Cerminsiji/tatap)** karya Cerminsiji. Seluruh fondasi aplikasi (backend, scraper, mesin subtitle, dan aplikasi Android) berasal dari proyek tersebut. Bila ingin mendukung pembuat aslinya:
+KitsuneTV adalah fork dari **[proyek sumber Cerminsiji](https://github.com/Cerminsiji/tatap)**. Seluruh fondasi aplikasi (backend, scraper, mesin subtitle, dan aplikasi Android) berasal dari proyek tersebut. Bila ingin mendukung pembuat aslinya:
 
 <p align="left">
   <a href="https://trakteer.id/bagus_azizul" target="_blank">
@@ -244,4 +244,4 @@ KitsuneTV adalah fork dari **[Tatap](https://github.com/Cerminsiji/tatap)** kary
 - Memerlukan koneksi internet aktif untuk mengambil metadata anime dan memutar stream video.
 - Aplikasi bertindak sebagai agregator konten publik dan tidak menyimpan berkas video pada server tersendiri.
 - Catatan riwayat perubahan versi terdokumentasi di [CHANGELOG.md](CHANGELOG.md) mengikuti kaidah [Semantic Versioning 2.0.0](https://semver.org/lang/id/).
-- Lisensi di bawah [GPL-3.0](LICENSE), mengikuti proyek asal Tatap.
+- Lisensi di bawah [GPL-3.0](LICENSE), mengikuti lisensi proyek sumber.

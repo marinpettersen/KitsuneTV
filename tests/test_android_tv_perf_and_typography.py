@@ -23,7 +23,7 @@ def test_python_server_launcher_no_gc_thrashing():
 
 def test_imageloader_background_priority_and_tv_direct_bitmap():
     """Memastikan ImageLoader menggunakan THREAD_PRIORITY_BACKGROUND dan direct bitmap di TV."""
-    loader_path = os.path.join(JAVA_DIR, "id", "tatap", "app", "ImageLoader.java")
+    loader_path = os.path.join(JAVA_DIR, "id", "kitsunetv", "app", "ImageLoader.java")
     with open(loader_path, "r", encoding="utf-8") as f:
         content = f.read()
     assert "THREAD_PRIORITY_BACKGROUND" in content, "ImageLoader wajib mengatur THREAD_PRIORITY_BACKGROUND agar tidak mengganggu UI thread"
@@ -32,7 +32,7 @@ def test_imageloader_background_priority_and_tv_direct_bitmap():
 
 def test_tv_focus_helper_zero_layout_pass():
     """Memastikan TvFocusHelper tidak mengubah strokeWidth secara dinamis pada MaterialCardView."""
-    helper_path = os.path.join(JAVA_DIR, "id", "tatap", "app", "TvFocusHelper.java")
+    helper_path = os.path.join(JAVA_DIR, "id", "kitsunetv", "app", "TvFocusHelper.java")
     with open(helper_path, "r", encoding="utf-8") as f:
         content = f.read()
     assert "card.setStrokeWidth" not in content, "card.setStrokeWidth dilarang di TvFocusHelper karena memicu requestLayout() & outline thrashing"
@@ -41,7 +41,7 @@ def test_tv_focus_helper_zero_layout_pass():
 
 def test_main_activity_tv_cache_and_no_layout_anim():
     r"""Memastikan MainActivity mematikan layout animation di TV dan mengatur cache $\ge 10$."""
-    main_path = os.path.join(JAVA_DIR, "id", "tatap", "app", "MainActivity.java")
+    main_path = os.path.join(JAVA_DIR, "id", "kitsunetv", "app", "MainActivity.java")
     with open(main_path, "r", encoding="utf-8") as f:
         content = f.read()
     assert "rvGrid.setLayoutAnimation(null)" in content, "MainActivity wajib mematikan layoutAnimation di Android TV"
@@ -51,7 +51,7 @@ def test_main_activity_tv_cache_and_no_layout_anim():
 
 def test_player_dpad_navigation_on_paused_tv():
     """Memastikan PlayerActivity memiliki navigasi D-pad Kiri/Kanan/Atas/Bawah saat video di-pause di TV."""
-    player_path = os.path.join(JAVA_DIR, "id", "tatap", "app", "PlayerActivity.java")
+    player_path = os.path.join(JAVA_DIR, "id", "kitsunetv", "app", "PlayerActivity.java")
     with open(player_path, "r", encoding="utf-8") as f:
         content = f.read()
     assert "btnExoNext" in content
@@ -65,7 +65,7 @@ def test_player_dpad_navigation_on_paused_tv():
 
 def test_player_tv_seek_and_timebar_navigation():
     """Memastikan fallback ID rewind/ffwd dan konfigurasi D-Pad TimeBar untuk Android TV."""
-    player_path = os.path.join(JAVA_DIR, "id", "tatap", "app", "PlayerActivity.java")
+    player_path = os.path.join(JAVA_DIR, "id", "kitsunetv", "app", "PlayerActivity.java")
     with open(player_path, "r", encoding="utf-8") as f:
         content = f.read()
     # Verifikasi dual ID fallback untuk rewind dan fast forward

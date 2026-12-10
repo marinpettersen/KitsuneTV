@@ -50,7 +50,7 @@ def test_windows_launcher_and_fullscreen_fixes_p1_to_p3():
     assert "procDone <- pyCmd.Wait()" in main_go
 
     # P2: closePlayer exits native fullscreen
-    assert "window.tatap_set_fullscreen(false);" in app_js
+    assert "window.kitsunetv_set_fullscreen(false);" in app_js
 
     # P3: Graceful POST /api/shutdown on launcher exit
     assert "/api/shutdown" in main_go
@@ -69,16 +69,16 @@ def test_linux_apprun_env_sanitization_l1():
 
 def test_android_mobile_and_tv_fixes_a1_to_a6():
     update_mgr = (
-        ROOT / "android" / "app" / "src" / "main" / "java" / "id" / "tatap" / "app" / "AppUpdateManager.java"
+        ROOT / "android" / "app" / "src" / "main" / "java" / "id" / "kitsunetv" / "app" / "AppUpdateManager.java"
     ).read_text(encoding="utf-8")
     main_act = (
-        ROOT / "android" / "app" / "src" / "main" / "java" / "id" / "tatap" / "app" / "MainActivity.java"
+        ROOT / "android" / "app" / "src" / "main" / "java" / "id" / "kitsunetv" / "app" / "MainActivity.java"
     ).read_text(encoding="utf-8")
     detail_act = (
-        ROOT / "android" / "app" / "src" / "main" / "java" / "id" / "tatap" / "app" / "DetailActivity.java"
+        ROOT / "android" / "app" / "src" / "main" / "java" / "id" / "kitsunetv" / "app" / "DetailActivity.java"
     ).read_text(encoding="utf-8")
     player_act = (
-        ROOT / "android" / "app" / "src" / "main" / "java" / "id" / "tatap" / "app" / "PlayerActivity.java"
+        ROOT / "android" / "app" / "src" / "main" / "java" / "id" / "kitsunetv" / "app" / "PlayerActivity.java"
     ).read_text(encoding="utf-8")
 
     # A1: Dynamic getInstalledVersion(context) instead of hardcoded "2.9.2"

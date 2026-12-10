@@ -25,7 +25,7 @@ def test_launcher_go_has_fullscreen_win32_bridge():
     # Native fullscreen implementation
     assert "func setNativeFullscreen(hwnd uintptr, fullscreen bool)" in content
     assert "setNativeFullscreen(hwnd, fullscreen)" in content
-    assert 'w.Bind("tatap_set_fullscreen"' in content
+    assert 'w.Bind("kitsunetv_set_fullscreen"' in content
 
 
 def test_launcher_go_compiles_for_windows():
@@ -50,10 +50,10 @@ def test_frontend_js_handles_desktop_fullscreen_and_subtitles():
 
     # isDesktopEnv helper
     assert "function isDesktopEnv()" in content
-    assert "tatap_set_fullscreen" in content
+    assert "kitsunetv_set_fullscreen" in content
 
-    # syncFullscreenSubtitles invokes tatap_set_fullscreen
-    assert 'window.tatap_set_fullscreen(isFs)' in content or 'window.tatap_set_fullscreen' in content
+    # syncFullscreenSubtitles invokes kitsunetv_set_fullscreen
+    assert 'window.kitsunetv_set_fullscreen(isFs)' in content or 'window.kitsunetv_set_fullscreen' in content
 
     # Track mode is hidden on desktop to avoid Windows CC hijacking
     assert "!isDesktopEnv()" in content

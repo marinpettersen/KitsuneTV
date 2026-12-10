@@ -1,10 +1,10 @@
-# PROJECT_MAP.md — Peta Arsitektur & Indeks Navigasi Teknis Tatap
+# PROJECT_MAP.md — Peta Arsitektur & Indeks Navigasi Teknis KitsuneTV
 
 > [!IMPORTANT]
 > **DIREKTIF BACAAN WAJIB BAGI SEMUA AI AGENT (ANTIGRAVITY / GEMINI / CLAUDE / CURSOR / COPILOT):**
 > Sebelum memulai perencanaan (*planning*), investigasi, atau iterasi implementasi kode apa pun pada repositori ini:
-> 1. Baca **[`AGENTS.md`](file:///home/b-ict/tatap/AGENTS.md)** (Pedoman Master Directives, SOP SemVer 2.0.0, Aturan Rilis 4 Aset Resmi, Blacklist Hentai, In-App Update, & Larangan Bump Draft).
-> 2. Baca **[`PROJECT_MAP.md`](file:///home/b-ict/tatap/PROJECT_MAP.md)** (Dokumen ini — Peta Topologi Berkas, Paritas Ganda Chaquopy, Indeks Simbol Fungsi, dan Skema Database).
+> 1. Baca **[`AGENTS.md`](file:///home/b-ict/kitsunetv/AGENTS.md)** (Pedoman Master Directives, SOP SemVer 2.0.0, Aturan Rilis 4 Aset Resmi, Blacklist Hentai, In-App Update, & Larangan Bump Draft).
+> 2. Baca **[`PROJECT_MAP.md`](file:///home/b-ict/kitsunetv/PROJECT_MAP.md)** (Dokumen ini — Peta Topologi Berkas, Paritas Ganda Chaquopy, Indeks Simbol Fungsi, dan Skema Database).
 >
 > Dengan membaca kedua dokumen ini terlebih dahulu, agent dapat langsung mengeksekusi tugas tanpa membuang waktu dan putaran *tool call* untuk penelusuran manual (*zero search overhead*).
 
@@ -16,25 +16,25 @@ Gunakan tabel ini sebagai panduan instan: cari skenario tugas Anda di kolom pert
 
 | Kategori Tugas | Berkas Utama | Berkas Pasangan Wajib (Parity) | Jebakan Kritis (Gotchas) | Perintah Verifikasi |
 | :--- | :--- | :--- | :--- | :--- |
-| **Scraper & Stream Resolver** | [`backend/api/hianime.py`](file:///home/b-ict/tatap/backend/api/hianime.py)<br>[`backend/api/otakudesu.py`](file:///home/b-ict/tatap/backend/api/otakudesu.py)<br>[`backend/api/anichan.py`](file:///home/b-ict/tatap/backend/api/anichan.py) | [`android/app/src/main/python/backend/api/hianime.py`](file:///home/b-ict/tatap/android/app/src/main/python/backend/api/hianime.py)<br>[`android/app/src/main/python/backend/api/otakudesu.py`](file:///home/b-ict/tatap/android/app/src/main/python/backend/api/otakudesu.py)<br>[`android/app/src/main/python/backend/api/anichan.py`](file:///home/b-ict/tatap/android/app/src/main/python/backend/api/anichan.py) | Jangan gunakan `curl_cffi` langsung di Android Chaquopy. Gunakan fallback otomatis `httpx` dan `tls_desync_request`. Validasi season number & title match saat catalog fallback! | `pytest tests/test_episodes.py tests/test_anichan.py` |
-| **Subtitle Engine & Leksikon** | [`backend/api/translate.py`](file:///home/b-ict/tatap/backend/api/translate.py) | [`android/app/src/main/python/backend/api/translate.py`](file:///home/b-ict/tatap/android/app/src/main/python/backend/api/translate.py) | Pertahankan backward-compatibility cache key `sub2\|gtx+\|` dan fallback pembacaan `sub2\|aigtx\|`. Gunakan endpoint pool `clients5.google.com` (hindari parameter usang `client=gtx`). Filter respons HTML 403 CDN. | `pytest tests/test_translate.py tests/test_subtitle_fallback.py` |
-| **M3U8 Rewrite & Sub-Track Proxy** | [`backend/main.py`](file:///home/b-ict/tatap/backend/main.py) | [`android/app/src/main/python/backend/main.py`](file:///home/b-ict/tatap/android/app/src/main/python/backend/main.py) | Seluruh sub-manifest video dan audio (`#EXT-X-MEDIA:TYPE=AUDIO,... URI="..."`) WAJIB ditulis ulang ke endpoint proxy `/api/player/video?url=...` agar tidak memicu 404 pada stream demuxed (seperti ZokoAnime). | `pytest tests/test_prefetch.py` |
-| **Auto-Skip Intro/Outro (AniSkip)** | [`backend/api/aniskip.py`](file:///home/b-ict/tatap/backend/api/aniskip.py) | [`android/app/src/main/python/backend/api/aniskip.py`](file:///home/b-ict/tatap/android/app/src/main/python/backend/api/aniskip.py) | Mengueri timestamp intro/outro (op/ed) dari api.aniskip.com dengan fallback aman (timeout 5s). Simpan intro/outro di SQLite `episode_cache`. | `pytest tests/test_skip_times.py` |
-| **Networking & Anti-DPI** | [`backend/api/desync.py`](file:///home/b-ict/tatap/backend/api/desync.py) | [`android/app/src/main/python/backend/api/desync.py`](file:///home/b-ict/tatap/android/app/src/main/python/backend/api/desync.py) | Fragmentasi TLS record 1-byte ClientHello via `ssl.MemoryBIO` dan standard TCP `SOCK_STREAM` (bukan raw socket OS). Proteksi DoH via `1.1.1.1` & `8.8.8.8`. | `python3 -c "from backend.api.desync import tls_desync_connect; print(tls_desync_connect('hls.dramahot.top'))"` |
-| **UI Web Desktop & Controls** | [`frontend/js/app.js`](file:///home/b-ict/tatap/frontend/js/app.js)<br>[`frontend/css/style.css`](file:///home/b-ict/tatap/frontend/css/style.css)<br>[`frontend/index.html`](file:///home/b-ict/tatap/frontend/index.html) | - | Dual-layer subtitle rendering: kustom overlay `#pm-subs-overlay` & native `VTTCue` (`video::cue`) wajib aktif saat fullscreen `.ambient-stage`. Terapkan `text-wrap: balance` untuk teks 2–3 tumpuk seimbang. | Buka browser di `http://127.0.0.1:8767` |
-| **Android Mobile & Android TV UI** | [`android/app/src/main/java/id/tatap/app/PlayerActivity.java`](file:///home/b-ict/tatap/android/app/src/main/java/id/tatap/app/PlayerActivity.java)<br>[`MainActivity.java`](file:///home/b-ict/tatap/android/app/src/main/java/id/tatap/app/MainActivity.java)<br>[`DetailActivity.java`](file:///home/b-ict/tatap/android/app/src/main/java/id/tatap/app/DetailActivity.java) | [`TvFocusHelper.java`](file:///home/b-ict/tatap/android/app/src/main/java/id/tatap/app/TvFocusHelper.java)<br>[`HapticHelper.java`](file:///home/b-ict/tatap/android/app/src/main/java/id/tatap/app/HapticHelper.java) | Subtitle TCL TV wajib di-reparent ke `playerView.getOverlayFrameLayout()` elevasi 25dp. Gunakan float accumulator pada gesture volume/brightness. Gunakan `LineBreaker.BREAK_STRATEGY_BALANCED`. Navigasi D-Pad katalog TV wajib tembus tombol Next Page. Tombol Back Android TV pada PlayerActivity wajib konsumsi penuh KEYCODE_BACK, rekonstruksi task stack bila isTaskRoot, dan DetailActivity menerapkan debounce 450ms serta redirect fokus ke episode list. | `pytest tests/test_android_tv_perf_and_typography.py tests/test_tv_dpad_navigation.py tests/test_android_tv_back_navigation.py` |
-| **In-App Update & Android Installer** | [`android/app/src/main/java/id/tatap/app/AppUpdateManager.java`](file:///home/b-ict/tatap/android/app/src/main/java/id/tatap/app/AppUpdateManager.java)<br>[`dialog_app_update.xml`](file:///home/b-ict/tatap/android/app/src/main/res/layout/dialog_app_update.xml) | [`backend/main.py`](file:///home/b-ict/tatap/backend/main.py) (`check_update`) | Tombol aksi unduh & pasang APK (`btn_update_now`) wajib selalu ada dan berada tepat di bagian bawah tampilan changelog. DILARANG memaksa membuka browser eksternal! | `pytest tests/test_in_app_update.py` |
-| **Packaging Desktop (Linux/Win)** | [`tools/build_linux_appimage.py`](file:///home/b-ict/tatap/tools/build_linux_appimage.py)<br>[`tools/build_windows_portable.py`](file:///home/b-ict/tatap/tools/build_windows_portable.py) | [`launcher/main.go`](file:///home/b-ict/tatap/launcher/main.go) | Gunakan isolasi wheel murni `win_amd64` python 311 (cegah tabrakan `pydantic-core`). Di Linux, `AppRun` memprioritaskan Chromium app mode. | `python3 tools/build_linux_appimage.py`<br>`python3 tools/build_windows_portable.py` |
-| **Versi & Rilis SemVer 2.0.0** | [`VERSION`](file:///home/b-ict/tatap/VERSION)<br>[`CHANGELOG.md`](file:///home/b-ict/tatap/CHANGELOG.md) | Utilitas atomik | DILARANG mengedit versi manual satu per satu! Wajib gunakan `bump_version.py` dan perbarui `CHANGELOG.md` dengan alasan kenaikan nomor versi. DILARANG bump version jika rilis masih berstatus DRAFT di GitHub (selesaikan pada versi draft yang sama)! | `python3 tools/bump_version.py <patch\|minor\|major>`<br>`pytest tests/test_semver.py` |
-| **Aset Rilis GitHub** | [`dist/`](file:///home/b-ict/tatap/dist/) | GitHub Release Tag | Rilis publik **HANYA BOLEH MEMUAT 4 ASET RESMI**. Segera hapus file mentah (`app-release.apk`, `app-debug.apk`) via `gh release delete-asset`. | `gh release view v<VERSION>` |
-| **Download Buttons README.md** | [`README.md`](file:///home/b-ict/tatap/README.md) | GitHub Public Release | Tautan unduhan di README.md WAJIB selalu mengarah ke versi rilis publik terbaru (`kitsune-release-v<LATEST_PUBLIC>.apk`). JANGAN arahkan ke versi DRAFT (memicu error 404). Gunakan `python3 tools/bump_version.py --sync-readme` hanya setelah rilis publik. | `curl -sIL <url> \| grep HTTP/` |
+| **Scraper & Stream Resolver** | [`backend/api/hianime.py`](file:///home/b-ict/kitsunetv/backend/api/hianime.py)<br>[`backend/api/otakudesu.py`](file:///home/b-ict/kitsunetv/backend/api/otakudesu.py)<br>[`backend/api/anichan.py`](file:///home/b-ict/kitsunetv/backend/api/anichan.py) | [`android/app/src/main/python/backend/api/hianime.py`](file:///home/b-ict/kitsunetv/android/app/src/main/python/backend/api/hianime.py)<br>[`android/app/src/main/python/backend/api/otakudesu.py`](file:///home/b-ict/kitsunetv/android/app/src/main/python/backend/api/otakudesu.py)<br>[`android/app/src/main/python/backend/api/anichan.py`](file:///home/b-ict/kitsunetv/android/app/src/main/python/backend/api/anichan.py) | Jangan gunakan `curl_cffi` langsung di Android Chaquopy. Gunakan fallback otomatis `httpx` dan `tls_desync_request`. Validasi season number & title match saat catalog fallback! | `pytest tests/test_episodes.py tests/test_anichan.py` |
+| **Subtitle Engine & Leksikon** | [`backend/api/translate.py`](file:///home/b-ict/kitsunetv/backend/api/translate.py) | [`android/app/src/main/python/backend/api/translate.py`](file:///home/b-ict/kitsunetv/android/app/src/main/python/backend/api/translate.py) | Pertahankan backward-compatibility cache key `sub2\|gtx+\|` dan fallback pembacaan `sub2\|aigtx\|`. Gunakan endpoint pool `clients5.google.com` (hindari parameter usang `client=gtx`). Filter respons HTML 403 CDN. | `pytest tests/test_translate.py tests/test_subtitle_fallback.py` |
+| **M3U8 Rewrite & Sub-Track Proxy** | [`backend/main.py`](file:///home/b-ict/kitsunetv/backend/main.py) | [`android/app/src/main/python/backend/main.py`](file:///home/b-ict/kitsunetv/android/app/src/main/python/backend/main.py) | Seluruh sub-manifest video dan audio (`#EXT-X-MEDIA:TYPE=AUDIO,... URI="..."`) WAJIB ditulis ulang ke endpoint proxy `/api/player/video?url=...` agar tidak memicu 404 pada stream demuxed (seperti ZokoAnime). | `pytest tests/test_prefetch.py` |
+| **Auto-Skip Intro/Outro (AniSkip)** | [`backend/api/aniskip.py`](file:///home/b-ict/kitsunetv/backend/api/aniskip.py) | [`android/app/src/main/python/backend/api/aniskip.py`](file:///home/b-ict/kitsunetv/android/app/src/main/python/backend/api/aniskip.py) | Mengueri timestamp intro/outro (op/ed) dari api.aniskip.com dengan fallback aman (timeout 5s). Simpan intro/outro di SQLite `episode_cache`. | `pytest tests/test_skip_times.py` |
+| **Networking & Anti-DPI** | [`backend/api/desync.py`](file:///home/b-ict/kitsunetv/backend/api/desync.py) | [`android/app/src/main/python/backend/api/desync.py`](file:///home/b-ict/kitsunetv/android/app/src/main/python/backend/api/desync.py) | Fragmentasi TLS record 1-byte ClientHello via `ssl.MemoryBIO` dan standard TCP `SOCK_STREAM` (bukan raw socket OS). Proteksi DoH via `1.1.1.1` & `8.8.8.8`. | `python3 -c "from backend.api.desync import tls_desync_connect; print(tls_desync_connect('hls.dramahot.top'))"` |
+| **UI Web Desktop & Controls** | [`frontend/js/app.js`](file:///home/b-ict/kitsunetv/frontend/js/app.js)<br>[`frontend/css/style.css`](file:///home/b-ict/kitsunetv/frontend/css/style.css)<br>[`frontend/index.html`](file:///home/b-ict/kitsunetv/frontend/index.html) | - | Dual-layer subtitle rendering: kustom overlay `#pm-subs-overlay` & native `VTTCue` (`video::cue`) wajib aktif saat fullscreen `.ambient-stage`. Terapkan `text-wrap: balance` untuk teks 2–3 tumpuk seimbang. | Buka browser di `http://127.0.0.1:8767` |
+| **Android Mobile & Android TV UI** | [`android/app/src/main/java/id/kitsunetv/app/PlayerActivity.java`](file:///home/b-ict/kitsunetv/android/app/src/main/java/id/kitsunetv/app/PlayerActivity.java)<br>[`MainActivity.java`](file:///home/b-ict/kitsunetv/android/app/src/main/java/id/kitsunetv/app/MainActivity.java)<br>[`DetailActivity.java`](file:///home/b-ict/kitsunetv/android/app/src/main/java/id/kitsunetv/app/DetailActivity.java) | [`TvFocusHelper.java`](file:///home/b-ict/kitsunetv/android/app/src/main/java/id/kitsunetv/app/TvFocusHelper.java)<br>[`HapticHelper.java`](file:///home/b-ict/kitsunetv/android/app/src/main/java/id/kitsunetv/app/HapticHelper.java) | Subtitle TCL TV wajib di-reparent ke `playerView.getOverlayFrameLayout()` elevasi 25dp. Gunakan float accumulator pada gesture volume/brightness. Gunakan `LineBreaker.BREAK_STRATEGY_BALANCED`. Navigasi D-Pad katalog TV wajib tembus tombol Next Page. Tombol Back Android TV pada PlayerActivity wajib konsumsi penuh KEYCODE_BACK, rekonstruksi task stack bila isTaskRoot, dan DetailActivity menerapkan debounce 450ms serta redirect fokus ke episode list. | `pytest tests/test_android_tv_perf_and_typography.py tests/test_tv_dpad_navigation.py tests/test_android_tv_back_navigation.py` |
+| **In-App Update & Android Installer** | [`android/app/src/main/java/id/kitsunetv/app/AppUpdateManager.java`](file:///home/b-ict/kitsunetv/android/app/src/main/java/id/kitsunetv/app/AppUpdateManager.java)<br>[`dialog_app_update.xml`](file:///home/b-ict/kitsunetv/android/app/src/main/res/layout/dialog_app_update.xml) | [`backend/main.py`](file:///home/b-ict/kitsunetv/backend/main.py) (`check_update`) | Tombol aksi unduh & pasang APK (`btn_update_now`) wajib selalu ada dan berada tepat di bagian bawah tampilan changelog. DILARANG memaksa membuka browser eksternal! | `pytest tests/test_in_app_update.py` |
+| **Packaging Desktop (Linux/Win)** | [`tools/build_linux_appimage.py`](file:///home/b-ict/kitsunetv/tools/build_linux_appimage.py)<br>[`tools/build_windows_portable.py`](file:///home/b-ict/kitsunetv/tools/build_windows_portable.py) | [`launcher/main.go`](file:///home/b-ict/kitsunetv/launcher/main.go) | Gunakan isolasi wheel murni `win_amd64` python 311 (cegah tabrakan `pydantic-core`). Di Linux, `AppRun` memprioritaskan Chromium app mode. | `python3 tools/build_linux_appimage.py`<br>`python3 tools/build_windows_portable.py` |
+| **Versi & Rilis SemVer 2.0.0** | [`VERSION`](file:///home/b-ict/kitsunetv/VERSION)<br>[`CHANGELOG.md`](file:///home/b-ict/kitsunetv/CHANGELOG.md) | Utilitas atomik | DILARANG mengedit versi manual satu per satu! Wajib gunakan `bump_version.py` dan perbarui `CHANGELOG.md` dengan alasan kenaikan nomor versi. DILARANG bump version jika rilis masih berstatus DRAFT di GitHub (selesaikan pada versi draft yang sama)! | `python3 tools/bump_version.py <patch\|minor\|major>`<br>`pytest tests/test_semver.py` |
+| **Aset Rilis GitHub** | [`dist/`](file:///home/b-ict/kitsunetv/dist/) | GitHub Release Tag | Rilis publik **HANYA BOLEH MEMUAT 4 ASET RESMI**. Segera hapus file mentah (`app-release.apk`, `app-debug.apk`) via `gh release delete-asset`. | `gh release view v<VERSION>` |
+| **Download Buttons README.md** | [`README.md`](file:///home/b-ict/kitsunetv/README.md) | GitHub Public Release | Tautan unduhan di README.md WAJIB selalu mengarah ke versi rilis publik terbaru (`kitsune-release-v<LATEST_PUBLIC>.apk`). JANGAN arahkan ke versi DRAFT (memicu error 404). Gunakan `python3 tools/bump_version.py --sync-readme` hanya setelah rilis publik. | `curl -sIL <url> \| grep HTTP/` |
 
 ---
 
 ## 1. Peta Pohon Direktori Lengkap & Anotasi Berkas
 
 ```
-tatap/
+KitsuneTV/
 ├── AGENTS.md                          # [MASTER DIRECTIVE] SOP Paten SemVer, Signed APK, Strict 4 Assets, & Blacklist
 ├── GEMINI.md -> AGENTS.md             # Symlink directive untuk Google Gemini CLI / Agent
 ├── agent.md -> AGENTS.md              # Symlink directive untuk Claude / generic agent
@@ -73,7 +73,7 @@ tatap/
 │   ├── keystore/
 │   │   └── release.jks                # Production Release Keystore (v1 & v2 Multi-Scheme Signing)
 │   └── app/
-│       ├── build.gradle               # 16KB packaging (useLegacyPackaging), Chaquopy deps, signingConfigs, applicationId id.kitsunetv.app (TV: id.kitsunetv.app.tv; namespace & paket Java tetap id.tatap.app)
+│       ├── build.gradle               # 16KB packaging (useLegacyPackaging), Chaquopy deps, signingConfigs, applicationId id.kitsunetv.app (TV: id.kitsunetv.app.tv; namespace & paket Java tetap id.kitsunetv.app)
 │       └── src/main/
 │           ├── AndroidManifest.xml    # Deklarasi permission, Leanback launcher, TV banner, FileProvider, nativeLibs
 │           ├── res/
@@ -81,7 +81,7 @@ tatap/
 │           │   │   ├── dialog_app_update.xml   # Dialog modal update (badge versi, changelog, tombol perbarui di bawah)
 │           │   │   └── dialog_app_download.xml # Dialog visual progress streaming unduhan APK
 │           │   └── xml/file_paths.xml # Konfigurasi path FileProvider untuk instalasi APK privat
-│           ├── java/id/tatap/app/     # Java Native UI Code
+│           ├── java/id/kitsunetv/app/     # Java Native UI Code
 │           │   ├── MainActivity.java  # Beranda (Airing, Seasonal, Schedule 3-hari, TV Sidebar, D-Pad Pagination)
 │           │   ├── DetailActivity.java# Detail info, rating, sinopsis, episode list, & selector range
 │           │   ├── PlayerActivity.java# Media3 ExoPlayer, TCL TV overlay reparenting, balanced subtitle, PiP
@@ -102,7 +102,7 @@ tatap/
 │
 ├── linux/                             # LINUX APPIMAGE INTEGRATION
 │   ├── AppRun                         # Bash launcher AppImage: deteksi Chromium app mode (--app) / xdg-open
-│   └── tatap.desktop                  # Desktop entry XDG standar
+│   └── kitsunetv.desktop                  # Desktop entry XDG standar
 │
 ├── tools/                             # AUTOMATION & PACKAGING SCRIPTS
 │   ├── bump_version.py                # Utilitas atomik sinkronisasi SemVer 2.0.0 ke seluruh berkas proyek
@@ -158,7 +158,7 @@ cp -r backend/database/* android/app/src/main/python/backend/database/
 
 Agent tidak perlu melakukan `grep` berulang kali. Gunakan indeks referensi fungsi vital berikut:
 
-### Backend Engine ([`backend/main.py`](file:///home/b-ict/tatap/backend/main.py))
+### Backend Engine ([`backend/main.py`](file:///home/b-ict/kitsunetv/backend/main.py))
 - `resolve_stream_auto(slug, episode_num)`: Menyelesaikan stream master M3U8 dari sumber utama (HiAnime) dengan failover ke Otakudesu / AniChan.
 - `_rewrite_m3u8_content(content, base_url)`: Menulis ulang seluruh URL segmen TS, sub-manifest video, dan audio track (`#EXT-X-MEDIA:TYPE=AUDIO`) agar diarahkan melalui proxy lokal.
 - `proxy_video(url, referer)`: Endpoint `/api/player/video` — streaming segmen video/audio dengan auto-retry dan bypass TLS desync.
@@ -168,24 +168,24 @@ Agent tidak perlu melakukan `grep` berulang kali. Gunakan indeks referensi fungs
 - `get_skip_times(mal_id, episode_num, episode_length)`: Endpoint `/api/player/skip_times` — resolusi timestamp intro/outro via AniSkip.
 
 ### Scraper & Integrasi API
-- [`backend/api/hianime.py`](file:///home/b-ict/tatap/backend/api/hianime.py): `get_stream(slug, ep)` — resolver stream HLS dari MegaCloud / RapidCloud / ZokoAnime.
-- [`backend/api/anichan.py`](file:///home/b-ict/tatap/backend/api/anichan.py): `get_anichan_stream(slug, ep)` — resolver alternatif stream sub Indo.
-- [`backend/api/otakudesu.py`](file:///home/b-ict/tatap/backend/api/otakudesu.py): `get_otakudesu_stream(slug, ep)` — resolver fallback video sub Indo.
-- [`backend/api/aniskip.py`](file:///home/b-ict/tatap/backend/api/aniskip.py): `fetch_aniskip_intervals(mal_id, ep_num, duration)` — pengueri intro OP & outro ED.
-- [`backend/api/anilist.py`](file:///home/b-ict/tatap/backend/api/anilist.py): `fetch_anime_detail(id)` & `search_anime(q)` — GraphQL client AniList untuk metadata kaya (musim, tahun, studio, sinopsis).
+- [`backend/api/hianime.py`](file:///home/b-ict/kitsunetv/backend/api/hianime.py): `get_stream(slug, ep)` — resolver stream HLS dari MegaCloud / RapidCloud / ZokoAnime.
+- [`backend/api/anichan.py`](file:///home/b-ict/kitsunetv/backend/api/anichan.py): `get_anichan_stream(slug, ep)` — resolver alternatif stream sub Indo.
+- [`backend/api/otakudesu.py`](file:///home/b-ict/kitsunetv/backend/api/otakudesu.py): `get_otakudesu_stream(slug, ep)` — resolver fallback video sub Indo.
+- [`backend/api/aniskip.py`](file:///home/b-ict/kitsunetv/backend/api/aniskip.py): `fetch_aniskip_intervals(mal_id, ep_num, duration)` — pengueri intro OP & outro ED.
+- [`backend/api/anilist.py`](file:///home/b-ict/kitsunetv/backend/api/anilist.py): `fetch_anime_detail(id)` & `search_anime(q)` — GraphQL client AniList untuk metadata kaya (musim, tahun, studio, sinopsis).
 
-### Jaringan Anti-DPI ([`backend/api/desync.py`](file:///home/b-ict/tatap/backend/api/desync.py))
+### Jaringan Anti-DPI ([`backend/api/desync.py`](file:///home/b-ict/kitsunetv/backend/api/desync.py))
 - `tls_desync_connect(host, port, timeout)`: Membuka TCP stream socket standard (`SOCK_STREAM`) dan membagi TLS ClientHello menjadi 2 record (1 byte pertama di record 1, sisanya di record 2 dengan jeda 40ms via `ssl.MemoryBIO`).
 - `tls_desync_request(url, headers, timeout)`: Eksekutor HTTP GET langsung via socket desync untuk domain yang terblokir DPI ISP (misal: `hls.dramahot.top`).
 - `_resolve_host(host)`: Multi-tier DNS resolver (Cache -> Local System DNS -> DoH Cloudflare `1.1.1.1` -> DoH Google `dns.google` -> Hardcoded IP).
 
-### Mesin Subtitle ([`backend/api/translate.py`](file:///home/b-ict/tatap/backend/api/translate.py))
+### Mesin Subtitle ([`backend/api/translate.py`](file:///home/b-ict/kitsunetv/backend/api/translate.py))
 - `call_gtx_translate(cues, src, tgt, mode)`: Mesin GTX+ berkecepatan tinggi memanfaatkan pool RPC `clients5.google.com` (konkurensi 2–3 pekerja, HTML tag preservation, durasi < 5s per episode).
 - `_sanitize_gtxplus_id(text)`: Scene detector adaptif yang menerapkan ratusan leksikon dialog santai fansub (*nggak, udah, banget, maksudmu apa, mau gimana lagi*).
 - `call_openai_translate(cues, src, tgt, apikey, model, apiurl)`: Mesin AI Fansub BYOK multi-provider (Ollama, Gemini, Groq, OpenAI, OpenRouter) dengan rotasi model otomatis.
 
 ### Android Native Core & UI
-- [`PlayerActivity.java`](file:///home/b-ict/tatap/android/app/src/main/java/id/tatap/app/PlayerActivity.java):
+- [`PlayerActivity.java`](file:///home/b-ict/kitsunetv/android/app/src/main/java/id/kitsunetv/app/PlayerActivity.java):
   - `initExoPlayer()`: Inisialisasi Media3 ExoPlayer dengan HLS MediaSource.
   - **Reparenting Subtitle TCL Smart TV:** Elemen `tvSubtitles` dipindahkan ke `playerView.getOverlayFrameLayout()` dengan hardware elevation `25dp` agar Hardware Composer (HWC) chipset TCL tidak mem-bypass subtitle saat kontrol video auto-hide.
   - **Balanced Multi-Line Wrapping:** `LineBreaker.BREAK_STRATEGY_BALANCED` pada TextView subtitle untuk menyajikan teks 2–3 baris seimbang di mode landscape HP/TV.
@@ -193,27 +193,27 @@ Agent tidak perlu melakukan `grep` berulang kali. Gunakan indeks referensi fungs
   - `handleBackAction()`: Menutup player dengan proteksi `isTaskRoot()`. Pada TV stick low-memory (1GB-1.5GB) di mana `DetailActivity` sempat dimatikan OS saat playback, merekonstruksi stack lengkap **`MainActivity` → `DetailActivity`** via `startActivities()` dengan metadata lengkap sebelum `finish()`.
   - **Persistensi Mode Riwayat:** Body `POST /api/history` (Detail \& Player) WAJIB mengirim mode aktif (`mode` / `requestMode`), DILARANG hardcode `"sub"` agar resume DUB dari Riwayat tidak berubah menjadi SUB (`tests/test_android_history_mode.py`).
   - Continuous Float Accumulator: Akumulator volume (`currentVolumeFraction`) & brightness (`screenBrightness`) untuk swipe mulus tanpa macet.
-- [`DetailActivity.java`](file:///home/b-ict/tatap/android/app/src/main/java/id/tatap/app/DetailActivity.java):
+- [`DetailActivity.java`](file:///home/b-ict/kitsunetv/android/app/src/main/java/id/kitsunetv/app/DetailActivity.java):
   - Layar detail anime, rating, sinopsis, seleksi range episode, serta daftar episode.
   - **Debounce Pulsa Back Remote TV (Khusus TV):** Menggunakan `lastResumeTimeMs` di `dispatchKeyEvent` (dijaga `TvFocusHelper.isTv`) untuk memblokir kebocoran pulsa remote back yang datang dalam tempo < 450ms pasca resume. Tidak aktif di HP agar gesture back tetap responsif.
   - **Fokus D-Pad Otomatis:** Mengarahkan fokus remote D-Pad saat `onResume()` di Android TV ke tombol **Lanjutkan Episode** (`btnQuickPlay`) atau daftar episode (`rvEpisodes`), bukan membiarkan fokus terjebak di `btnBack`.
-- [`MainActivity.java`](file:///home/b-ict/tatap/android/app/src/main/java/id/tatap/app/MainActivity.java):
+- [`MainActivity.java`](file:///home/b-ict/kitsunetv/android/app/src/main/java/id/kitsunetv/app/MainActivity.java):
   - TV Sidebar Navigation: Menu D-Pad samping kiri (Beranda, Musiman, Airing, Jadwal, Riwayat, Bookmark, Safe Mode, Update, Pengaturan).
   - TV D-Pad Pagination: Penanganan fokus D-Pad tembus ke tombol halaman berikutnya (`btn_next_page`) pada katalog anime TV.
-- [`AppUpdateManager.java`](file:///home/b-ict/tatap/android/app/src/main/java/id/tatap/app/AppUpdateManager.java):
+- [`AppUpdateManager.java`](file:///home/b-ict/kitsunetv/android/app/src/main/java/id/kitsunetv/app/AppUpdateManager.java):
   - In-App Streaming APK Download: Pengunduhan berkas APK bertanda tangan via `HttpURLConnection` dengan auto-redirect follow (`startDownload`).
   - Auto-Install via FileProvider: Peluncuran PackageInstaller resmi Android (`installApk`) tanpa memaksa pengguna membuka web browser eksternal.
   - Dialog Update: Menampilkan perbandingan versi, rincian catatan rilis (*changelog*), dan tombol aksi perbarui diletakkan di bagian bawah teks changelog.
-- [`TvFocusHelper.java`](file:///home/b-ict/tatap/android/app/src/main/java/id/tatap/app/TvFocusHelper.java):
+- [`TvFocusHelper.java`](file:///home/b-ict/kitsunetv/android/app/src/main/java/id/kitsunetv/app/TvFocusHelper.java):
   - Deteksi perangkat TV otomatis (`isTv()`), animasi scale-up fokus `1.05x`, border glow cyan, dan navigasi D-Pad terintegrasi.
-- [`HapticHelper.java`](file:///home/b-ict/tatap/android/app/src/main/java/id/tatap/app/HapticHelper.java):
+- [`HapticHelper.java`](file:///home/b-ict/kitsunetv/android/app/src/main/java/id/kitsunetv/app/HapticHelper.java):
   - Haptic feedback taktil untuk interaksi tombol dan efek getaran dinamis adegan anime.
 
 ### Windows Launcher & Web Desktop UI
-- [`launcher/main.go`](file:///home/b-ict/tatap/launcher/main.go):
+- [`launcher/main.go`](file:///home/b-ict/kitsunetv/launcher/main.go):
   - `setNativeFullscreen(hwnd, fullscreen)`: Win32 borderless monitor fullscreen switcher via `GetWindowPlacement`, `GetWindowLongW` (`GWL_STYLE`), `MonitorFromWindow`, `GetMonitorInfoW`, dan `SetWindowPos` (`WS_POPUP`).
-  - Bridge `tatap_set_fullscreen`: Binding JavaScript native webview untuk sinkronisasi fullscreen monitor instan.
-- [`frontend/js/app.js`](file:///home/b-ict/tatap/frontend/js/app.js):
+  - Bridge `kitsunetv_set_fullscreen`: Binding JavaScript native webview untuk sinkronisasi fullscreen monitor instan.
+- [`frontend/js/app.js`](file:///home/b-ict/kitsunetv/frontend/js/app.js):
   - `isDesktopEnv()`: Deteksi runtime desktop untuk mencegah pembajakan Closed Captions bawaan OS.
   - `syncFullscreenSubtitles()`: Pengendalian dual-layer subtitle dan sinkronisasi host launcher fullscreen.
   - `paintCue()`: Render cue subtitle HTML pada `#pm-subs-overlay`.
@@ -267,7 +267,7 @@ sequenceDiagram
 
 ## 5. Skema Basis Data SQLite Lokal (`anime.db`)
 
-Basis data lokal dikelola secara asinkron via `aiosqlite` di [`backend/database/__init__.py`](file:///home/b-ict/tatap/backend/database/__init__.py). Menggunakan mode `PRAGMA journal_mode=WAL;` dan optimasi RAM TV (`PRAGMA cache_size = -500;`).
+Basis data lokal dikelola secara asinkron via `aiosqlite` di [`backend/database/__init__.py`](file:///home/b-ict/kitsunetv/backend/database/__init__.py). Menggunakan mode `PRAGMA journal_mode=WAL;` dan optimasi RAM TV (`PRAGMA cache_size = -500;`).
 
 | Nama Tabel | Kolom Utama (Skema Asli) | Fungsi & Keterangan |
 | :--- | :--- | :--- |

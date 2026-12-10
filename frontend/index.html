@@ -5,7 +5,36 @@
 <title>KitsuneTV — nonton santai di lokal</title>
 <script>
   (function(){
-    var t = localStorage.getItem("tatap_theme") || "dark";
+    var migrated = "kitsunetv_storage_migrated_v1";
+    try {
+      if (localStorage.getItem(migrated) !== "1") {
+        var oldKeys = [];
+        for (var i = 0; i < localStorage.length; i++) {
+          var key = localStorage.key(i);
+          if (key && key.indexOf("tatap_") === 0) oldKeys.push(key);
+        }
+        var complete = true;
+        oldKeys.forEach(function(oldKey){
+          var newKey = "kitsunetv_" + oldKey.slice("tatap_".length);
+          try {
+            var oldValue = localStorage.getItem(oldKey);
+            if (localStorage.getItem(newKey) === null) {
+              localStorage.setItem(newKey, oldValue);
+              if (localStorage.getItem(newKey) !== oldValue) {
+                complete = false;
+                return;
+              }
+            }
+            localStorage.removeItem(oldKey);
+          } catch (e) {
+            complete = false;
+          }
+        });
+        if (complete) localStorage.setItem(migrated, "1");
+      }
+    } catch (e) {}
+    var t = "dark";
+    try { t = localStorage.getItem("kitsunetv_theme") || "dark"; } catch (e) {}
     document.documentElement.setAttribute("data-theme", t);
   })();
 </script>
@@ -15,7 +44,7 @@
 <link rel="apple-touch-icon" href="/assets/icon-512.png">
 </head>
 <body class="no-crt">
-<svg xmlns="http://www.w3.org/2000/svg" style="display:none" id="tatap-icons">
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" id="kitsunetv-icons">
   <defs>
     <!-- Brand Mark: kepala rubah KitsuneTV (geometri sama dengan ikon launcher) -->
     <symbol id="icon-brand-mark" viewBox="30 30 48 52">
@@ -457,7 +486,7 @@
       <use href="#icon-brand-mark"/>
     </svg>
     <span class="brand-name">KitsuneTV</span>
-    <span class="brand-ver" id="brand-ver">v3.1.0</span>
+    <span class="brand-ver" id="brand-ver">v4.0.0</span>
   </div>
   <nav class="nav-tabs-bar" id="nav-tabs-bar" role="navigation" aria-label="Navigasi Utama">
     <button class="nav-tab-btn active" data-view="beranda" id="tab-nav-beranda" tabindex="0">Beranda</button>
@@ -747,7 +776,7 @@
     <div class="drawer-head">
       <div class="drawer-title">
         <span class="brand-name">KitsuneTV</span>
-        <span class="dim small">v3.1.0</span>
+        <span class="dim small">v4.0.0</span>
       </div>
       <button class="icon-btn big" id="drawer-close" title="Tutup Menu (Esc)"><svg class="ui-icon"><use href="#icon-close"/></svg></button>
     </div>

@@ -13,8 +13,8 @@ HI_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, li
 XOR_KEY = b"otaku-embed-v1"
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATABASE_PATH = os.getenv("TATAP_DATABASE_PATH", os.path.join(BASE_DIR, "anime.db"))
-CACHE_DIR = os.getenv("TATAP_CACHE_DIR", os.path.join(BASE_DIR, "cache"))
+DATABASE_PATH = os.getenv("KITSUNETV_DATABASE_PATH", os.path.join(BASE_DIR, "anime.db"))
+CACHE_DIR = os.getenv("KITSUNETV_CACHE_DIR", os.path.join(BASE_DIR, "cache"))
 try:
     if os.path.dirname(DATABASE_PATH):
         os.makedirs(os.path.dirname(DATABASE_PATH), exist_ok=True)
@@ -25,5 +25,5 @@ except Exception:
 
 # Sinkron antar perangkat (Supabase milik pemilik fork). Publishable key memang boleh publik:
 # baris hanya bisa dibaca pemegang kode sinkron (RLS, supabase/migrations/*_sync_items.sql).
-SYNC_URL = os.getenv("TATAP_SYNC_URL", "https://slsmjnphuheghmomlaye.supabase.co")
-SYNC_KEY = os.getenv("TATAP_SYNC_KEY", "sb_publishable_cFP9pQNlbpf6apvlCyozsQ_3TAhEomT")
+SYNC_URL = os.getenv("KITSUNETV_SYNC_URL", "https://slsmjnphuheghmomlaye.supabase.co")
+SYNC_KEY = os.getenv("KITSUNETV_SYNC_KEY", "sb_publishable_cFP9pQNlbpf6apvlCyozsQ_3TAhEomT")

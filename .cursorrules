@@ -1,17 +1,17 @@
-# GEMINI.md / AGENTS.md — Mandatory Workspace Directives for Tatap
+# GEMINI.md / AGENTS.md — Mandatory Workspace Directives for KitsuneTV
 
 > [!CAUTION]
 > **MANDATORY INSTRUCTION FOR ALL AI CODING AGENTS (ANTIGRAVITY / GEMINI / COPILOT / CLAUDE / CURSOR):**
-> Anda berada di repositori **Tatap**. Anda **WAJIB MEMBACA DAN MEMATUHI SECARA MUTLAK** seluruh aturan yang tertuang di file `agent.md`. Pelanggaran terhadap poin-poin berikut tidak dapat ditoleransi:
+> Anda berada di repositori **KitsuneTV**. Anda **WAJIB MEMBACA DAN MEMATUHI SECARA MUTLAK** seluruh aturan yang tertuang di file `agent.md`. Pelanggaran terhadap poin-poin berikut tidak dapat ditoleransi:
 
 ---
 
 ## 1. ATURAN MUTLAK RILIS GITHUB (ZERO RAW APK / STRICT 4 OFFICIAL ASSETS)
 - **Halaman rilis GitHub HANYA BOLEH MENYEDIAKAN 4 BERKAS RESMI BERIKUT:**
-  1. `tatap-release-v<VERSION>.apk` (Official Signed Mobile APK yang ditandatangani keystore produksi `android/keystore/release.jks` dengan skema v2 & v3 verified).
-  2. `tatap-tv-release-v<VERSION>.apk` (Official Signed Android TV / Google TV APK 10-Foot UI via keystore produksi `android/keystore/release.jks`).
-  3. `tatap-windows-x64-portable.zip` (Official Windows x64 Portable build).
-  4. `Tatap-x86_64.AppImage` (Official Linux x86_64 AppImage build).
+  1. `kitsune-release-v<VERSION>.apk` (Official Signed Mobile APK yang ditandatangani keystore produksi `android/keystore/release.jks` dengan skema v2 & v3 verified).
+  2. `kitsune-tv-release-v<VERSION>.apk` (Official Signed Android TV / Google TV APK 10-Foot UI via keystore produksi `android/keystore/release.jks`).
+  3. `kitsune-windows-x64-portable.zip` (Official Windows x64 Portable build).
+  4. `Kitsune-x86_64.AppImage` (Official Linux x86_64 AppImage build).
 - **DILARANG KERAS** mengunggah atau membiarkan berkas APK mentah hasil build (`app-release.apk`, `app-debug.apk`, dsb.) berada di rilis publik GitHub.
 - **TIDAK PERNAH** meng-commit file binary APK ke dalam repositori git.
 - **Pembersihan Wajib:** Jika proses CI atau rilis sempat mengunggah berkas selain 4 aset resmi di atas, agent **WAJIB SEGERA** menghapusnya dengan:
@@ -44,7 +44,7 @@
 ---
 
 ## 5. KAIDAH MUTLAK SEMANTIC VERSIONING (SemVer 2.0.0) PADA SETIAP PATCH DAN RILIS
-- **Setiap pembaruan, patch, bugfix, dan rilis Tatap WAJIB 100% MENGIKUTI KAIDAH SemVer** (`v<MAJOR>.<MINOR>.<PATCH>`):
+- **Setiap pembaruan, patch, bugfix, dan rilis KitsuneTV WAJIB 100% MENGIKUTI KAIDAH SemVer** (`v<MAJOR>.<MINOR>.<PATCH>`):
   - **MAJOR (X.0.0):** Breaking changes arsitektur, restrukturisasi skema database SQLite tanpa kompatibilitas otomatis, atau perombakan kontrak runtime fundamental.
   - **MINOR (x.Y.0):** Penambahan fitur baru yang backward-compatible (misal: Drawer Navigation Panel, In-Player Quality Selector, Update Checker On-Demand, Provider baru, UI revamp, Android TV 10-foot UI). Reset PATCH ke 0.
   - **PATCH (x.y.Z):** Bug fixes, perbaikan kompatibilitas perangkat/mobile (seperti fullscreen iOS Safari / Android Chrome, notch cutout, immersive mode), dependensi & security patch. Dilarang merilis perbaikan tanpa increment PATCH.
@@ -52,11 +52,11 @@
   - Wajib gunakan: `python3 tools/bump_version.py <patch|minor|major>`
   - Wajib audit sebelum rilis: `python3 tools/bump_version.py --check`
   - Wajib uji automated test: `pytest tests/test_semver.py`
-  - Pastikan 4 berkas resmi siap di rilis GitHub: `tatap-release-v<VER>.apk`, `tatap-tv-release-v<VER>.apk`, `tatap-windows-x64-portable.zip`, dan `Tatap-x86_64.AppImage`.
+  - Pastikan 4 berkas resmi siap di rilis GitHub: `kitsune-release-v<VER>.apk`, `kitsune-tv-release-v<VER>.apk`, `kitsune-windows-x64-portable.zip`, dan `Kitsune-x86_64.AppImage`.
 
 ---
 
 ## 6. DOKUMENTASI DAN SOP LENGKAP
 Untuk panduan detail mengenai arsitektur, player controls, subtitle styling, dan build pipeline, baca dokumentasi lengkap di:
-👉 **[agent.md](file:///home/b-ict/tatap/agent.md)**
-👉 **[rules.md](file:///home/b-ict/tatap/rules.md)**
+👉 **[agent.md](file:///home/b-ict/kitsunetv/agent.md)**
+👉 **[rules.md](file:///home/b-ict/kitsunetv/rules.md)**

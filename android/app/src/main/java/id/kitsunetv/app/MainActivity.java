@@ -1,4 +1,4 @@
-package id.tatap.app;
+package id.kitsunetv.app;
 
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -65,7 +65,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class MainActivity extends Activity {
-    private static final String TAG = "TatapMain";
+    private static final String TAG = "KitsuneTVMain";
 
     private EditText etSearch;
     private TextView btnClearSearch;
@@ -227,7 +227,7 @@ public class MainActivity extends Activity {
         btnToggleMenu = findViewById(R.id.btn_toggle_menu);
 
         layoutTvSidebar = findViewById(R.id.layout_tv_sidebar);
-        if (TvFocusHelper.isTv(this) && "sidebar".equals(getSharedPreferences("tatap_player_prefs", MODE_PRIVATE)
+        if (TvFocusHelper.isTv(this) && "sidebar".equals(getSharedPreferences("kitsunetv_player_prefs", MODE_PRIVATE)
                 .getString("pref_tv_menu_style", "atas"))) {
             applyTvSidebarLayout();
         }
@@ -991,7 +991,7 @@ public class MainActivity extends Activity {
                         executeCommand(raw.substring(1).trim());
                     } else {
                         if (isSafeModeEnabled() && isVulgarKeyword(raw)) {
-                            showCommandOutput("> tatap$ Kata kunci dibatasi dalam Mode Aman. Matikan dengan :safemode off", true);
+                            showCommandOutput("> kitsunetv$ Kata kunci dibatasi dalam Mode Aman. Matikan dengan :safemode off", true);
                             Toast.makeText(this, "Pencarian dibatasi dalam Mode Aman (:safemode off)", Toast.LENGTH_SHORT).show();
                             return true;
                         }
@@ -1003,7 +1003,7 @@ public class MainActivity extends Activity {
                         hasPagingInfo = false;
                         updateTabButtons();
                         updateActiveFilterBar();
-                        showCommandOutput("> tatap$ cari \"" + raw + "\"", false);
+                        showCommandOutput("> kitsunetv$ cari \"" + raw + "\"", false);
                         fetchData();
                     }
                 }
@@ -2283,7 +2283,7 @@ public class MainActivity extends Activity {
         switchView(targetTab);
         updateActiveFilterBar();
         // TV: chip aktif sudah menunjukkan tampilan; banner terminal lama tidak dipakai di desain KitsuneTV.
-        if (!TvFocusHelper.isTv(this)) showCommandOutput("> tatap$ Tampilan diatur ke: " + targetTab.toUpperCase(), false);
+        if (!TvFocusHelper.isTv(this)) showCommandOutput("> kitsunetv$ Tampilan diatur ke: " + targetTab.toUpperCase(), false);
     }
 
     private void executeCommand(String commandLine) {
@@ -2296,7 +2296,7 @@ public class MainActivity extends Activity {
             case "help":
             case "bantuan":
             case "?":
-                showCommandOutput("> tatap$ :help [Membuka Terminal Bantuan]", false);
+                showCommandOutput("> kitsunetv$ :help [Membuka Terminal Bantuan]", false);
                 showCommandHelpDialog();
                 break;
 
@@ -2308,7 +2308,7 @@ public class MainActivity extends Activity {
                 if (!args.isEmpty()) {
                     handleSeasonFilterCommand(parts);
                 } else {
-                    showCommandOutput("> tatap$ Gunakan format: :season <winter|spring|summer|fall> <tahun>", true);
+                    showCommandOutput("> kitsunetv$ Gunakan format: :season <winter|spring|summer|fall> <tahun>", true);
                     Toast.makeText(this, "Format: :season <winter|spring|summer|fall> <tahun> (Contoh: :season fall 2024)", Toast.LENGTH_LONG).show();
                 }
                 break;
@@ -2343,7 +2343,7 @@ public class MainActivity extends Activity {
                 break;
 
             case "filter":
-                showCommandOutput("> tatap$ :filter [Membuka Filter Katalog]", false);
+                showCommandOutput("> kitsunetv$ :filter [Membuka Filter Katalog]", false);
                 showCatalogFilterDialog();
                 break;
 
@@ -2351,7 +2351,7 @@ public class MainActivity extends Activity {
             case "search":
                 if (!args.isEmpty()) {
                     if (isSafeModeEnabled() && isVulgarKeyword(args)) {
-                        showCommandOutput("> tatap$ :cari [Dibatasi: Mode Aman aktif. Matikan dengan :safemode off]", true);
+                        showCommandOutput("> kitsunetv$ :cari [Dibatasi: Mode Aman aktif. Matikan dengan :safemode off]", true);
                         Toast.makeText(this, "Pencarian dibatasi dalam Mode Aman (:safemode off)", Toast.LENGTH_SHORT).show();
                         break;
                     }
@@ -2363,10 +2363,10 @@ public class MainActivity extends Activity {
                     hasPagingInfo = false;
                     updateTabButtons();
                     updateActiveFilterBar();
-                    showCommandOutput("> tatap$ :cari \"" + args + "\" [Mencari...]", false);
+                    showCommandOutput("> kitsunetv$ :cari \"" + args + "\" [Mencari...]", false);
                     fetchData();
                 } else {
-                    showCommandOutput("> tatap$ :cari [Gagal: Butuh kata kunci judul]", true);
+                    showCommandOutput("> kitsunetv$ :cari [Gagal: Butuh kata kunci judul]", true);
                     Toast.makeText(this, "Gunakan: :cari <judul>", Toast.LENGTH_SHORT).show();
                 }
                 break;
@@ -2377,11 +2377,11 @@ public class MainActivity extends Activity {
                     int p = Integer.parseInt(args);
                     if (p >= 1) {
                         currentPage = p;
-                        showCommandOutput("> tatap$ :page " + p + " [Lompat ke Halaman " + p + "]", false);
+                        showCommandOutput("> kitsunetv$ :page " + p + " [Lompat ke Halaman " + p + "]", false);
                         fetchData();
                     }
                 } catch (Exception e) {
-                    showCommandOutput("> tatap$ :page [Gagal: Masukkan nomor halaman yang valid]", true);
+                    showCommandOutput("> kitsunetv$ :page [Gagal: Masukkan nomor halaman yang valid]", true);
                 }
                 break;
 
@@ -2431,7 +2431,7 @@ public class MainActivity extends Activity {
             case "bookmark":
             case "bookmarks":
                 resetFiltersToTab("favorit");
-                showCommandOutput("> tatap$ :favorit [Menampilkan Anime Favorit]", false);
+                showCommandOutput("> kitsunetv$ :favorit [Menampilkan Anime Favorit]", false);
                 break;
 
             case "logs":
@@ -2456,13 +2456,13 @@ public class MainActivity extends Activity {
                 break;
 
             default:
-                showCommandOutput("> tatap$ Perintah tidak dikenal: :" + cmd + " (Ketik :help)", true);
+                showCommandOutput("> kitsunetv$ Perintah tidak dikenal: :" + cmd + " (Ketik :help)", true);
                 break;
         }
     }
 
     private void handleHapticCommand(String args) {
-        SharedPreferences sp = getSharedPreferences("tatap_player_prefs", MODE_PRIVATE);
+        SharedPreferences sp = getSharedPreferences("kitsunetv_player_prefs", MODE_PRIVATE);
         String trimmed = (args != null) ? args.trim().toLowerCase() : "";
 
         if (trimmed.startsWith("scene") || trimmed.startsWith("adegan")) {
@@ -2481,7 +2481,7 @@ public class MainActivity extends Activity {
                 HapticHelper.performHeavyClick(btnToggleMenu);
             }
             String stScene = targetScene ? "AKTIF" : "MATI";
-            showCommandOutput("> tatap$ :haptic scene " + (targetScene ? "on" : "off") + " [Getaran Adegan Audio: " + stScene + "]", false);
+            showCommandOutput("> kitsunetv$ :haptic scene " + (targetScene ? "on" : "off") + " [Getaran Adegan Audio: " + stScene + "]", false);
             Toast.makeText(this, "Getaran Adegan Audio: " + (targetScene ? "Aktif" : "Mati"), Toast.LENGTH_SHORT).show();
             return;
         }
@@ -2489,7 +2489,7 @@ public class MainActivity extends Activity {
         if ("status".equals(trimmed)) {
             boolean uiHaptic = sp.getBoolean("pref_general_haptic", sp.getBoolean("pref_haptic", true));
             boolean sceneHaptic = sp.getBoolean("pref_scene_haptic", false);
-            showCommandOutput("> tatap$ [STATUS HAPTIK] UI: " + (uiHaptic ? "AKTIF" : "MATI") + " | Adegan Audio: " + (sceneHaptic ? "AKTIF" : "MATI"), false);
+            showCommandOutput("> kitsunetv$ [STATUS HAPTIK] UI: " + (uiHaptic ? "AKTIF" : "MATI") + " | Adegan Audio: " + (sceneHaptic ? "AKTIF" : "MATI"), false);
             return;
         }
 
@@ -2507,12 +2507,12 @@ public class MainActivity extends Activity {
             HapticHelper.performHeavyClick(btnToggleMenu);
         }
         String statusStr = target ? "AKTIF" : "MATI";
-        showCommandOutput("> tatap$ :haptic " + (target ? "on" : "off") + " [Getaran Sentuh UI: " + statusStr + "]", false);
+        showCommandOutput("> kitsunetv$ :haptic " + (target ? "on" : "off") + " [Getaran Sentuh UI: " + statusStr + "]", false);
         Toast.makeText(this, "Getaran Sentuh UI: " + (target ? "Aktif" : "Mati"), Toast.LENGTH_SHORT).show();
     }
 
     public boolean isSafeModeEnabled() {
-        SharedPreferences sp = getSharedPreferences("tatap_player_prefs", MODE_PRIVATE);
+        SharedPreferences sp = getSharedPreferences("kitsunetv_player_prefs", MODE_PRIVATE);
         return sp.getBoolean("pref_safemode", true);
     }
 
@@ -2559,7 +2559,7 @@ public class MainActivity extends Activity {
     }
 
     private void handleSafeModeCommand(String args) {
-        SharedPreferences sp = getSharedPreferences("tatap_player_prefs", MODE_PRIVATE);
+        SharedPreferences sp = getSharedPreferences("kitsunetv_player_prefs", MODE_PRIVATE);
         String trimmed = (args != null) ? args.trim().toLowerCase() : "";
         boolean current = sp.getBoolean("pref_safemode", true);
         boolean target;
@@ -2577,7 +2577,7 @@ public class MainActivity extends Activity {
         tabDataCache.clear();
         syncBackendSafeMode(target);
         String statusStr = target ? "AKTIF" : "MATI";
-        showCommandOutput("> tatap$ :safemode " + (target ? "on" : "off") + " [Mode Aman: " + statusStr + (target ? " - Konten vulgar/ecchi disembunyikan" : " - Konten ecchi/dewasa diizinkan") + "]", false);
+        showCommandOutput("> kitsunetv$ :safemode " + (target ? "on" : "off") + " [Mode Aman: " + statusStr + (target ? " - Konten vulgar/ecchi disembunyikan" : " - Konten ecchi/dewasa diizinkan") + "]", false);
         Toast.makeText(this, "Mode Aman: " + (target ? "Aktif" : "Mati"), Toast.LENGTH_SHORT).show();
         fetchData();
     }
@@ -2606,7 +2606,7 @@ public class MainActivity extends Activity {
         if (parts.length >= 2) {
             String sName = parts[1].toLowerCase();
             if (!sName.matches("^(winter|spring|summer|fall)$")) {
-                showCommandOutput("> tatap$ Musim harus: winter, spring, summer, fall", true);
+                showCommandOutput("> kitsunetv$ Musim harus: winter, spring, summer, fall", true);
                 Toast.makeText(this, "Musim valid: winter, spring, summer, fall. Contoh: :season fall 2024", Toast.LENGTH_LONG).show();
                 return;
             }
@@ -2622,17 +2622,17 @@ public class MainActivity extends Activity {
             currentPage = 1;
             updateTabButtons();
             updateActiveFilterBar();
-            showCommandOutput("> tatap$ :season " + sName + " " + sYear + " [Filter Diterapkan]", false);
+            showCommandOutput("> kitsunetv$ :season " + sName + " " + sYear + " [Filter Diterapkan]", false);
             fetchData();
         } else {
-            showCommandOutput("> tatap$ Format: :season <winter|spring|summer|fall> <tahun>", true);
+            showCommandOutput("> kitsunetv$ Format: :season <winter|spring|summer|fall> <tahun>", true);
         }
     }
 
     private void setGenreFilter(String genreSlugOrTitle) {
         String slug = genreSlugOrTitle.toLowerCase().trim().replace(" ", "-");
         if (isSafeModeEnabled() && (slug.contains("ecchi") || slug.contains("erotica") || slug.contains("magical-sex-shift") || slug.contains("hentai"))) {
-            showCommandOutput("> tatap$ Genre ini disembunyikan dalam Mode Aman. Matikan dengan :safemode off", true);
+            showCommandOutput("> kitsunetv$ Genre ini disembunyikan dalam Mode Aman. Matikan dengan :safemode off", true);
             Toast.makeText(this, "Genre disembunyikan dalam Mode Aman (:safemode off)", Toast.LENGTH_SHORT).show();
             return;
         }
@@ -2641,7 +2641,7 @@ public class MainActivity extends Activity {
         currentPage = 1;
         updateTabButtons();
         updateActiveFilterBar();
-        showCommandOutput("> tatap$ :genre " + currentGenre + " [Filter Genre Aktif]", false);
+        showCommandOutput("> kitsunetv$ :genre " + currentGenre + " [Filter Genre Aktif]", false);
         fetchData();
     }
 
@@ -2859,7 +2859,7 @@ public class MainActivity extends Activity {
                 currentView = "katalog";
                 updateTabButtons();
                 updateActiveFilterBar();
-                showCommandOutput("> tatap$ Filter katalog direset ke Terpopuler", false);
+                showCommandOutput("> kitsunetv$ Filter katalog direset ke Terpopuler", false);
                 fetchData();
             });
             TvFocusHelper.attachFocusScale(btnReset, 1.05f, 4f);
@@ -2878,7 +2878,7 @@ public class MainActivity extends Activity {
                 currentView = "katalog";
                 updateTabButtons();
                 updateActiveFilterBar();
-                showCommandOutput("> tatap$ " + getCatalogFilterSummary() + " [Diterapkan]", false);
+                showCommandOutput("> kitsunetv$ " + getCatalogFilterSummary() + " [Diterapkan]", false);
                 fetchData();
             });
             TvFocusHelper.attachFocusScale(btnApply, 1.05f, 4f);
@@ -2901,7 +2901,7 @@ public class MainActivity extends Activity {
             etSearch.setText(":season fall 2024");
             etSearch.setSelection(etSearch.getText().length());
             activateSearchInput();
-            showCommandOutput("> tatap$ Silakan tentukan musim & tahun lalu tekan Enter", false);
+            showCommandOutput("> kitsunetv$ Silakan tentukan musim & tahun lalu tekan Enter", false);
         });
 
         dialog.findViewById(R.id.cmd_item_source).setOnClickListener(v -> {
@@ -2957,7 +2957,7 @@ public class MainActivity extends Activity {
         if (itemSafeMode != null) {
             TextView tvBadge = dialog.findViewById(R.id.tv_safemode_badge);
             TextView tvDesc = dialog.findViewById(R.id.tv_safemode_desc);
-            SharedPreferences sp = getSharedPreferences("tatap_player_prefs", MODE_PRIVATE);
+            SharedPreferences sp = getSharedPreferences("kitsunetv_player_prefs", MODE_PRIVATE);
             Runnable updateSafeModeUI = () -> {
                 boolean isEnabled = sp.getBoolean("pref_safemode", true);
                 if (tvBadge != null) {
@@ -2982,7 +2982,7 @@ public class MainActivity extends Activity {
                 }
                 tabDataCache.clear();
                 syncBackendSafeMode(newSafeMode);
-                showCommandOutput("> tatap$ :safemode " + (newSafeMode ? "on" : "off") + " [Mode Aman: " + (newSafeMode ? "AKTIF" : "MATI") + "]", false);
+                showCommandOutput("> kitsunetv$ :safemode " + (newSafeMode ? "on" : "off") + " [Mode Aman: " + (newSafeMode ? "AKTIF" : "MATI") + "]", false);
                 Toast.makeText(this, "Mode Aman: " + (newSafeMode ? "Aktif" : "Mati"), Toast.LENGTH_SHORT).show();
                 fetchData();
             });
@@ -2994,7 +2994,7 @@ public class MainActivity extends Activity {
         } else if (itemHaptic != null) {
             TextView tvBadge = dialog.findViewById(R.id.tv_haptic_badge);
             TextView tvDesc = dialog.findViewById(R.id.tv_haptic_desc);
-            SharedPreferences sp = getSharedPreferences("tatap_player_prefs", MODE_PRIVATE);
+            SharedPreferences sp = getSharedPreferences("kitsunetv_player_prefs", MODE_PRIVATE);
             Runnable updateHapticUI = () -> {
                 boolean isEnabled = sp.getBoolean("pref_general_haptic", sp.getBoolean("pref_haptic", true));
                 if (tvBadge != null) {
@@ -3015,7 +3015,7 @@ public class MainActivity extends Activity {
                 if (newHaptic) {
                     HapticHelper.performHeavyClick(v);
                 }
-                showCommandOutput("> tatap$ :haptic " + (newHaptic ? "on" : "off") + " [Getaran Sentuh UI: " + (newHaptic ? "AKTIF" : "MATI") + "]", false);
+                showCommandOutput("> kitsunetv$ :haptic " + (newHaptic ? "on" : "off") + " [Getaran Sentuh UI: " + (newHaptic ? "AKTIF" : "MATI") + "]", false);
                 Toast.makeText(this, "Getaran Sentuh UI: " + (newHaptic ? "Aktif" : "Mati"), Toast.LENGTH_SHORT).show();
             });
         }
@@ -3026,7 +3026,7 @@ public class MainActivity extends Activity {
         } else if (itemTvLayout != null) {
             // Tata letak Beranda TV, berputar Modern -> Grid -> Klasik setiap kali OK.
             TextView tvBadge = dialog.findViewById(R.id.tv_tvlayout_badge);
-            SharedPreferences sp = getSharedPreferences("tatap_player_prefs", MODE_PRIVATE);
+            SharedPreferences sp = getSharedPreferences("kitsunetv_player_prefs", MODE_PRIVATE);
             Runnable updateUI = () -> {
                 String mode = TvFocusHelper.homeLayout(this);
                 if (tvBadge != null) {
@@ -3051,7 +3051,7 @@ public class MainActivity extends Activity {
         if (itemTvMenu != null && !TvFocusHelper.isTv(this)) {
             itemTvMenu.setVisibility(View.GONE);
         } else if (itemTvMenu != null) {
-            SharedPreferences menuSp = getSharedPreferences("tatap_player_prefs", MODE_PRIVATE);
+            SharedPreferences menuSp = getSharedPreferences("kitsunetv_player_prefs", MODE_PRIVATE);
             boolean sidebar = "sidebar".equals(menuSp.getString("pref_tv_menu_style", "atas"));
             TextView menuBadge = dialog.findViewById(R.id.tv_tvmenu_badge);
             if (menuBadge != null) menuBadge.setText(sidebar ? "Sidebar" : "Atas");
@@ -3304,7 +3304,7 @@ public class MainActivity extends Activity {
         }
 
         if (args.isEmpty()) {
-            showCommandOutput("> tatap$ Membaca status AI Translate...", false);
+            showCommandOutput("> kitsunetv$ Membaca status AI Translate...", false);
             new Thread(() -> {
                 try {
                     HttpURLConnection conn = (HttpURLConnection) new URL("http://127.0.0.1:8767/api/settings").openConnection();
@@ -3323,12 +3323,12 @@ public class MainActivity extends Activity {
                     String url = d.optString("translate_apiurl", "https://generativelanguage.googleapis.com/v1beta/openai");
 
                     runOnUiThread(() -> {
-                        String out = "> tatap$ [AI STATUS] apikey: " + maskKey(key) + " | model: " + model;
+                        String out = "> kitsunetv$ [AI STATUS] apikey: " + maskKey(key) + " | model: " + model;
                         showCommandOutput(out, false);
                         showAiSettingsDialog();
                     });
                 } catch (Exception e) {
-                    runOnUiThread(() -> showCommandOutput("> tatap$ [ERROR] Gagal membaca setelan: " + e.getMessage(), true));
+                    runOnUiThread(() -> showCommandOutput("> kitsunetv$ [ERROR] Gagal membaca setelan: " + e.getMessage(), true));
                 }
             }).start();
             return;
@@ -3349,9 +3349,9 @@ public class MainActivity extends Activity {
                         JSONObject d = res.optJSONObject("data");
                         if (d == null) d = res;
                         String p = d.optString("translate_custom_prompt", "");
-                        runOnUiThread(() -> showCommandOutput("> tatap$ [AI PROMPT] " + (p.isEmpty() ? "(default fansub)" : p), false));
+                        runOnUiThread(() -> showCommandOutput("> kitsunetv$ [AI PROMPT] " + (p.isEmpty() ? "(default fansub)" : p), false));
                     } catch (Exception e) {
-                        runOnUiThread(() -> showCommandOutput("> tatap$ [ERROR] " + e.getMessage(), true));
+                        runOnUiThread(() -> showCommandOutput("> kitsunetv$ [ERROR] " + e.getMessage(), true));
                     }
                 }).start();
                 return;
@@ -3432,11 +3432,11 @@ public class MainActivity extends Activity {
                 conn.getOutputStream().write(payload.toString().getBytes("UTF-8"));
                 conn.getInputStream().close();
                 runOnUiThread(() -> {
-                    showCommandOutput("> tatap$ [OK] " + successMsg, false);
+                    showCommandOutput("> kitsunetv$ [OK] " + successMsg, false);
                     Toast.makeText(this, successMsg, Toast.LENGTH_SHORT).show();
                 });
             } catch (Exception e) {
-                runOnUiThread(() -> showCommandOutput("> tatap$ [ERROR] Gagal menyimpan: " + e.getMessage(), true));
+                runOnUiThread(() -> showCommandOutput("> kitsunetv$ [ERROR] Gagal menyimpan: " + e.getMessage(), true));
             }
         }).start();
     }
@@ -3520,7 +3520,7 @@ public class MainActivity extends Activity {
                 if (err != null) return err;
                 runOnUiThread(() -> {
                     qr.dismiss();
-                    showCommandOutput("> tatap$ [OK] " + what + " diterima dari HP", false);
+                    showCommandOutput("> kitsunetv$ [OK] " + what + " diterima dari HP", false);
                     Toast.makeText(MainActivity.this, doneToast, Toast.LENGTH_LONG).show();
                 });
                 return null;
@@ -4110,7 +4110,7 @@ public class MainActivity extends Activity {
     }
 
     private boolean isAnipmSourcePreferred() {
-        return getSharedPreferences("tatap_player_prefs", MODE_PRIVATE).getBoolean("pref_source_anipm", false);
+        return getSharedPreferences("kitsunetv_player_prefs", MODE_PRIVATE).getBoolean("pref_source_anipm", false);
     }
 
     private static String sourceLabel(String src) {
@@ -4141,16 +4141,16 @@ public class MainActivity extends Activity {
         }
         // ani.pm hanya pilihan pemutar di perangkat ini; preferred_source backend (katalog,
         // pencarian, failover) tetap sumber stream terakhir karena backend tidak mengenal "anipm".
-        getSharedPreferences("tatap_player_prefs", MODE_PRIVATE).edit()
+        getSharedPreferences("kitsunetv_player_prefs", MODE_PRIVATE).edit()
                 .putBoolean("pref_source_anipm", "anipm".equals(newSrc)).apply();
         if ("anipm".equals(newSrc)) {
-            showCommandOutput("> tatap$ [OK] Sumber diubah ke ani.pm (embed). Judul yang tidak ada di ani.pm memakai "
+            showCommandOutput("> kitsunetv$ [OK] Sumber diubah ke ani.pm (embed). Judul yang tidak ada di ani.pm memakai "
                     + sourceLabel(currentPreferredSource), false);
             return;
         }
         currentPreferredSource = newSrc;
 
-        showCommandOutput("> tatap$ :source " + newSrc + " [Mengalihkan sumber...]", false);
+        showCommandOutput("> kitsunetv$ :source " + newSrc + " [Mengalihkan sumber...]", false);
 
         new Thread(() -> {
             try {
@@ -4164,18 +4164,18 @@ public class MainActivity extends Activity {
                 conn.getInputStream().close();
                 runOnUiThread(() -> {
                     String label = sourceLabel(newSrc);
-                    showCommandOutput("> tatap$ [OK] Sumber default berhasil diubah ke " + label, false);
+                    showCommandOutput("> kitsunetv$ [OK] Sumber default berhasil diubah ke " + label, false);
                     tabDataCache.clear();
                     fetchData();
                 });
             } catch (Exception e) {
-                runOnUiThread(() -> showCommandOutput("> tatap$ [ERROR] Gagal ubah sumber: " + e.getMessage(), true));
+                runOnUiThread(() -> showCommandOutput("> kitsunetv$ [ERROR] Gagal ubah sumber: " + e.getMessage(), true));
             }
         }).start();
     }
 
     private void checkBackendStatus() {
-        showCommandOutput("> tatap$ :ping [Memeriksa 127.0.0.1:8767...]", false);
+        showCommandOutput("> kitsunetv$ :ping [Memeriksa 127.0.0.1:8767...]", false);
         updateBackendStatusUI(0);
         new Thread(() -> {
             try {
@@ -4189,16 +4189,16 @@ public class MainActivity extends Activity {
                     if (code == 200) {
                         lastPingMs = elapsed;
                         updateBackendStatusUI(1);
-                        showCommandOutput("> tatap$ [PONG] Backend ONLINE (127.0.0.1:8767 OK, " + elapsed + "ms)", false);
+                        showCommandOutput("> kitsunetv$ [PONG] Backend ONLINE (127.0.0.1:8767 OK, " + elapsed + "ms)", false);
                     } else {
                         updateBackendStatusUI(2);
-                        showCommandOutput("> tatap$ [WARN] Backend responded HTTP " + code, true);
+                        showCommandOutput("> kitsunetv$ [WARN] Backend responded HTTP " + code, true);
                     }
                 });
             } catch (Exception e) {
                 runOnUiThread(() -> {
                     updateBackendStatusUI(2);
-                    showCommandOutput("> tatap$ [OFFLINE] Backend tidak terhubung: " + e.getMessage(), true);
+                    showCommandOutput("> kitsunetv$ [OFFLINE] Backend tidak terhubung: " + e.getMessage(), true);
                 });
             }
         }).start();
@@ -4475,7 +4475,7 @@ public class MainActivity extends Activity {
             } catch (Throwable t) {
                 Log.e(TAG, "Error startEmbeddedBackend: " + t.getMessage(), t);
                 runOnUiThread(() -> {
-                    showCommandOutput("> tatap$ Gagal start backend: " + t.getMessage(), true);
+                    showCommandOutput("> kitsunetv$ Gagal start backend: " + t.getMessage(), true);
                 });
             }
         }).start();
@@ -4511,7 +4511,7 @@ public class MainActivity extends Activity {
             } else {
                 runOnUiThread(() -> {
                     updateBackendStatusUI(2);
-                    showCommandOutput("> tatap$ Server butuh inisialisasi lebih lama. Ketuk badge status untuk mencoba ulang.", true);
+                    showCommandOutput("> kitsunetv$ Server butuh inisialisasi lebih lama. Ketuk badge status untuk mencoba ulang.", true);
                     if (btnStatusPower != null) {
                         btnStatusPower.setOnClickListener(v -> {
                             updateBackendStatusUI(0);
@@ -4680,7 +4680,7 @@ public class MainActivity extends Activity {
                         if (pbLoading != null) pbLoading.setVisibility(View.GONE);
                         if (swipeRefreshLayout != null) swipeRefreshLayout.setRefreshing(false);
                         if (rvGrid != null) rvGrid.setAlpha(1.0f);
-                        showCommandOutput("> tatap$ [ERROR] " + err, true);
+                        showCommandOutput("> kitsunetv$ [ERROR] " + err, true);
                         if (adapter.getItemCount() == 0) {
                             if (layoutPagination != null) layoutPagination.setVisibility(View.GONE);
                             if (layoutEmptyState != null) {
@@ -4699,7 +4699,7 @@ public class MainActivity extends Activity {
                     if (pbLoading != null) pbLoading.setVisibility(View.GONE);
                     if (swipeRefreshLayout != null) swipeRefreshLayout.setRefreshing(false);
                     if (rvGrid != null) rvGrid.setAlpha(1.0f);
-                    showCommandOutput("> tatap$ [ERROR] Gagal terhubung: " + e.getMessage(), true);
+                    showCommandOutput("> kitsunetv$ [ERROR] Gagal terhubung: " + e.getMessage(), true);
                     if (adapter.getItemCount() == 0) {
                         if (layoutPagination != null) layoutPagination.setVisibility(View.GONE);
                         if (layoutEmptyState != null) {
@@ -4826,7 +4826,7 @@ public class MainActivity extends Activity {
                 if (conn != null) conn.disconnect();
                 prefetchInFlight.remove(key);
             }
-        }, "TatapPrefetchPage");
+        }, "KitsuneTVPrefetchPage");
         t.setPriority(Thread.MIN_PRIORITY);
         t.start();
     }
@@ -5059,7 +5059,7 @@ public class MainActivity extends Activity {
     }
 
     private void clearWatchHistory() {
-        showCommandOutput("> tatap$ Menghapus riwayat tontonan...", false);
+        showCommandOutput("> kitsunetv$ Menghapus riwayat tontonan...", false);
         new Thread(() -> {
             try {
                 HttpURLConnection conn = (HttpURLConnection) new URL("http://127.0.0.1:8767/api/history").openConnection();
@@ -5068,16 +5068,16 @@ public class MainActivity extends Activity {
                 conn.getResponseCode();
                 conn.disconnect();
 
-                getSharedPreferences("tatap_history", Context.MODE_PRIVATE).edit().clear().apply();
+                getSharedPreferences("kitsunetv_history", Context.MODE_PRIVATE).edit().clear().apply();
 
                 runOnUiThread(() -> {
-                    showCommandOutput("> tatap$ [OK] Seluruh riwayat tontonan berhasil dibersihkan", false);
+                    showCommandOutput("> kitsunetv$ [OK] Seluruh riwayat tontonan berhasil dibersihkan", false);
                     if ("riwayat".equals(currentView)) {
                         fetchData();
                     }
                 });
             } catch (Exception e) {
-                runOnUiThread(() -> showCommandOutput("> tatap$ [ERROR] Gagal hapus riwayat: " + e.getMessage(), true));
+                runOnUiThread(() -> showCommandOutput("> kitsunetv$ [ERROR] Gagal hapus riwayat: " + e.getMessage(), true));
             }
         }).start();
     }

@@ -4,8 +4,8 @@ import re
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "android" / "app" / "src" / "main"
-PLAYER = (APP / "java" / "id" / "tatap" / "app" / "PlayerActivity.java").read_text(encoding="utf-8")
-ADAPTER = (APP / "java" / "id" / "tatap" / "app" / "AnimeAdapter.java").read_text(encoding="utf-8")
+PLAYER = (APP / "java" / "id" / "kitsunetv" / "app" / "PlayerActivity.java").read_text(encoding="utf-8")
+ADAPTER = (APP / "java" / "id" / "kitsunetv" / "app" / "AnimeAdapter.java").read_text(encoding="utf-8")
 CSS = (ROOT / "frontend" / "css" / "style.css").read_text(encoding="utf-8")
 
 
@@ -45,9 +45,9 @@ def test_web_detail_close_pill_and_mobile_switch():
     assert ".set-row > .set-label { flex: 1 1 200px; }" in CSS
 
 
-MAIN = (APP / "java" / "id" / "tatap" / "app" / "MainActivity.java").read_text(encoding="utf-8")
-DETAIL = (APP / "java" / "id" / "tatap" / "app" / "DetailActivity.java").read_text(encoding="utf-8")
-PALETTE = (APP / "java" / "id" / "tatap" / "app" / "Palette.java").read_text(encoding="utf-8")
+MAIN = (APP / "java" / "id" / "kitsunetv" / "app" / "MainActivity.java").read_text(encoding="utf-8")
+DETAIL = (APP / "java" / "id" / "kitsunetv" / "app" / "DetailActivity.java").read_text(encoding="utf-8")
+PALETTE = (APP / "java" / "id" / "kitsunetv" / "app" / "Palette.java").read_text(encoding="utf-8")
 
 
 def test_round2_watched_only_near_end():

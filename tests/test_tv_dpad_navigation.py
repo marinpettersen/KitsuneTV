@@ -1,5 +1,5 @@
 """
-Test suite untuk memverifikasi spesifikasi navigasi D-Pad TV (10-Foot UI) pada repositori Tatap:
+Test suite untuk memverifikasi spesifikasi navigasi D-Pad TV (10-Foot UI) pada repositori KitsuneTV:
 1. Zero Orphan Focus & Focus History Stack (TvNavigationManager)
 2. Geometric / Dynamic Grid Spatial Navigation (getSpatialTarget & edge-case row clamping)
 3. Player HUD State Machine (PLAYER_IDLE, PLAYER_HUD_ACTIVE, PLAYER_MODAL_ACTIVE & 4-second autohide)
@@ -16,7 +16,7 @@ STYLE_CSS = FRONTEND_DIR / "css" / "style.css"
 TERM_JS = FRONTEND_DIR / "js" / "term.js"
 APP_JS = FRONTEND_DIR / "js" / "app.js"
 INDEX_HTML = FRONTEND_DIR / "index.html"
-MAIN_ACTIVITY = REPO_ROOT / "android" / "app" / "src" / "main" / "java" / "id" / "tatap" / "app" / "MainActivity.java"
+MAIN_ACTIVITY = REPO_ROOT / "android" / "app" / "src" / "main" / "java" / "id" / "kitsunetv" / "app" / "MainActivity.java"
 
 
 def test_tv_navigation_manager_zero_orphan_focus_and_history_stack():
@@ -124,7 +124,7 @@ def test_tv_sidebar_layout_root_id_and_no_squashing():
 
 def test_detail_episode_clean_number_only_indicator():
     """Memastikan kartu episode pada DetailActivity hanya menampilkan nomor episode bersih tanpa label badge teks yang berantakan."""
-    detail_java = REPO_ROOT / "android" / "app" / "src" / "main" / "java" / "id" / "tatap" / "app" / "DetailActivity.java"
+    detail_java = REPO_ROOT / "android" / "app" / "src" / "main" / "java" / "id" / "kitsunetv" / "app" / "DetailActivity.java"
     content = detail_java.read_text(encoding="utf-8")
     assert "holder.tvBadge.setVisibility(View.GONE)" in content
     assert "Last played episode: Apple System Blue (Nomor Saja)" in content
