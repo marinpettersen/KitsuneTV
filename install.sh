@@ -1,9 +1,9 @@
 #!/bin/bash
-# Tatap - script pemasangan (sekali saja).
+# KitsuneTV - script pemasangan (sekali saja).
 set -e
 cd "$(dirname "$0")"
 
-echo "=== Tatap: pemasangan ==="
+echo "=== KitsuneTV: pemasangan ==="
 
 if ! command -v python3 >/dev/null 2>&1; then
   echo "Butuh python3 (versi 3.11+). Pasang dulu lalu ulangi."

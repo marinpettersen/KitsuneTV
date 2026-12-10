@@ -1,13 +1,13 @@
-# AGENTS.md — Tatap Engineering & Collaboration Workflow (Master Directives)
+# AGENTS.md — KitsuneTV Engineering & Collaboration Workflow (Master Directives)
 
 > [!CAUTION]
 > **DIREKTIF MUTLAK & PATEN UNTUK SEMUA AI AGENTIC TOOLS (ANTIGRAVITY / GEMINI / CURSOR / COPILOT / CLAUDE):**
-> 1. **APLIKASI ANDROID-BASED WAJIB SELALU DITANDATANGANI (SIGNED APK ONLY):** Seluruh file Android APK (`tatap-release-v<VERSION>.apk` dan `tatap-tv-release-v<VERSION>.apk`) **MUTLAK WAJIB DITANDATANGANI** dengan keystore resmi produksi (`android/keystore/release.jks`) via skema signature `v1SigningEnabled true` dan `v2SigningEnabled true`. DILARANG KERAS merilis APK unsigned, debug, atau mentah!
+> 1. **APLIKASI ANDROID-BASED WAJIB SELALU DITANDATANGANI (SIGNED APK ONLY):** Seluruh file Android APK (`kitsune-release-v<VERSION>.apk` dan `kitsune-tv-release-v<VERSION>.apk`) **MUTLAK WAJIB DITANDATANGANI** dengan keystore resmi produksi (`android/keystore/release.jks`) via skema signature `v1SigningEnabled true` dan `v2SigningEnabled true`. DILARANG KERAS merilis APK unsigned, debug, atau mentah!
 > 2. **STRICT 4 OFFICIAL ASSETS ON GITHUB RELEASE:** Rilis GitHub publik HANYA boleh memuat 4 aset resmi berikut:
->    - `tatap-release-v<VERSION>.apk` (Signed Official Mobile APK)
->    - `tatap-tv-release-v<VERSION>.apk` (Signed Official Android TV / Google TV APK)
->    - `tatap-windows-x64-portable.zip` (Official Windows Portable)
->    - `Tatap-x86_64.AppImage` (Official Linux AppImage)
+>    - `kitsune-release-v<VERSION>.apk` (Signed Official Mobile APK)
+>    - `kitsune-tv-release-v<VERSION>.apk` (Signed Official Android TV / Google TV APK)
+>    - `kitsune-windows-x64-portable.zip` (Official Windows Portable)
+>    - `Kitsune-x86_64.AppImage` (Official Linux AppImage)
 >    Tambahan resmi dari `desktop.yml` (Tauri): `KitsuneTV_<VERSION>_x64-setup.exe` dan `KitsuneTV_<VERSION>_x64_en-US.msi` (installer Windows, belum ditandatangani). Keduanya sah dan tidak boleh dihapus sebagai "aset tak resmi".
 >    Jika terdapat berkas mentah (`app-release.apk`, `app-debug.apk`), agent WAJIB segera menghapusnya (`gh release delete-asset`).
 > 3. **WORKFLOW PATEN SEMVER 2.0.0 & DOKUMENTASI CHANGELOG.md:** Setiap patch/fitur/rilis WAJIB mengikuti SemVer 2.0.0 atomik melalui `python3 tools/bump_version.py <patch|minor|major>` dan lulus seluruh test suite `pytest tests/test_semver.py`. **SETIAP ADA PERUBAHAN** (penambahan fitur, perbaikan bug, maupun refaktor), agent **MUTLAK WAJIB** mencatatkannya ke dalam berkas `CHANGELOG.md` sesuai format *Keep a Changelog* beserta penjelasan alasan kenaikan nomor versinya (`PATCH`, `MINOR`, atau `MAJOR`).
@@ -22,7 +22,7 @@
 
 ## 1. Identitas & Filosofi Proyek
 
-**Tatap** adalah pemutar dan agregator anime multiplatform (Web Desktop, Windows Portable, Linux AppImage, dan Native Android) dengan fokus pada:
+**Kitsune** adalah pemutar dan agregator anime multiplatform (Web Desktop, Windows Portable, Linux AppImage, dan Native Android) dengan fokus pada:
 - **Zero-Bloat & Standalone Runtime:** Berjalan tanpa dependensi eksternal yang rumit (menggunakan embedded/standalone runtime di semua platform).
 - **Resilient Networking:** Scraping sumber anime dengan proteksi TLS desync DPI-bypass untuk menjaga konektivitas stabil.
 - **Smart Subtitle Fallback:** Sistem subtitle multi-tier (AIGTX Smart Lexicon, AI Fansub BYOK LLM, Google Translate GTX, dan Native WEBVTT sync).
@@ -41,7 +41,7 @@ Proyek ini mengadopsi standar **Ponytail (Level: Ultra / Max)** secara permanen:
 ## 2. Peta Arsitektur Codebase
 
 ```
-tatap/
+KitsuneTV/
 ├── backend/                  # Server FastAPI & API Scraping
 │   ├── main.py               # Entry point FastAPI, routing, API subtitle & stream
 │   ├── config.py             # Konfigurasi port, path DB, dan environment
@@ -58,7 +58,7 @@ tatap/
 ├── tools/                    # Automated Desktop Packaging Tools
 │   ├── build_linux_appimage.py      # Builder AppImage (Python standalone + appimagetool)
 │   └── build_windows_portable.py    # Builder Portable Windows (Python embed + Go launcher)
-├── launcher/                 # Source Go untuk launcher native Windows (Tatap.exe)
+├── launcher/                 # Source Go untuk launcher native Windows (Kitsune.exe)
 ├── dist/                     # Direktori output build binary rilis
 └── agent.md                  # Standard Operating Procedure (file ini)
 ```
@@ -68,7 +68,7 @@ tatap/
 ## 3. Standar UI/UX Pemutar Video & Subtitle
 
 ### Subtitle Dual-Layer Rendering
-Player Tatap menggunakan pendekatan **Dual-Layer** untuk kompatibilitas maksimal:
+Player KitsuneTV menggunakan pendekatan **Dual-Layer** untuk kompatibilitas maksimal:
 1. **App-Level Custom Overlay (`#pm-subs-overlay`):** Digunakan saat pemutaran normal atau saat container `.ambient-stage` masuk mode fullscreen. Memungkinkan styling kustom (ukuran S/M/L, font shadow tebal, background translucent) dan live update translation.
 2. **Native TextTrack Synchronization (`VTTCue`):** Subtitle yang diparsing wajib disinkronkan ke elemen `<video>` via `HTMLVideoElement.addTextTrack` atau `<track>`. Saat pengguna masuk fullscreen melalui tombol kontrol bawaan browser pada elemen `<video>`, browser mempromosikan elemen video ke top layer; native track otomatis aktif (`showing`) dan dirender melalui styling CSS `video::cue`.
 
@@ -87,17 +87,31 @@ Setiap rilis versi stabil mengikuti tahapan berikut:
 ```bash
 python3 tools/build_linux_appimage.py
 ```
-* **Output:** `dist/Tatap-x86_64.AppImage` (~58 MB)
+* **Output:** `dist/Kitsune-x86_64.AppImage` (~58 MB)
 * **Karakteristik:** Membungkus runtime CPython 3.11 standalone, dependensi pip, backend, frontend, icon, dan desktop launcher mandiri yang dapat langsung dijalankan (`chmod +x`).
 
 ### 2. Build Windows Portable
 ```bash
 python3 tools/build_windows_portable.py
 ```
-* **Output:** `dist/tatap-windows-x64-portable.zip` (~26 MB)
+* **Output:** `dist/kitsune-windows-x64-portable.zip` (~26 MB)
 * **Karakteristik & Isolasi Dependensi:**
-  - Mengunduh Python 3.11 Embeddable x64 resmi dan mengompilasi launcher native Go `Tatap.exe`.
+  - Mengunduh Python 3.11 Embeddable x64 resmi dan mengompilasi launcher native Go `Kitsune.exe`.
   - **Pencegahan Konflik Dependensi (Pydantic / Pydantic-Core):** Selalu pasang wheel murni melalui `pip install --target ... --platform win_amd64 --python-version 311 --only-binary=:all:`. Jangan pernah mengekstrak wheel dari folder cache campuran via `glob.glob()`, karena versi pustaka lama dapat menimpa versi baru dan memicu crash `SystemError: The installed pydantic-core version is incompatible with current pydantic`.
+
+### Migrasi Variabel Lingkungan Legacy
+
+Nama variabel lingkungan lama tidak dibaca lagi oleh runtime. Perbarui `.env`, skrip, dan konfigurasi CI eksternal secara manual:
+
+| Nama lama | Nama KitsuneTV |
+| --- | --- |
+| `TATAP_DATABASE_PATH` | `KITSUNETV_DATABASE_PATH` |
+| `TATAP_CACHE_DIR` | `KITSUNETV_CACHE_DIR` |
+| `TATAP_SYNC_URL` | `KITSUNETV_SYNC_URL` |
+| `TATAP_SYNC_KEY` | `KITSUNETV_SYNC_KEY` |
+| `TATAP_IS_TV` | `KITSUNETV_IS_TV` |
+
+Preferensi Android, penyimpanan browser, pengaturan SQLite, serta direktori data/state Linux yang dimiliki aplikasi dimigrasikan sekali saat aplikasi pertama kali berjalan setelah pembaruan. Identifier lama di kode hanya boleh muncul sebagai sumber migrasi satu kali.
 
 ### 3. Build & Sign Android Production APK (Mandatory Signed APK Only)
 Setiap rilis publik Android (baik varian Mobile maupun Android TV) **MUTLAK WAJIB berstatus Signed APK resmi** (bukan APK debug, mentah, atau unsigned):
@@ -105,19 +119,19 @@ Setiap rilis publik Android (baik varian Mobile maupun Android TV) **MUTLAK WAJI
    - Di `android/app/build.gradle`, blok `signingConfigs.release` mengikat keystore produksi `android/keystore/release.jks`.
    - Skema tanda tangan diaktifkan penuh: `v1SigningEnabled true` dan `v2SigningEnabled true`.
    - Varian release (`mobileRelease` dan `tvRelease`) secara otomatis menghasilkan output file bertanda tangan:
-     - `android/app/build/outputs/apk/mobile/release/tatap-release-v<VERSION>.apk`
-     - `android/app/build/outputs/apk/tv/release/tatap-tv-release-v<VERSION>.apk`
+     - `android/app/build/outputs/apk/mobile/release/kitsune-release-v<VERSION>.apk`
+     - `android/app/build/outputs/apk/tv/release/kitsune-tv-release-v<VERSION>.apk`
 2. **Kompilasi Mandiri / CI:**
    - CI (`.github/workflows/android.yml`) mendekode `KEYSTORE_BASE64` secret dan menjalankan `./gradlew assembleRelease`.
    - Atau build lokal: `cd android && ./gradlew assembleRelease`
 3. **Penandatanganan Manual / Verifikasi dengan `apksigner`:**
    ```bash
    # Verifikasi tanda tangan APK Mobile & TV:
-   apksigner verify --verbose --print-certs dist/android/tatap-release-v<VERSION>.apk
-   apksigner verify --verbose --print-certs dist/android/tatap-tv-release-v<VERSION>.apk
+   apksigner verify --verbose --print-certs dist/android/kitsune-release-v<VERSION>.apk
+   apksigner verify --verbose --print-certs dist/android/kitsune-tv-release-v<VERSION>.apk
    ```
    Pastikan verifikasi menampilkan:
-   - `CN=Tatap, OU=TatapApp, O=Tatap`
+   - `CN=Kitsune, OU=KitsuneApp, O=Kitsune`
    - `Verified using v1 scheme (JAR signing): true`
    - `Verified using v2 scheme (APK Signature Scheme v2): true`
 4. **Larangan Keras:** Dilarang mengunggah file APK yang tidak ditandatangani atau membiarkan file unsigned/debug ke halaman rilis publik.
@@ -128,7 +142,7 @@ Setiap rilis publik Android (baik varian Mobile maupun Android TV) **MUTLAK WAJI
 
 ### Kaidah Mutlak Semantic Versioning (SemVer 2.0.0) Pada Setiap Patch & Rilis
 > [!IMPORTANT]
-> **STANDAR ATURAN VERSIONING TATAP (PATENT POLICY):**
+> **STANDAR ATURAN VERSIONING KITSUNETV (PATENT POLICY):**
 > Setiap patch perbaikan (*bug fixes*), hotfix, rilis fitur (*features*), dan rilis publik aplikasi **WAJIB 100% MENGIKUTI KAIDAH SEMANTIC VERSIONING RESMI (SemVer 2.0.0)** dengan format `v<MAJOR>.<MINOR>.<PATCH>`:
 > 
 > 1. **MAJOR (`X.0.0`):**
@@ -150,7 +164,7 @@ Setiap rilis publik Android (baik varian Mobile maupun Android TV) **MUTLAK WAJI
 >   python3 tools/bump_version.py --check # verifikasi audit
 >   pytest tests/test_semver.py           # verifikasi automated tests
 >   ```
->   Tool ini secara atomik menyinkronkan seluruh berkas: `VERSION`, `backend/version.py`, `android/app/src/main/python/backend/version.py`, `android/app/build.gradle` (deterministik `versionCode` dan `versionName`), `launcher/winres/winres.json`, `tatap.manifest`, dan `frontend/index.html`.
+>   Tool ini secara atomik menyinkronkan seluruh berkas: `VERSION`, `backend/version.py`, `android/app/src/main/python/backend/version.py`, `android/app/build.gradle` (deterministik `versionCode` dan `versionName`), `launcher/winres/winres.json`, `kitsunetv.manifest`, dan `frontend/index.html`.
 >
 > - [x] Verifikasi konsistensi: `python3 tools/bump_version.py --check` && `pytest tests/test_semver.py`
 > - [x] Build ulang dan verifikasi ke-4 berkas rilis resmi (`dist/`)
@@ -160,10 +174,10 @@ Setiap rilis publik Android (baik varian Mobile maupun Android TV) **MUTLAK WAJI
 > [!CAUTION]
 > **ATURAN MUTLAK / PATENT RULES UNTUK SETIAP AGENT:**
 > Halaman rilis publik GitHub **HANYA BOLEH MENAMPILKAN TEPAT 4 ASET RESMI**. DILARANG KERAS mengunggah atau membiarkan berkas APK mentah (`app-release.apk`, `app-debug.apk`, dsb.) berada di release publik GitHub:
-> 1. 📱 **`tatap-release-v<VERSION>.apk`** (Official Signed Mobile APK via Keystore `release.jks`, Multi-Scheme v2/v3 verified)
-> 2. 📺 **`tatap-tv-release-v<VERSION>.apk`** (Official Signed Android TV / Google TV APK 10-Foot UI via Keystore `release.jks`)
-> 3. 🪟 **`tatap-windows-x64-portable.zip`** (Official Windows Portable)
-> 4. 🐧 **`Tatap-x86_64.AppImage`** (Official Linux AppImage)
+> 1. 📱 **`kitsune-release-v<VERSION>.apk`** (Official Signed Mobile APK via Keystore `release.jks`, Multi-Scheme v2/v3 verified)
+> 2. 📺 **`kitsune-tv-release-v<VERSION>.apk`** (Official Signed Android TV / Google TV APK 10-Foot UI via Keystore `release.jks`)
+> 3. 🪟 **`kitsune-windows-x64-portable.zip`** (Official Windows Portable)
+> 4. 🐧 **`Kitsune-x86_64.AppImage`** (Official Linux AppImage)
 >
 > Jika CI workflow atau proses otomatis sempat mengunggah `app-release.apk` atau `app-debug.apk`, agent **WAJIB SEGERA** menghapusnya dengan:
 > `gh release delete-asset v<VERSION> app-release.apk -y`
@@ -179,10 +193,10 @@ Setiap rilis publik Android (baik varian Mobile maupun Android TV) **MUTLAK WAJI
 2. Upload signed APK dan paket binary portable:
    ```bash
    gh release upload v<VERSION> \
-     dist/android/tatap-release-v<VERSION>.apk \
-     dist/android/tatap-tv-release-v<VERSION>.apk \
-     dist/tatap-windows-x64-portable.zip \
-     dist/Tatap-x86_64.AppImage \
+     dist/android/kitsune-release-v<VERSION>.apk \
+     dist/android/kitsune-tv-release-v<VERSION>.apk \
+     dist/kitsune-windows-x64-portable.zip \
+     dist/Kitsune-x86_64.AppImage \
      --clobber
    ```
 3. **Verifikasi & Pembersihan Aset Tak Resmi:**
@@ -228,7 +242,7 @@ Saat menangani issue dari pengguna/komunitas di GitHub:
   - Posisi: *Bawah (22dp)*, *Sangat Bawah (10dp)*, *Sedang (40dp)*, *Tinggi (58dp)*.
   - Background Opacity: *Transparan Sedang (30%)*, *Tipis (15%)*, *Gelap (70%)*, atau *Tanpa Kotak (Text Shadow murni)*.
   - Ukuran Teks: *14sp*, *16sp*, *19sp*, dan *22sp*.
-  - Semua preferensi disimpan secara persisten di `SharedPreferences` (`tatap_player_prefs`).
+  - Semua preferensi disimpan secara persisten di `SharedPreferences` (`kitsunetv_player_prefs`).
 
 ### 3. Validasi Pencocokan Katalog Anime (AniList ke HiAnime)
 - **Konsistensi Musim (Season Consistency):** Skrip pencocokan di `backend/main.py` (`_match_slug_one`) **wajib memverifikasi nomor musim** (`_extract_season_num`) dan token kemiripan judul (`_is_title_match`).
@@ -255,13 +269,13 @@ Saat menangani issue dari pengguna/komunitas di GitHub:
 - **Kepatuhan Mutlak SemVer 2.0.0 & Wajib Dokumentasi CHANGELOG.md:** Setiap bugfix, patch, fitur baru, dan rilis publik WAJIB 100% mengikuti kaidah Semantic Versioning 2.0.0 (`v<MAJOR>.<MINOR>.<PATCH>`). Gunakan selalu `python3 tools/bump_version.py <patch|minor|major>` untuk sinkronisasi atomik, verifikasi audit via `python3 tools/bump_version.py --check`, dan pastikan test suite `pytest tests/test_semver.py` lulus sebelum commit & tag. Dilarang menggunakan tag arbitrer atau melompati kaidah SemVer. **Setiap ada perubahan kode, perbaikan bug, atau penambahan fitur, agent WAJIB mencatatkannya ke dalam berkas `CHANGELOG.md`** secara rapi (format Keep a Changelog) lengkap dengan alasan dan justifikasi penomoran versinya. Dilarang melakukan commit/release tanpa memperbarui `CHANGELOG.md`.
 - **Larangan Menaikkan Versi Saat Draft Belum Dipublikasikan:** Dilarang menaikkan nomor versi (`bump_version.py`) jika rilis saat ini masih berstatus DRAFT di GitHub. Semua perbaikan susulan, bugfix, dan iterasi aset wajib disatukan ke versi draft yang sama hingga rilis tersebut resmi dipublikasikan ke publik (`isDraft: false`).
 - **Aturan Rilis Publik GitHub (Zero Raw APK / Strict 4 Official Assets):** Dilarang keras mengunggah atau membiarkan `app-release.apk` atau `app-debug.apk` berada di rilis GitHub. Release HANYA boleh berisi:
-  1. `tatap-release-v<VERSION>.apk` (Signed resmi mobile via keystore `release.jks`)
-  2. `tatap-tv-release-v<VERSION>.apk` (Signed resmi Android TV / Google TV via keystore `release.jks`)
-  3. `tatap-windows-x64-portable.zip` (Official Windows Portable)
-  4. `Tatap-x86_64.AppImage` (Official Linux AppImage)
+  1. `kitsune-release-v<VERSION>.apk` (Signed resmi mobile via keystore `release.jks`)
+  2. `kitsune-tv-release-v<VERSION>.apk` (Signed resmi Android TV / Google TV via keystore `release.jks`)
+  3. `kitsune-windows-x64-portable.zip` (Official Windows Portable)
+  4. `Kitsune-x86_64.AppImage` (Official Linux AppImage)
 - **Zero-Tolerance Konten Dewasa / Hentai:** Blacklist total konten bergenre Hentai pada semua layer (backend scraping, browse, search, stream resolver, TUI console). Jangan izinkan fallback stream maupun metadata untuk judul bergenre hentai.
 - **Pencocokan Stream & Anti-Regresi:** Selalu validasi judul (`_is_title_match`) dan season (`_extract_season_num`) saat fallback ke Otakudesu. Dilarang fallback buta ke `res[0]`.
-- **Tombol Unduhan README.md Selalu Merujuk ke Rilis Publik (Bukan Draft):** Seluruh tombol dan tautan unduhan pada `README.md` wajib selalu merujuk ke rilis resmi yang sudah aktif/publik di GitHub (misal `releases/latest/download/tatap-release-v<LATEST_PUBLIC_VERSION>.apk`), bukan ke versi rilis yang masih berstatus Draft. Endpoint GitHub `/releases/latest/download/` tidak menyajikan aset rilis Draft dan akan melempar 404 jika diakses publik. Tautan baru boleh diarahkan ke nomor versi rilis baru HANYA setelah rilis tersebut dipublikasikan secara resmi ke publik.
+- **Tombol Unduhan README.md Selalu Merujuk ke Rilis Publik (Bukan Draft):** Seluruh tombol dan tautan unduhan pada `README.md` wajib selalu merujuk ke rilis resmi yang sudah aktif/publik di GitHub (misal `releases/latest/download/kitsune-release-v<LATEST_PUBLIC_VERSION>.apk`), bukan ke versi rilis yang masih berstatus Draft. Endpoint GitHub `/releases/latest/download/` tidak menyajikan aset rilis Draft dan akan melempar 404 jika diakses publik. Tautan baru boleh diarahkan ke nomor versi rilis baru HANYA setelah rilis tersebut dipublikasikan secara resmi ke publik.
 - **Dokumentasi & Integritas Kode:** Jangan pernah menghapus komentar atau docstring yang ada kecuali diminta secara eksplisit atau sudah tidak relevan karena perubahan kode.
 - **Verifikasi Sebelum Klaim Sukses:** Selalu jalankan uji sintaksis (`node --check`, linting, build test) dan verifikasi release (`gh release view`) sebelum mendeklarasikan tugas selesai.
 - **Transparansi Kerja:** Laporkan langkah kerja secara ringkas, jelas, dan sertakan tautan ke file atau artefak terkait.

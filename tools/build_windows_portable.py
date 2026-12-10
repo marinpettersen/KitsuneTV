@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Tatap Windows Portable App Builder
+KitsuneTV Windows Portable App Builder
 ----------------------------------
-Script ini mengotomatiskan pembuatan bundle portable Windows untuk Tatap:
+Script ini mengotomatiskan pembuatan bundle portable Windows untuk KitsuneTV:
 1. Mengunduh official Python 3.11 Embeddable x64 (python.org)
 2. Mengunduh wheel packages Windows x64 (curl_cffi, fastapi, uvicorn, dll.)
 3. Mengekstrak dan mengonfigurasi embedded runtime (python311._pth)
@@ -21,7 +21,7 @@ import glob
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIST_DIR = os.path.join(ROOT_DIR, "dist")
-OUTPUT_FOLDER = os.path.join(DIST_DIR, "tatap-windows-portable")
+OUTPUT_FOLDER = os.path.join(DIST_DIR, "kitsunetv-windows-x64-portable")
 CACHE_DOWNLOADS = os.path.join(ROOT_DIR, ".build_cache")
 
 PYTHON_EMBED_URL = "https://www.python.org/ftp/python/3.11.9/python-3.11.9-embed-amd64.zip"

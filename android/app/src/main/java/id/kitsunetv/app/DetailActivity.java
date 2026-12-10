@@ -1,4 +1,4 @@
-package id.tatap.app;
+package id.kitsunetv.app;
 
 import android.app.Activity;
 import android.content.Context;
@@ -133,7 +133,7 @@ public class DetailActivity extends Activity {
         source = getIntent().getStringExtra("source");
         genresStr = getIntent().getStringExtra("genres");
 
-        prefs = getSharedPreferences("tatap_history", Context.MODE_PRIVATE);
+        prefs = getSharedPreferences("kitsunetv_history", Context.MODE_PRIVATE);
 
         tvTitle = findViewById(R.id.tv_detail_title);
         tvTitleFull = findViewById(R.id.tv_detail_title_full);
@@ -658,7 +658,7 @@ public class DetailActivity extends Activity {
     private void setEpisodesWatched(List<Integer> eps, boolean watched) {
         if (eps.isEmpty()) return;
         SharedPreferences.Editor ed = prefs.edit();
-        SharedPreferences.Editor pe = getSharedPreferences("tatap_player_prefs", MODE_PRIVATE).edit();
+        SharedPreferences.Editor pe = getSharedPreferences("kitsunetv_player_prefs", MODE_PRIVATE).edit();
         for (int e : eps) {
             if (watched) {
                 ed.putBoolean("watched_" + slug + "_" + e, true);
@@ -970,7 +970,7 @@ public class DetailActivity extends Activity {
             if (genresData != null && !genresData.trim().isEmpty()) {
                 try {
                     List<String> genreList = new ArrayList<>();
-                    boolean safeMode = getSharedPreferences("tatap_player_prefs", Context.MODE_PRIVATE).getBoolean("pref_safemode", true);
+                    boolean safeMode = getSharedPreferences("kitsunetv_player_prefs", Context.MODE_PRIVATE).getBoolean("pref_safemode", true);
                     if (genresData.startsWith("[")) {
                         JSONArray jArr = new JSONArray(genresData);
                         for (int i = 0; i < jArr.length(); i++) {
@@ -1300,7 +1300,7 @@ public class DetailActivity extends Activity {
                 h.progress.setVisibility(View.GONE);
                 return;
             }
-            SharedPreferences sp = getSharedPreferences("tatap_player_prefs", Context.MODE_PRIVATE);
+            SharedPreferences sp = getSharedPreferences("kitsunetv_player_prefs", Context.MODE_PRIVATE);
             long pos = sp.getLong("prog_" + slug + "_" + ep, 0), dur = sp.getLong("dur_" + slug + "_" + ep, 0);
             // Tanpa durasi tersimpan, tampilkan garis penuh sebagai penanda "sedang ditonton".
             float f = dur > 0 ? Math.max(0.05f, Math.min(1f, pos / (float) dur)) : 1f;
@@ -1338,7 +1338,7 @@ public class DetailActivity extends Activity {
                 h.progress.setVisibility(View.GONE);
                 return;
             }
-            SharedPreferences sp = getSharedPreferences("tatap_player_prefs", Context.MODE_PRIVATE);
+            SharedPreferences sp = getSharedPreferences("kitsunetv_player_prefs", Context.MODE_PRIVATE);
             long pos = sp.getLong("prog_" + slug + "_" + ep, 0), dur = sp.getLong("dur_" + slug + "_" + ep, 0);
             float f = dur > 0 ? Math.max(0.05f, Math.min(1f, pos / (float) dur)) : 1f;
             ((LinearLayout.LayoutParams) h.progressFill.getLayoutParams()).weight = f;

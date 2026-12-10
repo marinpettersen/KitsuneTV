@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Tatap" parent="Theme.MaterialComponents.NoActionBar">
+    <style name="Theme.KitsuneTV" parent="Theme.MaterialComponents.NoActionBar">
         <!-- Grafit (bawaan) + aksen amber -->
         <item name="kitBgRoot">#101012</item>
         <item name="kitSurface">#17171A</item>
@@ -34,7 +34,7 @@
     </style>
 
     <!-- Mode AMOLED: hitam pekat, permukaan abu sangat gelap -->
-    <style name="Theme.Tatap.Amoled">
+    <style name="Theme.KitsuneTV.Amoled">
         <item name="kitBgRoot">#000000</item>
         <item name="kitSurface">#121212</item>
         <item name="kitSurfaceElevated">#1A1A1A</item>
@@ -47,8 +47,8 @@
     </style>
 
     <!-- Mode terang: kertas hangat, permukaan putih. Player tetap gelap (PlayerActivity memaksa
-         Theme.Tatap), dan teks/scrim di atas gambar memakai @color/img_* yang tidak ikut tema. -->
-    <style name="Theme.Tatap.Light">
+         Theme.KitsuneTV), dan teks/scrim di atas gambar memakai @color/img_* yang tidak ikut tema. -->
+    <style name="Theme.KitsuneTV.Light">
         <item name="kitBgRoot">#F4F3EF</item>
         <item name="kitSurface">#FFFFFF</item>
         <item name="kitSurfaceElevated">#EFEDE8</item>

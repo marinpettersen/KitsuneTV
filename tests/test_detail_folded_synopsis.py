@@ -36,7 +36,7 @@ def test_activity_detail_folded_synopsis_xml():
 
 
 def test_detail_activity_logic_and_tv_isolation():
-    java_path = os.path.join(ROOT_DIR, "android/app/src/main/java/id/tatap/app/DetailActivity.java")
+    java_path = os.path.join(ROOT_DIR, "android/app/src/main/java/id/kitsunetv/app/DetailActivity.java")
     assert os.path.exists(java_path), f"DetailActivity.java tidak ditemukan: {java_path}"
     with open(java_path, "r", encoding="utf-8") as f:
         code = f.read()
@@ -61,7 +61,7 @@ def test_detail_activity_logic_and_tv_isolation():
 
 
 def test_anime_adapter_propagates_synopsis():
-    adapter_path = os.path.join(ROOT_DIR, "android/app/src/main/java/id/tatap/app/AnimeAdapter.java")
+    adapter_path = os.path.join(ROOT_DIR, "android/app/src/main/java/id/kitsunetv/app/AnimeAdapter.java")
     assert os.path.exists(adapter_path), f"AnimeAdapter.java tidak ditemukan: {adapter_path}"
     with open(adapter_path, "r", encoding="utf-8") as f:
         code = f.read()

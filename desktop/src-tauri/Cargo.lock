@@ -1691,7 +1691,7 @@ dependencies = [
 
 [[package]]
 name = "kitsunetv-desktop"
-version = "3.1.0"
+version = "4.0.0"
 dependencies = [
  "serde",
  "serde_json",

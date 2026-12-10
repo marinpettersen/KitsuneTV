@@ -74,15 +74,15 @@ def test_frontend_sfx_and_safe_mode_dom_and_js():
     assert "safe_mode=" in api_js
 
     app_js = (ROOT / "frontend" / "js" / "app.js").read_text(encoding="utf-8")
-    assert "TatapSfx" in app_js
-    assert "TatapSafeMode" in app_js
-    assert 'TatapSfx.play("tick")' in app_js
-    assert 'TatapSfx.play("select")' in app_js
-    assert 'TatapSfx.play("back")' in app_js
-    assert 'TatapSfx.play("notify")' in app_js
+    assert "KitsuneTVSfx" in app_js
+    assert "KitsuneTVSafeMode" in app_js
+    assert 'KitsuneTVSfx.play("tick")' in app_js
+    assert 'KitsuneTVSfx.play("select")' in app_js
+    assert 'KitsuneTVSfx.play("back")' in app_js
+    assert 'KitsuneTVSfx.play("notify")' in app_js
 
     term_js = (ROOT / "frontend" / "js" / "term.js").read_text(encoding="utf-8")
-    assert 'TatapSfx.play("tab")' in term_js
+    assert 'KitsuneTVSfx.play("tab")' in term_js
     assert 'case "sfx":' in term_js
     assert 'case "safe":' in term_js
 
@@ -99,7 +99,7 @@ def test_sfx_suppressed_in_artplayer_stage():
     assert "isPlayerActive: isPlayerActive" in app_js
 
     # Verify mouseover acoustic tick skips when player is active
-    assert "window.TatapSfx.isPlayerActive && window.TatapSfx.isPlayerActive()) return;" in app_js
+    assert "window.KitsuneTVSfx.isPlayerActive && window.KitsuneTVSfx.isPlayerActive()) return;" in app_js
 
     # Verify closePlayer does not play back sound (silent exit per Option B)
     assert 'function closePlayer(){\n  if(document.body.classList.contains("is-pinned-mini")){\n    exitPinnedMini();\n  }\n  // 1. Invalidate' in app_js

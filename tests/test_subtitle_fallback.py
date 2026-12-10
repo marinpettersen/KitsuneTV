@@ -83,7 +83,7 @@ def test_api_sub_custom_upload_and_get():
     """Uji alur lengkap endpoint /api/player/sub_custom: upload teks SRT, konversi ke WebVTT, dan fetch ulang."""
     srt_raw = """1
 00:00:01,500 --> 00:00:04,000
-Tes upload file subtitle lokal Tatap.
+Tes upload file subtitle lokal KitsuneTV.
 """
     # 1. POST upload teks subtitle
     resp = client.post("/api/player/sub_custom", json={
@@ -105,7 +105,7 @@ Tes upload file subtitle lokal Tatap.
     assert "text/vtt" in resp_get.headers.get("content-type", "")
     assert "WEBVTT" in resp_get.text
     assert "00:00:01.500 --> 00:00:04.000" in resp_get.text
-    assert "Tes upload file subtitle lokal Tatap." in resp_get.text
+    assert "Tes upload file subtitle lokal KitsuneTV." in resp_get.text
 
 
 def test_api_sub_custom_empty_error():

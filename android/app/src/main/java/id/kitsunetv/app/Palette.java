@@ -1,4 +1,4 @@
-package id.tatap.app;
+package id.kitsunetv.app;
 
 import android.app.Activity;
 import android.content.Context;
@@ -13,7 +13,7 @@ import android.content.res.TypedArray;
  * gelap, jadi setelah kembali dari Player nilainya harus dibaca ulang dari tema Activity itu.
  */
 final class Palette {
-    static final String PREFS = "tatap_player_prefs";
+    static final String PREFS = "kitsunetv_player_prefs";
     /** Lama: boolean AMOLED. Tetap dibaca untuk migrasi ke {@link #KEY_THEME}. */
     static final String KEY_AMOLED = "pref_amoled";
     static final String KEY_THEME = "pref_theme";
@@ -64,8 +64,8 @@ final class Palette {
         SharedPreferences sp = a.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         String theme = themeKey(sp);
         boolean isLight = "terang".equals(theme) && !forceDark;
-        a.setTheme(isLight ? R.style.Theme_Tatap_Light
-                : "amoled".equals(theme) ? R.style.Theme_Tatap_Amoled : R.style.Theme_Tatap);
+        a.setTheme(isLight ? R.style.Theme_KitsuneTV_Light
+                : "amoled".equals(theme) ? R.style.Theme_KitsuneTV_Amoled : R.style.Theme_KitsuneTV);
         int idx = accentIndex(sp);
         a.getTheme().applyStyle(isLight ? ACCENT_STYLES_LIGHT[idx] : ACCENT_STYLES[idx], true);
         load(a);
@@ -78,8 +78,8 @@ final class Palette {
     static void restyle(Activity a, boolean light) {
         SharedPreferences sp = a.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         int idx = accentIndex(sp);
-        a.getTheme().applyStyle(light ? R.style.Theme_Tatap_Light
-                : "amoled".equals(themeKey(sp)) ? R.style.Theme_Tatap_Amoled : R.style.Theme_Tatap, true);
+        a.getTheme().applyStyle(light ? R.style.Theme_KitsuneTV_Light
+                : "amoled".equals(themeKey(sp)) ? R.style.Theme_KitsuneTV_Amoled : R.style.Theme_KitsuneTV, true);
         a.getTheme().applyStyle(light ? ACCENT_STYLES_LIGHT[idx] : ACCENT_STYLES[idx], true);
         load(a);
     }

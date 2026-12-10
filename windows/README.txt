@@ -1,12 +1,12 @@
 ==================================================
- Tatap - Nonton Santai di Lokal (Windows Portable)
+ KitsuneTV - Nonton Santai di Lokal (Windows Portable)
 ==================================================
 
 CARA MENGGUNAKAN:
 1. Cukup klik ganda "Kitsune.exe".
-2. Aplikasi akan langsung membuka jendela native Tatap (WebView2, bukan tab Edge).
+2. Aplikasi akan langsung membuka jendela native KitsuneTV (WebView2, bukan tab Edge).
 3. Syarat: Microsoft Edge WebView2 Runtime terinstall (sudah bawaan Windows 10/11).
-   Jika belum ada, Tatap menampilkan pesan berisi link unduhan resmi.
+   Jika belum ada, KitsuneTV menampilkan pesan berisi link unduhan resmi.
 4. Tutup jendela untuk keluar; backend ikut dimatikan otomatis.
 5. Untuk mematikan server secara manual kapan saja, jalankan "Stop-Kitsune.bat".
 
@@ -20,7 +20,7 @@ PEMUTAR EKSTERNAL MPV (OPSIONAL):
 - Jika ingin menggunakan MPV player:
   1. Unduh build MPV Windows (misal dari https://sourceforge.net/projects/mpv-player-windows/files/).
   2. Ekstrak dan taruh file "mpv.exe" ke dalam folder "bin\" di sini.
-  3. Buka menu Setelan di Tatap, ubah Player menjadi "MPV".
+  3. Buka menu Setelan di KitsuneTV, ubah Player menjadi "MPV".
 
 TROUBLESHOOTING:
 - Jika ingin melihat log server atau jika Kitsune.exe tidak merespons, jalankan "run-console.bat".
@@ -30,14 +30,14 @@ SUBTITLE INDONESIA (AI FANSUB — BYOK):
 - Subtitle Indonesia tersedia via translate AI otomatis dari track English (gaya fansub santai).
 - Aktifkan toggle 🌐 ID di player foot bar atau pilih "Indonesian (AI)" di dropdown subtitle.
 - Pasang API key Ollama Cloud gratis milikmu:
-  - Di terminal Tatap (kotak input pencarian), ketik: :ollama <api_key_kamu>
-  - Tatap otomatis mengatur provider ke Ollama Cloud dan model gpt-oss:20b (cadangan: gpt-oss:120b).
+  - Di terminal KitsuneTV (kotak input pencarian), ketik: :ollama <api_key_kamu>
+  - KitsuneTV otomatis mengatur provider ke Ollama Cloud dan model gpt-oss:20b (cadangan: gpt-oss:120b).
 - Perintah terminal:
   - Cek status: :apikey | Hapus key: :apikey clear | Ganti model: :model gpt-oss:20b
 - Tanpa API Key? Google GTX (Zero-Key) otomatis aktif sebagai fallback gratis.
 
 KEAMANAN & INTEGRITAS (OPEN-SOURCE):
-- Tatap adalah aplikasi open-source mandiri (self-hosted di localhost 127.0.0.1).
-- Tatap bebas dari telemetri, iklan, miner, maupun malware apa pun.
-- Seluruh kode sumber dapat diaudit secara terbuka di: https://github.com/asfaraguest/tatap
+- KitsuneTV adalah aplikasi open-source mandiri (self-hosted di localhost 127.0.0.1).
+- KitsuneTV bebas dari telemetri, iklan, miner, maupun malware apa pun.
+- Seluruh kode sumber dapat diaudit secara terbuka di: https://github.com/marinpettersen/KitsuneTV
 - Beberapa antivirus pihak ketiga (seperti Avast/AVG/Avira) mungkin memunculkan peringatan heuristik generic (Evo-gen) karena Kitsune.exe dikompilasi dengan Go dan belum membeli sertifikat komersial Authenticode tahunan. Peringatan ini merupakan false positive dan berkas aman ditambahkan ke daftar pengecualian (whitelist).

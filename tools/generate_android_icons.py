@@ -9,7 +9,7 @@ import sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC_IMAGE_PATH = "/home/b-ict/.gemini/antigravity-cli/brain/f7f616a4-3347-4f19-b691-28b965e20724/tatap_app_icon_v2_1792026526885.jpg"
+SRC_IMAGE_PATH = os.environ.get("KITSUNETV_ICON_SOURCE", os.path.join(ROOT_DIR, "assets", "kitsunetv_icon_master.png"))
 
 if not os.path.exists(SRC_IMAGE_PATH):
     print(f"Error: Source image not found at {SRC_IMAGE_PATH}")
@@ -93,8 +93,8 @@ def generate_tv_banner(src_img, width=640, height=360):
     sub_y = int(height * 0.52)
     badge_y = int(height * 0.62)
     
-    # Title: TATAP
-    draw.text((text_x, title_y), "TATAP", font=font_title, fill=(255, 255, 255, 255))
+    # Title: KITSUNETV
+    draw.text((text_x, title_y), "KITSUNETV", font=font_title, fill=(255, 255, 255, 255))
     
     # Subtitle: ANIME STREAMING
     draw.text((text_x + int(4 * font_scale), sub_y), "ANIME STREAMING", font=font_sub, fill=(148, 163, 184, 255))
@@ -122,9 +122,9 @@ def main():
     # 1. Update project root assets
     assets_dir = os.path.join(ROOT_DIR, "assets")
     ensure_dir(assets_dir)
-    master_1024.convert("RGB").save(os.path.join(assets_dir, "tatap_icon_master.png"), quality=95)
-    generate_square_icon(master_1024, 512).convert("RGB").save(os.path.join(assets_dir, "tatap_icon_512.png"), quality=95)
-    print("Updated assets/tatap_icon_master.png and assets/tatap_icon_512.png")
+    master_1024.convert("RGB").save(os.path.join(assets_dir, "kitsunetv_icon_master.png"), quality=95)
+    generate_square_icon(master_1024, 512).convert("RGB").save(os.path.join(assets_dir, "kitsunetv_icon_512.png"), quality=95)
+    print("Updated assets/kitsunetv_icon_master.png and assets/kitsunetv_icon_512.png")
     
     # 2. Update frontend web assets
     frontend_assets_dir = os.path.join(ROOT_DIR, "frontend", "assets")

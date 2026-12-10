@@ -1,4 +1,4 @@
-module tatap-launcher
+module github.com/marinpettersen/KitsuneTV/launcher
 
 go 1.26.4
 

@@ -5,8 +5,8 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parent.parent
 STYLE_CSS = ROOT / "frontend" / "css" / "style.css"
 PLAYER_XML = ROOT / "android" / "app" / "src" / "main" / "res" / "layout" / "activity_player.xml"
-PLAYER_JAVA = ROOT / "android" / "app" / "src" / "main" / "java" / "id" / "tatap" / "app" / "PlayerActivity.java"
-TV_FOCUS_JAVA = ROOT / "android" / "app" / "src" / "main" / "java" / "id" / "tatap" / "app" / "TvFocusHelper.java"
+PLAYER_JAVA = ROOT / "android" / "app" / "src" / "main" / "java" / "id" / "kitsunetv" / "app" / "PlayerActivity.java"
+TV_FOCUS_JAVA = ROOT / "android" / "app" / "src" / "main" / "java" / "id" / "kitsunetv" / "app" / "TvFocusHelper.java"
 DRAWABLE_DIR = ROOT / "android" / "app" / "src" / "main" / "res" / "drawable"
 
 

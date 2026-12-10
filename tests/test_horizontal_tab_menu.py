@@ -10,7 +10,7 @@ import xml.etree.ElementTree as ET
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES_DIR = os.path.join(ROOT_DIR, "android", "app", "src", "main", "res")
 LAYOUT_FILE = os.path.join(RES_DIR, "layout", "activity_main.xml")
-JAVA_FILE = os.path.join(ROOT_DIR, "android", "app", "src", "main", "java", "id", "tatap", "app", "MainActivity.java")
+JAVA_FILE = os.path.join(ROOT_DIR, "android", "app", "src", "main", "java", "id", "kitsunetv", "app", "MainActivity.java")
 HISTORY_ICON = os.path.join(RES_DIR, "drawable", "ic_tab_history.xml")
 
 ANDROID_NS = "{http://schemas.android.com/apk/res/android}"

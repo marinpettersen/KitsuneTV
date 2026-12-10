@@ -1,9 +1,9 @@
 [Desktop Entry]
 Type=Application
-Name=Tatap
+Name=KitsuneTV
 Comment=Pemutar anime lokal ringan tanpa akun
 Exec=AppRun
-Icon=tatap
+Icon=kitsunetv
 Categories=AudioVideo;Player;Video;
 Terminal=false
-StartupWMClass=tatap
+StartupWMClass=KitsuneTV

@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES_DIR = os.path.join(ROOT_DIR, "android", "app", "src", "main", "res")
-JAVA_FILE = os.path.join(ROOT_DIR, "android", "app", "src", "main", "java", "id", "tatap", "app", "PlayerActivity.java")
+JAVA_FILE = os.path.join(ROOT_DIR, "android", "app", "src", "main", "java", "id", "kitsunetv", "app", "PlayerActivity.java")
 LAYOUT_FILE = os.path.join(RES_DIR, "layout", "activity_player.xml")
 
 

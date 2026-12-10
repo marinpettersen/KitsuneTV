@@ -11,7 +11,7 @@
     android:focusable="true"
     android:orientation="vertical">
 
-    <id.tatap.app.RatioFrameLayout
+    <id.kitsunetv.app.RatioFrameLayout
         android:id="@+id/layout_poster_box"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -115,7 +115,7 @@
             android:max="1000"
             android:progressDrawable="@drawable/bg_ph_progress"
             android:visibility="gone" />
-    </id.tatap.app.RatioFrameLayout>
+    </id.kitsunetv.app.RatioFrameLayout>
 
     <TextView
         android:id="@+id/tv_title"

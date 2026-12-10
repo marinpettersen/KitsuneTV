@@ -25,11 +25,19 @@ export PYTHONHOME="${HERE}/usr"
 export PYTHONPATH="${HERE}/usr/lib/python3.11/site-packages:${HERE}/backend:${PYTHONPATH}"
 export PYTHONUNBUFFERED=1
 
-# Storage directory (writable)
-DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/tatap"
+# Storage directory (writable); migrate legacy data once if the new location is absent.
+DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
+LEGACY_DATA_DIR="${DATA_HOME}/tatap"
+DATA_DIR="${DATA_HOME}/kitsunetv"
+if [ ! -e "$DATA_DIR" ] && [ ! -L "$DATA_DIR" ] && [ -d "$LEGACY_DATA_DIR" ]; then
+    if ! mv "$LEGACY_DATA_DIR" "$DATA_DIR"; then
+        echo "KitsuneTV: legacy data migration failed; keeping data at $LEGACY_DATA_DIR" >&2
+        DATA_DIR="$LEGACY_DATA_DIR"
+    fi
+fi
 mkdir -p "${DATA_DIR}/cache"
-export TATAP_DATABASE_PATH="${DATA_DIR}/anime.db"
-export TATAP_CACHE_DIR="${DATA_DIR}/cache"
+export KITSUNETV_DATABASE_PATH="${DATA_DIR}/anime.db"
+export KITSUNETV_CACHE_DIR="${DATA_DIR}/cache"
 
 # Cleanup function on exit: anggun mematikan backend server dan menutup koneksi SQLite
 cleanup() {
@@ -51,7 +59,7 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM HUP
 
-# Check if a healthy Tatap server is already running on port 8767
+# Check if a healthy KitsuneTV server is already running on port 8767
 ALREADY_RUNNING=0
 if "${HERE}/usr/bin/python3" -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8767/api/ping', timeout=0.8)" >/dev/null 2>&1; then
     ALREADY_RUNNING=1
@@ -101,16 +109,16 @@ except Exception:
             if [ -f "$SERVER_LOG" ]; then
                 ERR_LOG=$(tail -n 15 "$SERVER_LOG")
             fi
-            MSG="Server backend Tatap tidak dapat dimulai atau gagal merespons dalam 15 detik pada http://127.0.0.1:8767.\n\nLog Kesalahan:\n${ERR_LOG:-Tidak ada catatan error di log.}"
+            MSG="Server backend KitsuneTV tidak dapat dimulai atau gagal merespons dalam 15 detik pada http://127.0.0.1:8767.\n\nLog Kesalahan:\n${ERR_LOG:-Tidak ada catatan error di log.}"
 
             if command -v zenity >/dev/null 2>&1; then
-                run_sys zenity --error --title="Tatap — Gagal Memulai Backend" --text="$MSG" --width=520 2>/dev/null || true
+                run_sys zenity --error --title="KitsuneTV — Gagal Memulai Backend" --text="$MSG" --width=520 2>/dev/null || true
             elif command -v kdialog >/dev/null 2>&1; then
-                run_sys kdialog --error "$MSG" --title "Tatap — Gagal Memulai Backend" 2>/dev/null || true
+                run_sys kdialog --error "$MSG" --title "KitsuneTV — Gagal Memulai Backend" 2>/dev/null || true
             elif command -v xmessage >/dev/null 2>&1; then
-                run_sys xmessage -center -title "Tatap — Gagal Memulai Backend" "$MSG" 2>/dev/null || true
+                run_sys xmessage -center -title "KitsuneTV — Gagal Memulai Backend" "$MSG" 2>/dev/null || true
             elif command -v notify-send >/dev/null 2>&1; then
-                run_sys notify-send -u critical "Tatap — Gagal Memulai Backend" "Server backend gagal berjalan. Periksa log di $SERVER_LOG" 2>/dev/null || true
+                run_sys notify-send -u critical "KitsuneTV — Gagal Memulai Backend" "Server backend gagal berjalan. Periksa log di $SERVER_LOG" 2>/dev/null || true
             fi
 
             echo -e "$MSG" >&2
@@ -143,7 +151,7 @@ if [ -n "$BROWSER_CMD" ]; then
         --user-data-dir="$CHROME_DATA_DIR"
         --app="$APP_URL"
         --window-size=1280,720
-        --class=Tatap
+        --class=KitsuneTV
         # Hardware acceleration & GPU decoding (Mesa VAAPI / NVDEC / Vulkan)
         --enable-features=VaapiVideoDecoder,VaapiVideoDecodeLinuxGL,CanvasOopRasterization
         --enable-gpu-rasterization
@@ -165,17 +173,17 @@ if [ -n "$BROWSER_CMD" ]; then
     run_sys "$BROWSER_CMD" "${CHROME_FLAGS[@]}" >/dev/null 2>&1 &
     BROWSER_PID=$!
 
-    # Tunggu sampai jendela aplikasi Tatap ditutup oleh pengguna.
+    # Tunggu sampai jendela aplikasi KitsuneTV ditutup oleh pengguna.
     # Dengan --user-data-dir terisolasi, $BROWSER_PID merupakan proses window utama
     # sehingga saat window ditutup, skrip selesai dan memicu trap cleanup untuk mematikan server.
     wait "$BROWSER_PID" 2>/dev/null || true
 else
     # Fallback to default system browser (non-Chromium)
     echo "================================================================="
-    echo " Tatap: Browser berbasis Chromium tidak ditemukan."
+    echo " KitsuneTV: Browser berbasis Chromium tidak ditemukan."
     echo " Membuka peramban default via xdg-open: $APP_URL"
     echo " Server backend berjalan di latar belakang (PID: $SERVER_PID)."
-    echo " Tekan Ctrl+C pada terminal ini untuk mematikan server Tatap."
+    echo " Tekan Ctrl+C pada terminal ini untuk mematikan server KitsuneTV."
     echo "================================================================="
     if command -v xdg-open >/dev/null 2>&1; then
         run_sys xdg-open "$APP_URL" >/dev/null 2>&1 || true
@@ -183,7 +191,7 @@ else
         run_sys sensible-browser "$APP_URL" >/dev/null 2>&1 || true
     fi
     if command -v notify-send >/dev/null 2>&1; then
-        run_sys notify-send "Tatap Anime" "Server berjalan di $APP_URL. Tutup terminal atau kirim sinyal untuk mematikan backend." 2>/dev/null || true
+        run_sys notify-send "KitsuneTV Anime" "Server berjalan di $APP_URL. Tutup terminal atau kirim sinyal untuk mematikan backend." 2>/dev/null || true
     fi
 
     # Menjaga server tetap aktif saat mode xdg-open sampai pengguna menekan Ctrl+C (INT/TERM)

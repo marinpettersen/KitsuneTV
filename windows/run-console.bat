@@ -1,10 +1,10 @@
 @echo off
 setlocal enabledelayedexpansion
 cd /d "%~dp0"
-title Tatap - Console Mode
+title KitsuneTV - Console Mode
 
 echo ==============================================
-echo  Tatap - Nonton Santai di Lokal (Console Mode)
+echo  KitsuneTV - Nonton Santai di Lokal (Console Mode)
 echo ==============================================
 echo.
 

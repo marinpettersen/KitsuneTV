@@ -84,7 +84,7 @@ def test_android_safe_mode_declarations_and_layout():
 
 
 def test_android_main_activity_safe_mode_integration():
-    main_java = os.path.join(ROOT_DIR, "android", "app", "src", "main", "java", "id", "tatap", "app", "MainActivity.java")
+    main_java = os.path.join(ROOT_DIR, "android", "app", "src", "main", "java", "id", "kitsunetv", "app", "MainActivity.java")
     assert os.path.exists(main_java)
     with open(main_java, "r", encoding="utf-8") as f:
         java = f.read()
@@ -100,7 +100,7 @@ def test_android_main_activity_safe_mode_integration():
 
 
 def test_android_detail_activity_safe_mode_integration():
-    detail_java = os.path.join(ROOT_DIR, "android", "app", "src", "main", "java", "id", "tatap", "app", "DetailActivity.java")
+    detail_java = os.path.join(ROOT_DIR, "android", "app", "src", "main", "java", "id", "kitsunetv", "app", "DetailActivity.java")
     assert os.path.exists(detail_java)
     with open(detail_java, "r", encoding="utf-8") as f:
         java = f.read()

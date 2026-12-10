@@ -69,7 +69,7 @@ def test_riwayat_view_and_command_in_term_js():
 
     # setView and apiCall
     assert 'case "riwayat"' in term_js
-    assert "window.Tatap.history()" in term_js
+    assert "window.KitsuneTV.history()" in term_js
     # cycleView includes riwayat
     assert '"riwayat"' in term_js
     # :riwayat command

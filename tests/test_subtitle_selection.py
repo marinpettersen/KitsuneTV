@@ -40,7 +40,7 @@ def test_label_to_lang_european_and_asian_languages():
 def test_zokoanime_heavenly_delusion_ep8_subtitle_selection():
     """Simulasi persis payload raw tracks ZokoAnime Episode 8-13 Heavenly Delusion.
     Upstream CDN secara keliru memberikan dummy 'lang: en' pada hampir semua track.
-    Tatap wajib menetapkan 'English' asli sebagai default track dan memetakan Czech ke 'cs'.
+    KitsuneTV wajib menetapkan 'English' asli sebagai default track dan memetakan Czech ke 'cs'.
     """
     raw_tracks = [
         {"kind": "captions", "file": "https://cdn.example.com/sub/zh.vtt", "label": "Chinese", "lang": "en", "default": False},
