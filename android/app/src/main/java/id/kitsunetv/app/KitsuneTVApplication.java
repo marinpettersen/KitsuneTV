@@ -56,7 +56,7 @@ public final class KitsuneTVApplication extends PyApplication {
         if (editor.commit()) deleteSharedPreferences(oldName);
     }
 
-    // Context#getSharedPreferencesPath is hidden API; SharedPreferences live in <dataDir>/shared_prefs.
+    // The SDK has no public getter for this path; SharedPreferences live in <dataDir>/shared_prefs.
     private java.io.File sharedPrefsFile(String name) {
         return new java.io.File(new java.io.File(getApplicationInfo().dataDir, "shared_prefs"), name + ".xml");
     }
