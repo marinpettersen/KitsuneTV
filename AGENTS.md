@@ -8,6 +8,7 @@
 >    - `kitsune-tv-release-v<VERSION>.apk` (Signed Official Android TV / Google TV APK)
 >    - `kitsune-windows-x64-portable.zip` (Official Windows Portable)
 >    - `Kitsune-x86_64.AppImage` (Official Linux AppImage)
+>    Tambahan resmi dari `desktop.yml` (Tauri): `KitsuneTV_<VERSION>_x64-setup.exe` dan `KitsuneTV_<VERSION>_x64_en-US.msi` (installer Windows, belum ditandatangani). Keduanya sah dan tidak boleh dihapus sebagai "aset tak resmi".
 >    Jika terdapat berkas mentah (`app-release.apk`, `app-debug.apk`), agent WAJIB segera menghapusnya (`gh release delete-asset`).
 > 3. **WORKFLOW PATEN SEMVER 2.0.0 & DOKUMENTASI CHANGELOG.md:** Setiap patch/fitur/rilis WAJIB mengikuti SemVer 2.0.0 atomik melalui `python3 tools/bump_version.py <patch|minor|major>` dan lulus seluruh test suite `pytest tests/test_semver.py`. **SETIAP ADA PERUBAHAN** (penambahan fitur, perbaikan bug, maupun refaktor), agent **MUTLAK WAJIB** mencatatkannya ke dalam berkas `CHANGELOG.md` sesuai format *Keep a Changelog* beserta penjelasan alasan kenaikan nomor versinya (`PATCH`, `MINOR`, atau `MAJOR`).
 > 4. **ZERO-TOLERANCE BLACKLIST HENTAI:** Dilarang membypass filter hentai di semua level backend, scraper, maupun UI.

@@ -27,6 +27,9 @@ Rename identifier runtime dan konfigurasi aktif ke KitsuneTV mengubah kontrak na
 - **Cache browser lama tidak lagi memuat JS/CSS sebelum rename.** Parameter `?v=` untuk `api.js`, `term.js`, `app.js`, dan `style.css` di `frontend/index.html` dinaikkan ke `4.0.0`, karena `window.Tatap` sudah diganti `window.KitsuneTV` dan campuran file lama/baru akan merusak UI.
 - **Resource launcher Windows (`rsrc_windows_amd64.syso`) dibuat ulang dari `winres.json`.** Sebelumnya masih berisi metadata v2.2.0 bernama Tatap; properti `Kitsune.exe` kini menampilkan KitsuneTV 4.0.0.
 
+### Added
+- **Aplikasi desktop Windows berbasis Tauri (`desktop/`), dengan backend Python terbundel.** Jendela Tauri (WebView2) membuka frontend web, dan backend FastAPI hasil PyInstaller (`--onedir`, tanpa UPX) dijalankan sebagai sidecar di 127.0.0.1, jadi pengguna cukup memasang satu installer tanpa Python dan tanpa server. Data (database, cache, log) disimpan di `%APPDATA%\app.kitsunetv.desktop`, dan backend dimatikan rapi saat jendela ditutup. Workflow baru `.github/workflows/desktop.yml` membangun installer NSIS (.exe) dan MSI pada tag `v*` lalu melampirkannya ke draft GitHub Release; `android.yml` tidak berubah selain `desktop/**` masuk `paths-ignore`. Backend (dan salinan Android) hanya mendapat satu perubahan kecil: `KITSUNETV_FRONTEND_DIR` (atau `TATAP_FRONTEND_DIR` lama) boleh menimpa lokasi frontend, tanpa efek bila tidak diisi. `tools/bump_version.py` kini ikut menyinkronkan `tauri.conf.json`, `Cargo.toml`, dan `Cargo.lock`. Installer belum ditandatangani (SmartScreen akan memperingatkan); lihat `desktop/README.md`. Versi tidak dinaikkan di sini; Tauri disinkronkan ke versi aktif.
+
 ## [3.1.0] - 2026-12-10
 
 ### Justifikasi SemVer 2.0.0 (MINOR: 3.0.0 -> 3.1.0)

@@ -11,6 +11,7 @@ on:
       - 'frontend/**'
       - 'tools/**'
       - 'launcher/**'
+      - 'desktop/**'
       - 'linux/**'
       - 'tests/**'
       - 'LICENSE'
