@@ -20,6 +20,7 @@ Format versi menggunakan skema `MAJOR.MINOR.PATCH`:
 
 ### Fixed
 - **Build release Android gagal di lint setelah tampilan HP digabung.** `lintVitalMobileRelease` menolak `rvGrid.setHasFixedSize(true)` (`InvalidSetHasFixedSize`) karena mengira tinggi grid `wrap_content`, padahal `rv_anime_grid` memakai `match_parent` di ketiga layout (HP, TV, `layout-television`). Pemeriksaan itu kini di-suppress di baris tersebut dengan penjelasan. Perbaikan build (PATCH), digabung ke rilis berikutnya.
+- **Build APK TV gagal kompilasi setelah tampilan HP digabung.** Flavor TV memakai `activity_main.xml` sendiri, sehingga id yang hanya ada di layout HP (`btn_header_search`, `btn_select_*`, `layout_select_actions`, `layout_hero_card`, `layout_hero_dots`, `sv_phone_home`) tidak terdefinisi dan `MainActivity`/`TvHomeRows` gagal dikompilasi. Id tersebut kini didaftarkan di `values/ids.xml`; di TV view-nya tidak ada dan kodenya sudah aman terhadap null (hanya dijalankan di HP). Perbaikan build (PATCH).
 
 ## [3.0.0] - 2026-12-09
 
