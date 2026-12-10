@@ -370,6 +370,9 @@ public class MainActivity extends Activity {
         rvGrid.setLayoutManager(glm);
         rvGrid.setAdapter(adapter);
         // Performance tuning: bedakan antara Android TV (ramah low-RAM STB & 60 FPS) dan Mobile
+        // rv_anime_grid memakai layout_height match_parent di semua layout (HP, TV, layout-television),
+        // jadi setHasFixedSize aman; lint salah menebak wrap_content sejak layout HP baru.
+        //noinspection InvalidSetHasFixedSize
         rvGrid.setHasFixedSize(true);
         if (TvFocusHelper.isTv(this)) {
             // Pada TV: hilangkan layout animation agar tidak membebani GPU TV Stick
