@@ -9,6 +9,10 @@ on:
       - 'v*'
   workflow_dispatch:
 
+# Python di Windows memakai cp1252 untuk stdout; tools/*.py mencetak karakter Unicode (✓).
+env:
+  PYTHONUTF8: '1'
+
 jobs:
   build-windows-installer:
     runs-on: windows-latest
