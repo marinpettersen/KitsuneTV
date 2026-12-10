@@ -9,7 +9,7 @@ Aplikasi desktop Windows: jendela Tauri (WebView2) yang membuka frontend web Kit
 2. Aplikasi menjalankan `kitsune-backend.exe` (hasil PyInstaller `--onedir`) di `127.0.0.1`. Port 8767 dipakai bila
    kosong, jika tidak, port bebas lain.
 3. Setelah `/api/ping` menjawab, halaman pembuka memindah jendela ke `http://127.0.0.1:<port>/`. Frontend dilayani
-   backend lewat `TATAP_FRONTEND_DIR`, jadi kode web tidak diubah.
+   backend lewat `KITSUNETV_FRONTEND_DIR` (atau `TATAP_FRONTEND_DIR` lama), jadi kode web tidak diubah.
 4. Saat jendela ditutup, backend dimatikan lewat `/api/shutdown`, lalu dipaksa berhenti bila masih hidup.
 
 Data pengguna (database, cache, log) ada di `%APPDATA%\app.kitsunetv.desktop\` (`anime.db`, `cache\`, `backend.log`).

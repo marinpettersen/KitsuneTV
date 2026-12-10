@@ -58,9 +58,12 @@ jobs:
         run: |
           $dir = "desktop/src-tauri/backend"
           $env:APP_PORT = "18767"
-          $env:TATAP_DATABASE_PATH = "$env:RUNNER_TEMP/smoke/anime.db"
-          $env:TATAP_CACHE_DIR = "$env:RUNNER_TEMP/smoke/cache"
-          $env:TATAP_FRONTEND_DIR = (Resolve-Path "$dir/frontend").Path
+          # Nama lama (TATAP_*) dan baru (KITSUNETV_*) diisi dua-duanya, sama seperti aplikasi Tauri.
+          foreach ($prefix in @("KITSUNETV", "TATAP")) {
+            Set-Item -Path "env:${prefix}_DATABASE_PATH" -Value "$env:RUNNER_TEMP/smoke/anime.db"
+            Set-Item -Path "env:${prefix}_CACHE_DIR" -Value "$env:RUNNER_TEMP/smoke/cache"
+            Set-Item -Path "env:${prefix}_FRONTEND_DIR" -Value (Resolve-Path "$dir/frontend").Path
+          }
           $p = Start-Process -FilePath "$dir/kitsune-backend.exe" -PassThru -WindowStyle Hidden
           $ok = $false
           for ($i = 0; $i -lt 60; $i++) {

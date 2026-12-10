@@ -106,11 +106,15 @@ fn spawn_backend(backend_dir: &Path, data_dir: &Path, port: u16, log: &Path) -> 
     cmd.current_dir(backend_dir)
         .env("APP_HOST", "127.0.0.1")
         .env("APP_PORT", port.to_string())
-        .env("TATAP_DATABASE_PATH", data_dir.join("anime.db"))
-        .env("TATAP_CACHE_DIR", data_dir.join("cache"))
-        .env("TATAP_FRONTEND_DIR", backend_dir.join("frontend"))
-        .env("PYTHONUTF8", "1")
-        .stdin(Stdio::null())
+        .env("PYTHONUTF8", "1");
+    // Nama variabel baru (KITSUNETV_*, v4) dan lama (TATAP_*) diisi dua-duanya, supaya
+    // backend sebelum dan sesudah rename sama-sama menemukan lokasi data dan frontend.
+    for prefix in ["KITSUNETV", "TATAP"] {
+        cmd.env(format!("{prefix}_DATABASE_PATH"), data_dir.join("anime.db"))
+            .env(format!("{prefix}_CACHE_DIR"), data_dir.join("cache"))
+            .env(format!("{prefix}_FRONTEND_DIR"), backend_dir.join("frontend"));
+    }
+    cmd.stdin(Stdio::null())
         .stdout(Stdio::from(out))
         .stderr(Stdio::from(err));
     #[cfg(windows)]

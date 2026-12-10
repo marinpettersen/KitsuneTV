@@ -66,7 +66,7 @@ def main() -> int:
     if os.path.isdir(OUT):
         shutil.rmtree(OUT)
     shutil.copytree(built, OUT)
-    # main.py membaca frontend lewat TATAP_FRONTEND_DIR (diisi oleh aplikasi Tauri).
+    # main.py membaca frontend lewat KITSUNETV_FRONTEND_DIR (diisi oleh aplikasi Tauri).
     shutil.copytree(FRONTEND, os.path.join(OUT, "frontend"), ignore=shutil.ignore_patterns("__pycache__"))
     size = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(OUT) for f in fs)
     print(f"[sidecar] siap: {OUT} ({size / 1048576:.1f} MB)")

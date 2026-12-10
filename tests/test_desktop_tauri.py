@@ -42,7 +42,7 @@ def test_sidecar_builder_is_onedir_without_upx():
 def test_backend_frontend_dir_override_keeps_android_parity():
     a = _read("backend", "main.py")
     b = _read("android", "app", "src", "main", "python", "backend", "main.py")
-    assert 'os.getenv("TATAP_FRONTEND_DIR")' in a
+    assert 'os.getenv("KITSUNETV_FRONTEND_DIR")' in a and 'os.getenv("TATAP_FRONTEND_DIR")' in a
     assert a == b
 
 
