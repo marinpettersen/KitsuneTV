@@ -1,4 +1,4 @@
-"""OpenSubtitles Public API & Scraper Engine for Tatap.
+"""OpenSubtitles Public API & Scraper Engine for KitsuneTV.
 
 Menggabungkan 3 metode pengambilan subtitle dari OpenSubtitles tanpa wajib API key:
   1. Public API v3 (opensubtitles-v3.strem.io) dengan resolusi IMDb ID otomatis

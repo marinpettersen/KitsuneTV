@@ -1,4 +1,4 @@
-package id.tatap.app;
+package id.kitsunetv.app;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;

@@ -1,6 +1,6 @@
 """
 tests/test_android_pip.py - Test suite verifying Picture-in-Picture (PiP)
-support for Android Mobile in Tatap.
+support for Android Mobile in KitsuneTV.
 """
 
 import os
@@ -9,7 +9,7 @@ import xml.etree.ElementTree as ET
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MANIFEST_PATH = os.path.join(ROOT_DIR, "android", "app", "src", "main", "AndroidManifest.xml")
 PLAYER_LAYOUT = os.path.join(ROOT_DIR, "android", "app", "src", "main", "res", "layout", "activity_player.xml")
-PLAYER_ACTIVITY = os.path.join(ROOT_DIR, "android", "app", "src", "main", "java", "id", "tatap", "app", "PlayerActivity.java")
+PLAYER_ACTIVITY = os.path.join(ROOT_DIR, "android", "app", "src", "main", "java", "id", "kitsunetv", "app", "PlayerActivity.java")
 DRAWABLE_DIR = os.path.join(ROOT_DIR, "android", "app", "src", "main", "res", "drawable")
 
 

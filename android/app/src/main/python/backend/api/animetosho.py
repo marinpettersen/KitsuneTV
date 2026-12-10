@@ -1,4 +1,4 @@
-"""AnimeTosho Subtitle Engine for Tatap.
+"""AnimeTosho Subtitle Engine for KitsuneTV.
 
 Mengambil dan mengekstrak attachment subtitle khusus anime langsung dari rilis
 resmi (Crunchyroll, Netflix, Bstation, Muse) dan fansub (Judas, SubsPlease, Erai-raws, DKB, dll.)

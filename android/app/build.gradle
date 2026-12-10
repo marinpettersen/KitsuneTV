@@ -15,11 +15,11 @@ def parseVersionCode(String vName) {
 }
 
 android {
-    namespace 'id.tatap.app'
+    namespace 'id.kitsunetv.app'
     compileSdk 34
 
     defaultConfig {
-        // ID aplikasi KitsuneTV. namespace & paket Java sengaja tetap id.tatap.app (hanya nama kode internal).
+        // ID aplikasi KitsuneTV; namespace dan paket Java diselaraskan dengan applicationId.
         applicationId "id.kitsunetv.app"
         minSdk 24
         targetSdk 34

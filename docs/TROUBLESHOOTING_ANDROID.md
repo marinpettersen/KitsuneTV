@@ -1,6 +1,6 @@
 # Panduan Pemecahan Masalah Instalasi Android (Troubleshooting Guide)
 
-Dokumen ini menyediakan panduan langkah-demi-langkah untuk mengatasi kendala pemasangan (*sideload APK*) aplikasi **Tatap** pada perangkat Android (khususnya Samsung Galaxy dengan antarmuka One UI, Xiaomi/HyperOS, Infinix/XOS, Oppo/Realme, dan Google Pixel).
+Dokumen ini menyediakan panduan langkah-demi-langkah untuk mengatasi kendala pemasangan (*sideload APK*) aplikasi **KitsuneTV** pada perangkat Android (khususnya Samsung Galaxy dengan antarmuka One UI, Xiaomi/HyperOS, Infinix/XOS, Oppo/Realme, dan Google Pixel).
 
 ---
 
@@ -16,13 +16,13 @@ Pada pembaruan Samsung One UI versi terbaru (Android 14 ke atas), Samsung mengak
 3. Temukan dan ketuk menu **Pemblokir Otomatis (Auto Blocker)**.
 4. Ubah sakelar menjadi **Nonaktif (Turn OFF)** sementara waktu.
 5. Buka kembali file `kitsune-release-v<VERSION>.apk` melalui aplikasi **File Saya (My Files)** atau browser Anda, lalu lanjutkan proses instalasi seperti biasa.
-6. *(Opsional)* Setelah Tatap berhasil terpasang, Anda dapat mengaktifkan kembali fitur *Auto Blocker* jika menginginkannya.
+6. *(Opsional)* Setelah KitsuneTV berhasil terpasang, Anda dapat mengaktifkan kembali fitur *Auto Blocker* jika menginginkannya.
 
 ---
 
 ## 2. Peringatan Google Play Protect ("Aplikasi Tidak Dikenal" / "Diblokir")
 
-Karena Tatap adalah proyek mandiri (*open-source*) yang didistribusikan langsung tanpa sertifikat pengembang komersial Google Play Store, sistem **Google Play Protect** terkadang menampilkan dialog peringatan:
+Karena KitsuneTV adalah proyek mandiri (*open-source*) yang didistribusikan langsung tanpa sertifikat pengembang komersial Google Play Store, sistem **Google Play Protect** terkadang menampilkan dialog peringatan:
 > *"Aplikasi tidak dikenal"* atau *"Diblokir oleh Play Protect"*  
 > *(Blocked by Play Protect: Unrecognized app developer)*
 
@@ -51,8 +51,8 @@ Jika browser (Chrome, Samsung Internet) atau Pengelola Berkas (*File Manager*) A
 Jika muncul pesan singkat *"Aplikasi tidak terpasang"* atau *"Paket tampaknya tidak valid"*, penyebab paling umum adalah:
 
 1. **Konflik Versi / Tanda Tangan:**  
-   Ponsel Anda mungkin masih menyimpan instalan Tatap versi lama yang dibuat menggunakan tanda tangan *debug* atau sumber tidak resmi.
-   - **Solusi:** Hapus instalan (*uninstall*) aplikasi Tatap yang saat ini ada di HP Anda, hidupkan ulang (*restart*) ponsel jika perlu, lalu pasang kembali berkas APK rilis resmi terbaru.
+   Ponsel Anda mungkin masih menyimpan instalan KitsuneTV versi lama yang dibuat menggunakan tanda tangan *debug* atau sumber tidak resmi.
+   - **Solusi:** Hapus instalan (*uninstall*) aplikasi KitsuneTV yang saat ini ada di HP Anda, hidupkan ulang (*restart*) ponsel jika perlu, lalu pasang kembali berkas APK rilis resmi terbaru.
 2. **Kekurangan Ruang Penyimpanan:**  
    Pastikan memori internal perangkat Anda masih memiliki ruang kosong minimal 200 MB untuk proses ekstraksi runtime Python lokal dan pustaka aplikasi.
 
@@ -64,11 +64,11 @@ Pesan ini muncul ketika sistem Android tidak dapat membaca berkas APK secara utu
 
 1. **Berkas APK Terpotong / Korup:**  
    Unduhan lewat browser seluler terkadang terhenti sebelum selesai akibat fluktuasi sinyal internet.
-   - **Solusi:** Periksa ukuran berkas APK pada manajer berkas. Berkas resmi Tatap Mobile memiliki ukuran sekitar **~35 MB s/d 36 MB**. Jika ukuran berkas yang terunduh hanya beberapa MB atau KB, silakan unduh ulang menggunakan koneksi Wi-Fi yang stabil.
+   - **Solusi:** Periksa ukuran berkas APK pada manajer berkas. Berkas resmi KitsuneTV Mobile memiliki ukuran sekitar **~35 MB s/d 36 MB**. Jika ukuran berkas yang terunduh hanya beberapa MB atau KB, silakan unduh ulang menggunakan koneksi Wi-Fi yang stabil.
 2. **Salah Mengunduh Varian TV:**  
    Pastikan Anda mengunduh varian **Mobile** (`kitsune-release-v<VERSION>.apk`), bukan varian Android TV (`kitsune-tv-release-v<VERSION>.apk`).
 3. **Versi Android Minimum:**  
-   Tatap membutuhkan sistem operasi **Android 7.0 (Nougat, API level 24)** atau yang lebih baru.
+   KitsuneTV membutuhkan sistem operasi **Android 7.0 (Nougat, API level 24)** atau yang lebih baru.
 
 ---
 
@@ -86,5 +86,5 @@ Pesan ini muncul ketika sistem Android tidak dapat membaca berkas APK secara utu
 ## 7. Masih Mengalami Kendala?
 
 Jika Anda telah mengikuti seluruh panduan di atas namun masih tidak dapat memasang aplikasi:
-1. Buka tiket laporan di [GitHub Issues Tatap](https://github.com/asfaraguest/tatap/issues).
+1. Buka tiket laporan di [GitHub Issues KitsuneTV](https://github.com/marinpettersen/KitsuneTV/issues).
 2. Sertakan **tipe HP / model perangkat**, **versi Android & sistem antarmuka (misal: Galaxy A34 5G - One UI 6.1)**, serta **tangkapan layar (*screenshot*) pesan error yang muncul**. Tim pengembang akan dengan senang hati membantu menganalisis kendala Anda.

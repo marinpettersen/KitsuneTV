@@ -39,8 +39,8 @@ def test_post_watch_js_logic():
 
     # 1. Helper tracking episode ditonton
     assert "function recordEpisodeWatched(" in js, "app.js harus mendefinisikan recordEpisodeWatched()"
-    assert "tatap_watched_" in js, "app.js harus menyimpan riwayat episode ke localStorage"
-    assert "tatap_last_ep_" in js, "app.js harus melacak episode terakhir ditonton per anime di localStorage"
+    assert "kitsunetv_watched_" in js, "app.js harus menyimpan riwayat episode ke localStorage"
+    assert "kitsunetv_last_ep_" in js, "app.js harus melacak episode terakhir ditonton per anime di localStorage"
 
     # 2. Event listener ended: menutup player dan mengembalikan pengguna ke episode list
     assert 'v.addEventListener("ended"' in js, "app.js harus memiliki listener event ended pada elemen video"

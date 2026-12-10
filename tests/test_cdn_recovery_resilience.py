@@ -67,7 +67,7 @@ def test_validate_external_proxy_url_public_cdns():
 
 def test_android_recovery_loop_guard():
     """Memverifikasi guard anti-looping pada PlayerActivity.java."""
-    with open("android/app/src/main/java/id/tatap/app/PlayerActivity.java", "r", encoding="utf-8") as f:
+    with open("android/app/src/main/java/id/kitsunetv/app/PlayerActivity.java", "r", encoding="utf-8") as f:
         src = f.read()
 
     assert "MAX_RECOVERY_ATTEMPTS" in src

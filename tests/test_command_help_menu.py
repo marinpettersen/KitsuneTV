@@ -46,7 +46,7 @@ def test_dialog_command_help_retained_items():
 
 def test_main_activity_show_command_help_dialog_sync():
     """Memverifikasi bahwa MainActivity.java tidak mereferensikan ID yang dihapus dan cmdItemIds sinkron."""
-    java_path = os.path.join(ROOT_DIR, "android", "app", "src", "main", "java", "id", "tatap", "app", "MainActivity.java")
+    java_path = os.path.join(ROOT_DIR, "android", "app", "src", "main", "java", "id", "kitsunetv", "app", "MainActivity.java")
     assert os.path.exists(java_path)
 
     with open(java_path, "r", encoding="utf-8") as f:
@@ -88,7 +88,7 @@ def test_main_activity_show_command_help_dialog_sync():
 
 def test_terminal_commands_still_supported_in_main_activity():
     """Memverifikasi bahwa pengetikan perintah di search bar tetap mendukung seluruh perintah tab."""
-    java_path = os.path.join(ROOT_DIR, "android", "app", "src", "main", "java", "id", "tatap", "app", "MainActivity.java")
+    java_path = os.path.join(ROOT_DIR, "android", "app", "src", "main", "java", "id", "kitsunetv", "app", "MainActivity.java")
     with open(java_path, "r", encoding="utf-8") as f:
         content = f.read()
 

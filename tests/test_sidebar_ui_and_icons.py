@@ -96,4 +96,4 @@ def test_sidebar_cursor_focus_unzooms_anime_cards():
 
     # 3. Pastikan toggle sidebar tersimpan ke localStorage dan terikat ke tombol
     assert "btn-toggle-sidebar" in app_js
-    assert "tatap_sidebar_collapsed" in app_js
+    assert "kitsunetv_sidebar_collapsed" in app_js

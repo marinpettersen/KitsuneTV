@@ -309,7 +309,7 @@ func getLastLogLines(logPath string, maxLines int) string {
 }
 
 func acquireSingleInstance() (release func(), ok bool) {
-	name, _ := windows.UTF16PtrFromString(`Local\TatapSingleInstance_v2`)
+	name, _ := windows.UTF16PtrFromString(`Local\KitsuneTVSingleInstance_v2`)
 	h, err := windows.CreateMutex(nil, false, name)
 	if err != nil {
 		return func() {}, false
@@ -396,19 +396,19 @@ func runWebView(appURL, dataPath string) {
 	// (beberapa Windows theme abaikan HIconSm dari WNDCLASSEX).
 	setWindowIcons(hwnd)
 
-	// Bridge JS tatap_set_fullscreen untuk monitor fullscreen tanpa border
-	_ = w.Bind("tatap_set_fullscreen", func(fullscreen bool) error {
+	// Bridge JS kitsunetv_set_fullscreen untuk monitor fullscreen tanpa border
+	_ = w.Bind("kitsunetv_set_fullscreen", func(fullscreen bool) error {
 		setNativeFullscreen(hwnd, fullscreen)
 		return nil
 	})
 
-	// Bridge JS tatap_set_pinned_mini untuk mode Pinned Mini Player Always On Top
-	_ = w.Bind("tatap_set_pinned_mini", func(enable bool) error {
+	// Bridge JS kitsunetv_set_pinned_mini untuk mode Pinned Mini Player Always On Top
+	_ = w.Bind("kitsunetv_set_pinned_mini", func(enable bool) error {
 		setPinnedMiniPlayer(hwnd, enable)
 		return nil
 	})
 
-	_ = w.Bind("tatap_is_pinned_mini", func() bool {
+	_ = w.Bind("kitsunetv_is_pinned_mini", func() bool {
 		return isPinnedMini
 	})
 

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Palet tema: diisi Theme.Tatap / Theme.Tatap.Amoled + overlay Accent.* (Palette.java) -->
+    <!-- Palet tema: diisi Theme.KitsuneTV / Theme.KitsuneTV.Amoled + overlay Accent.* (Palette.java) -->
     <attr name="kitBgRoot" format="color" />
     <attr name="kitSurface" format="color" />
     <attr name="kitSurfaceElevated" format="color" />

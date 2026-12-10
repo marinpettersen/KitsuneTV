@@ -36,9 +36,9 @@ var Tui = (function () {
   function unlockKbNav(){ document.body.classList.remove("kb-nav"); }
   function clearLog(){$("log").classList.add("hidden");$("log").innerHTML="";}
 
-  function loadRecents(){try{return JSON.parse(localStorage.getItem("tatap_recent")||"[]");}catch(e){return [];}}
-  function loadCmdHist(){try{return JSON.parse(localStorage.getItem("tatap_hist")||"[]");}catch(e){return [];}}
-  function saveCmdHist(h){try{localStorage.setItem("tatap_hist",JSON.stringify(h.slice(0,50)));}catch(e){}}
+  function loadRecents(){try{return JSON.parse(localStorage.getItem("kitsunetv_recent")||"[]");}catch(e){return [];}}
+  function loadCmdHist(){try{return JSON.parse(localStorage.getItem("kitsunetv_hist")||"[]");}catch(e){return [];}}
+  function saveCmdHist(h){try{localStorage.setItem("kitsunetv_hist",JSON.stringify(h.slice(0,50)));}catch(e){}}
 
   function cmdUsage(){
     return "Navigasi\n  :beranda :jadwal    halaman utama\n  :musim :lanjutan    musim ini, tayang\n  :katalog            katalog lengkap\n  :riwayat :favorit   koleksi\n  <judul>             cari anime\n  :season fall 2025   musim tertentu\n\nFilter\n  :filter key=val     filter katalog\n  :genre <nama>       filter genre\n  :filter reset       hapus filter\n  :safe on|off        mode aman\n\nPemutar & subtitle\n  :switch <sumber>    ganti sumber\n  :subdelay -0.5      geser subtitle\n  :substyle :styler   gaya subtitle\n\nAI fansub\n  :ai                 pengaturan AI\n  :apikey <key>       isi API key\n  :model <nama>       ganti model\n  :prompt <arahan>    gaya terjemahan\n\nLainnya\n  :tema terang|gelap  mode tampilan\n  :sfx on|off         efek suara\n  :update             cek versi\n  :status :logs       info backend\n  :q                  bersihkan";
@@ -70,7 +70,7 @@ var Tui = (function () {
   }
 
   function setView(v){
-    if(window.TatapSfx) TatapSfx.play("tab");
+    if(window.KitsuneTVSfx) KitsuneTVSfx.play("tab");
     document.body.classList.remove("in-detail-view");
     S.view=v;S.page=1;S.sel=-1;S.items=[];clearLog();
     S.prevSel=-1;S.selApplied=-1;S.geom=null;S.cols=1;
@@ -225,22 +225,22 @@ var Tui = (function () {
 
   function apiCall(name){
     switch(name){
-      case "musim":return window.Tatap.seasonNow(S.page);
-      case "lanjutan":return window.Tatap.stillAiring(S.page);
-      case "riwayat":return window.Tatap.history();
-      case "favorit":return window.Tatap.bookmarks();
+      case "musim":return window.KitsuneTV.seasonNow(S.page);
+      case "lanjutan":return window.KitsuneTV.stillAiring(S.page);
+      case "riwayat":return window.KitsuneTV.history();
+      case "favorit":return window.KitsuneTV.bookmarks();
       case "katalog":{
         var f = S.catalogFilter || {};
         var hasFilter = (f.sort && f.sort !== "popularity") || f.year || f.season || f.month || f.type || f.status || f.genre;
         if(hasFilter) {
-          return window.Tatap.browse(f, S.page);
+          return window.KitsuneTV.browse(f, S.page);
         }
-        return window.Tatap.catalog(S.page);
+        return window.KitsuneTV.catalog(S.page);
       }
-      case "terbaru":return window.Tatap.schedule(S.scheduleDay || "today");
+      case "terbaru":return window.KitsuneTV.schedule(S.scheduleDay || "today");
       case "season-custom":{
         if(!S.seasonFilter)return null;
-        return window.Tatap.seasonBy(S.seasonFilter.season, S.seasonFilter.year, S.page);
+        return window.KitsuneTV.seasonBy(S.seasonFilter.season, S.seasonFilter.year, S.page);
       }
       case "cari":return null;
     }
@@ -400,14 +400,14 @@ var Tui = (function () {
   // ---------------------------------------------------------------- Beranda
   // Baris yang sama dengan beranda TV (android TvHomeRows): judul baris + kartu horizontal.
   var HOME_ROWS = [
-    {title:"Lanjutkan menonton", view:"riwayat", load:function(){return window.Tatap.history();}},
-    {title:"Tayang hari ini", view:"terbaru", load:function(){return window.Tatap.schedule("today");},
+    {title:"Lanjutkan menonton", view:"riwayat", load:function(){return window.KitsuneTV.history();}},
+    {title:"Tayang hari ini", view:"terbaru", load:function(){return window.KitsuneTV.schedule("today");},
      count:function(d, n){ return (d.total || n) + " episode · WIB"; }},
-    {title:"Musim ini", view:"musim", load:function(){return window.Tatap.seasonNow(1);},
+    {title:"Musim ini", view:"musim", load:function(){return window.KitsuneTV.seasonNow(1);},
      count:function(d){ return d.season ? titleCase(d.season) + (d.year ? " " + d.year : "") : ""; }},
-    {title:"Masih tayang", view:"lanjutan", load:function(){return window.Tatap.stillAiring(1);}},
-    {title:"Favorit", view:"favorit", load:function(){return window.Tatap.bookmarks();}},
-    {title:"Populer", view:"katalog", load:function(){return window.Tatap.catalog(1);}}
+    {title:"Masih tayang", view:"lanjutan", load:function(){return window.KitsuneTV.stillAiring(1);}},
+    {title:"Favorit", view:"favorit", load:function(){return window.KitsuneTV.bookmarks();}},
+    {title:"Populer", view:"katalog", load:function(){return window.KitsuneTV.catalog(1);}}
   ];
 
   function homeAll(r){
@@ -760,7 +760,7 @@ var Tui = (function () {
       var slug=list[i].id||list[i].slug;
       if(!slug) continue;
       try{
-        var r=hist?await window.Tatap.removeHistory(slug):await window.Tatap.removeBookmark(slug);
+        var r=hist?await window.KitsuneTV.removeHistory(slug):await window.KitsuneTV.removeBookmark(slug);
         if(!(r&&r.success===false)) done++;
       }catch(e){}
     }
@@ -852,7 +852,7 @@ var Tui = (function () {
 
         var ph=document.createElement("div");
         ph.className="pc-thumb-ph";
-        ph.innerHTML='<svg class="ui-icon pc-ph-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg><span>TATAP</span>';
+        ph.innerHTML='<svg class="ui-icon pc-ph-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg><span>KitsuneTV</span>';
 
         var cleanPoster = (window.App && window.App.sanitizePosterUrl) ? window.App.sanitizePosterUrl(a.poster) : ((a.poster && a.poster.indexOf("img.hianime.to") === -1 && a.poster.indexOf("bookmark123.jpg") === -1) ? a.poster : "");
         if(cleanPoster){
@@ -1314,8 +1314,8 @@ var Tui = (function () {
     var prevIdx=S.prevSel;
     S.prevSel=S.sel;
     if(prevIdx===S.sel && S.selApplied===S.sel) return;
-    if(prevIdx>=0 && prevIdx!==S.sel && S.sel>=0 && window.TatapSfx){
-      TatapSfx.play("tick");
+    if(prevIdx>=0 && prevIdx!==S.sel && S.sel>=0 && window.KitsuneTVSfx){
+      KitsuneTVSfx.play("tick");
     }
     S.selApplied=S.sel;
     var touched=[];
@@ -1388,7 +1388,7 @@ var Tui = (function () {
   function startSearch(q){
     q=q.trim();if(!q)return;
     var recent=loadRecents().filter(function(x){return x!==q;});recent.unshift(q);
-    try{localStorage.setItem("tatap_recent",JSON.stringify(recent.slice(0,6)));}catch(e){}
+    try{localStorage.setItem("kitsunetv_recent",JSON.stringify(recent.slice(0,6)));}catch(e){}
     setViewSilent("cari");
     $("empty-state").style.display="none";
     $("results-title").textContent="Mencari "+q+"...";$("results-meta").textContent="";
@@ -1410,7 +1410,7 @@ var Tui = (function () {
     }
     try{
       var src = (window.cur && window.cur.source) || "";
-      var r = await window.Tatap.search(q, src, p);
+      var r = await window.KitsuneTV.search(q, src, p);
       if(!r||!r.success){log("search error: "+(r&&r.error||"??"),"err");return;}
       var d = r.data || {};
       S.items=d.results||[];
@@ -1496,7 +1496,7 @@ var Tui = (function () {
   }
   async function loadGenres(){
     if(_genreList)return _genreList;
-    var r=await window.Tatap.genres();
+    var r=await window.KitsuneTV.genres();
     var raw=(r&&r.success&&r.data&&r.data.list)||[];
     _genreList=raw.filter(function(g){
       return (g.slug||"").toLowerCase()!=="hentai" && (g.title||"").toLowerCase().indexOf("hentai")<0;
@@ -1663,7 +1663,7 @@ var Tui = (function () {
     }
     if(!args){
       // Status: tampilkan nilai translate (mask apikey).
-      var r = await window.Tatap.getSettings();
+      var r = await window.KitsuneTV.getSettings();
       var d = (r && r.success && r.data) || {};
       if(cmd === "prompt" || cmd === "fansub"){
         log("custom prompt : "+(d.translate_custom_prompt||"(default fansub)"),"ok");
@@ -1685,7 +1685,7 @@ var Tui = (function () {
     }
     if(args === "clear" || args === "reset"){
       var p1 = {}; p1[info.field] = "";
-      try{ await window.Tatap.setSetting(p1); }catch(e){}
+      try{ await window.KitsuneTV.setSetting(p1); }catch(e){}
       log(info.label+" dihapus","ok");
       return;
     }
@@ -1725,7 +1725,7 @@ var Tui = (function () {
       }
     }
     try{
-      var res = await window.Tatap.setSetting(payload);
+      var res = await window.KitsuneTV.setSetting(payload);
       if(res && res.success){
         var masked = (cmd === "apikey") ? (" (" + maskKey(args) + ")") : (" (" + args + ")");
         log(info.label + " disimpan" + masked + extra, "ok");
@@ -1817,8 +1817,8 @@ var Tui = (function () {
           var srcLabel = resSrc === "anipm" ? "ani.pm (embed)" : resSrc === "otakudesu" ? "Otakudesu (Sub Indo)" : (resSrc === "anichan" ? "AniChan (Failover Stream)" : "HiAnime");
           log("sumber streaming beralih ke: " + srcLabel, "ok");
         }else{
-          if(nxt && nxt !== "anipm" && window.Tatap && window.Tatap.setSetting){
-            window.Tatap.setSetting({ preferred_source: nxt }).catch(function(){});
+          if(nxt && nxt !== "anipm" && window.KitsuneTV && window.KitsuneTV.setSetting){
+            window.KitsuneTV.setSetting({ preferred_source: nxt }).catch(function(){});
           }
           log("sumber streaming default: " + nxt, "ok");
         }
@@ -1828,40 +1828,40 @@ var Tui = (function () {
         if(!args){log("usage: crt on|off|toggle","err");break;}
         var v1=args==="on"?"on":args==="off"?"off":null;
         if(v1===null&&args!=="toggle"){log("usage: crt on|off|toggle","err");break;}
-        var cur=localStorage.getItem("tatap_crt")||"off";
+        var cur=localStorage.getItem("kitsunetv_crt")||"off";
         var nxt=v1||(cur==="on"?"off":"on");
-        try{localStorage.setItem("tatap_crt",nxt);}catch(e){}
+        try{localStorage.setItem("kitsunetv_crt",nxt);}catch(e){}
         document.body.classList.toggle("no-crt",nxt!=="on");
         log("crt "+(nxt==="on"?"ON":"OFF"),"ok");break;
       case "ambient":
         if(!args){log("usage: ambient on|off|toggle","err");break;}
         var v2=args==="on"?"on":args==="off"?"off":null;
         if(v2===null&&args!=="toggle"){log("usage: ambient on|off|toggle","err");break;}
-        var cur2=localStorage.getItem("tatap_ambient")||"on";
+        var cur2=localStorage.getItem("kitsunetv_ambient")||"on";
         var nxt2=v2||(cur2==="on"?"off":"on");
-        try{localStorage.setItem("tatap_ambient",nxt2);}catch(e){}
+        try{localStorage.setItem("kitsunetv_ambient",nxt2);}catch(e){}
         document.body.classList.toggle("no-ambient",nxt2==="off");
         log("ambient "+(nxt2==="on"?"ON":"OFF"),"ok");break;
       case "sfx":case "sound":case "suara":
-        if(window.TatapSfx){
-          var curSfx = TatapSfx.isEnabled();
+        if(window.KitsuneTVSfx){
+          var curSfx = KitsuneTVSfx.isEnabled();
           var nxtSfx = !curSfx;
           if(args === "on" || args === "aktif" || args === "1") nxtSfx = true;
           else if(args === "off" || args === "mati" || args === "0") nxtSfx = false;
-          TatapSfx.setEnabled(nxtSfx);
-          if(nxtSfx) TatapSfx.play("select");
+          KitsuneTVSfx.setEnabled(nxtSfx);
+          if(nxtSfx) KitsuneTVSfx.play("select");
           log("efek suara UI (PS5): " + (nxtSfx ? "AKTIF" : "MATI"), "ok");
           toast("Efek suara " + (nxtSfx ? "aktif" : "mati"), 1400);
         }
         break;
       case "safe":case "safemode":case "modeaman":
-        if(window.TatapSafeMode){
-          var curSafe = TatapSafeMode.isEnabled();
+        if(window.KitsuneTVSafeMode){
+          var curSafe = KitsuneTVSafeMode.isEnabled();
           var nxtSafe = !curSafe;
           if(args === "on" || args === "aktif" || args === "1") nxtSafe = true;
           else if(args === "off" || args === "mati" || args === "0") nxtSafe = false;
-          TatapSafeMode.setEnabled(nxtSafe);
-          if(window.TatapSfx) TatapSfx.play("select");
+          KitsuneTVSafeMode.setEnabled(nxtSafe);
+          if(window.KitsuneTVSfx) KitsuneTVSfx.play("select");
           var smLabel = nxtSafe ? "Aktif (Filter Dewasa)" : "Nonaktif (Semua Konten Non-Hentai)";
           log("mode aman: " + smLabel, "ok");
           toast("Mode aman: " + smLabel, 1600);
@@ -1893,17 +1893,17 @@ var Tui = (function () {
         break;
       case "server":
         if(!args){
-          var curSrv = localStorage.getItem("tatap_server") || (location.origin && location.origin !== "null" ? location.origin : "http://127.0.0.1:8767");
+          var curSrv = localStorage.getItem("kitsunetv_server") || (location.origin && location.origin !== "null" ? location.origin : "http://127.0.0.1:8767");
           log("server backend saat ini: " + curSrv, "ok");
           log("usage: :server <http://ip-komputer:8767> atau :server reset", "dim");
         }else if(args === "reset" || args === "local"){
-          localStorage.removeItem("tatap_server");
+          localStorage.removeItem("kitsunetv_server");
           log("server backend direset ke default (local)", "ok");
           location.reload();
         }else{
           var sUrl = args.trim().replace(/\/+$/, "");
           if(!/^https?:\/\//i.test(sUrl)) sUrl = "http://" + sUrl;
-          localStorage.setItem("tatap_server", sUrl);
+          localStorage.setItem("kitsunetv_server", sUrl);
           log("server backend disetel ke: " + sUrl, "ok");
           setTimeout(function(){ location.reload(); }, 600);
         }
@@ -1919,7 +1919,7 @@ var Tui = (function () {
           window.App.checkForUpdate(true);
         } else {
           try{
-            var ures = await window.Tatap.checkUpdate(true);
+            var ures = await window.KitsuneTV.checkUpdate(true);
             if(ures && ures.success && ures.data){
               if(ures.data.has_update){
                 log("pembaruan tersedia: v" + ures.data.latest_version + " — " + ures.data.release_name,"ok");
@@ -1936,8 +1936,8 @@ var Tui = (function () {
         }
         break;
       case "tema":case "theme":case "mode":
-        if(window.TatapTheme && window.TatapTheme.toggle){
-          var newTh = window.TatapTheme.toggle();
+        if(window.KitsuneTVTheme && window.KitsuneTVTheme.toggle){
+          var newTh = window.KitsuneTVTheme.toggle();
           log("Tema beralih ke: " + (newTh === "light" ? "terang" : "gelap"), "ok");
         }
         break;
@@ -2425,11 +2425,11 @@ var Tui = (function () {
     var isCmd=q.charAt(0)===":";
     PAL.sel = isCmd ? 0 : -1;
     var blocked=q.toLowerCase().indexOf("hentai")>=0;
-    if(!isCmd && q.length>=2 && !blocked && window.Tatap && window.Tatap.search){
+    if(!isCmd && q.length>=2 && !blocked && window.KitsuneTV && window.KitsuneTV.search){
       var my=++PAL.seq;
       PAL.timer=setTimeout(function(){
         var src=(window.cur && window.cur.source) || "";
-        window.Tatap.search(q, src, 1).then(function(r){
+        window.KitsuneTV.search(q, src, 1).then(function(r){
           if(my!==PAL.seq) return;
           // Judul yang diawali kata kunci naik ke atas (urutan stabil untuk sisanya).
           var ql=q.toLowerCase(), rank=function(a){ var t=String(a.title||"").toLowerCase(); return t.indexOf(ql)===0?0:t.indexOf(ql)>=0?1:2; };

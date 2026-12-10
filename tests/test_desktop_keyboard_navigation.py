@@ -1,5 +1,5 @@
 """
-Test suite untuk memverifikasi keyboard navigation pada antarmuka Desktop dan Web Tatap.
+Test suite untuk memverifikasi keyboard navigation pada antarmuka Desktop dan Web KitsuneTV.
 Memastikan:
 1. `renderSel()` dan `moveSel()` mendukung elemen grid `.poster-card` dan list `.trow`.
 2. Perhitungan kolom grid responsif `getGridCols()`.

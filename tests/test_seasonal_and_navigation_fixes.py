@@ -53,7 +53,7 @@ def test_term_js_navigation_and_pagination_integrity():
     # Search pagination di doSearch dan loadView
     assert "S.searchQuery = q;" in content
     assert "doSearch(S.searchQuery, S.page);" in content
-    assert "window.Tatap.search(q, src, p)" in content
+    assert "window.KitsuneTV.search(q, src, p)" in content
 
     # Pager tidak lagi menonaktifkan view 'cari'
     assert 'else if(S.view === "cari"){\\n      hasPagination = false;' not in content

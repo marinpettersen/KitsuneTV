@@ -1,4 +1,4 @@
-package id.tatap.app;
+package id.kitsunetv.app;
 
 import android.app.Activity;
 import android.app.AlertDialog;
@@ -36,7 +36,7 @@ import java.net.URL;
 import java.util.Locale;
 
 /**
- * Manajer In-App Update Tatap untuk Android (Mobile & Android TV / Google TV).
+ * Manajer In-App Update KitsuneTV untuk Android (Mobile & Android TV / Google TV).
  * - Pemeriksaan pembaruan on-demand (manual only) via /api/update/check.
  * - Mengunduh berkas APK resmi bertanda tangan secara streaming dengan visual progress dialog.
  * - Mendukung navigasi D-Pad Android TV via TvFocusHelper.
@@ -150,7 +150,7 @@ public class AppUpdateManager {
 
                     if (hasUpdate) {
                         if (listener != null) {
-                            listener.onStatus("> tatap$ Pembaruan rilis v" + latestVer + " tersedia!", false);
+                            listener.onStatus("> kitsunetv$ Pembaruan rilis v" + latestVer + " tersedia!", false);
                         }
                         showUpdateDialog(activity, data);
                     } else {
@@ -182,7 +182,7 @@ public class AppUpdateManager {
                 try {
                     URL u = new URL("https://api.github.com/repos/marinpettersen/KitsuneTV/releases/latest");
                     HttpURLConnection c = (HttpURLConnection) u.openConnection();
-                    c.setRequestProperty("User-Agent", "Tatap-App/Android");
+                    c.setRequestProperty("User-Agent", "KitsuneTV-App/Android");
                     c.setRequestProperty("Accept", "application/vnd.github.v3+json");
                     c.setConnectTimeout(10000);
                     c.setReadTimeout(12000);
@@ -214,7 +214,7 @@ public class AppUpdateManager {
                         if (loc != null && loc.contains("/tag/")) {
                             String tag = loc.substring(loc.lastIndexOf('/') + 1).trim();
                             String latestClean = tag.replaceFirst("^v", "");
-                            data = buildReleasePayload(activity, latestClean, tag, "Tatap " + tag, "Pembaruan rilis " + tag + " tersedia di GitHub.", loc);
+                            data = buildReleasePayload(activity, latestClean, tag, "KitsuneTV " + tag, "Pembaruan rilis " + tag + " tersedia di GitHub.", loc);
                         }
                     } catch (Exception ignored) {}
                 }
@@ -224,7 +224,7 @@ public class AppUpdateManager {
                     try {
                         URL u = new URL("https://raw.githubusercontent.com/marinpettersen/KitsuneTV/main/VERSION");
                         HttpURLConnection c = (HttpURLConnection) u.openConnection();
-                        c.setRequestProperty("User-Agent", "Tatap-App/Android");
+                        c.setRequestProperty("User-Agent", "KitsuneTV-App/Android");
                         c.setConnectTimeout(8000);
                         c.setReadTimeout(10000);
                         if (c.getResponseCode() == 200) {
@@ -234,7 +234,7 @@ public class AppUpdateManager {
                             if (latestClean != null) {
                                 latestClean = latestClean.trim().replaceFirst("^v", "");
                                 String tag = "v" + latestClean;
-                                data = buildReleasePayload(activity, latestClean, tag, "Tatap " + tag, "Pembaruan rilis " + tag + " terdeteksi dari repositori resmi.", "https://github.com/marinpettersen/KitsuneTV/releases/tag/" + tag);
+                                data = buildReleasePayload(activity, latestClean, tag, "KitsuneTV " + tag, "Pembaruan rilis " + tag + " terdeteksi dari repositori resmi.", "https://github.com/marinpettersen/KitsuneTV/releases/tag/" + tag);
                             }
                         }
                         c.disconnect();
@@ -251,7 +251,7 @@ public class AppUpdateManager {
                         isChecking = false;
                         if (activity.isFinishing()) return;
                         if (hasUpdate) {
-                            if (listener != null) listener.onStatus("> tatap$ Pembaruan rilis v" + latestVer + " tersedia!", false);
+                            if (listener != null) listener.onStatus("> kitsunetv$ Pembaruan rilis v" + latestVer + " tersedia!", false);
                             showUpdateDialog(activity, finalData);
                         } else {
                             if (listener != null) listener.onStatus("> kitsune$ KitsuneTV v" + currentVer + " adalah versi terbaru.", false);
@@ -266,7 +266,7 @@ public class AppUpdateManager {
                     isChecking = false;
                     if (activity.isFinishing()) return;
                     if (listener != null) {
-                        listener.onStatus("> tatap$ Gagal memeriksa pembaruan: Periksa koneksi internet Anda.", true);
+                        listener.onStatus("> kitsunetv$ Gagal memeriksa pembaruan: Periksa koneksi internet Anda.", true);
                     }
                     Toast.makeText(activity, "Tidak dapat memeriksa pembaruan. Periksa koneksi internet Anda.", Toast.LENGTH_SHORT).show();
                 });
@@ -276,7 +276,7 @@ public class AppUpdateManager {
                     isChecking = false;
                     if (activity.isFinishing()) return;
                     if (listener != null) {
-                        listener.onStatus("> tatap$ Gagal memeriksa pembaruan: Periksa koneksi internet Anda.", true);
+                        listener.onStatus("> kitsunetv$ Gagal memeriksa pembaruan: Periksa koneksi internet Anda.", true);
                     }
                     Toast.makeText(activity, "Tidak dapat memeriksa pembaruan. Periksa koneksi internet Anda.", Toast.LENGTH_SHORT).show();
                 });
@@ -514,8 +514,8 @@ public class AppUpdateManager {
             }
 
             String isTvSuffix = TvFocusHelper.isTv(activity) ? "-tv" : "";
-            File targetApkFile = new File(destDir, "tatap" + isTvSuffix + "-release-v" + latestVer + ".apk");
-            File tempApkFile = new File(destDir, "tatap" + isTvSuffix + "-release-v" + latestVer + ".apk.part");
+            File targetApkFile = new File(destDir, "kitsunetv" + isTvSuffix + "-release-v" + latestVer + ".apk");
+            File tempApkFile = new File(destDir, "kitsunetv" + isTvSuffix + "-release-v" + latestVer + ".apk.part");
 
             if (tempApkFile.exists()) tempApkFile.delete();
             if (targetApkFile.exists()) targetApkFile.delete();
@@ -648,7 +648,7 @@ public class AppUpdateManager {
             conn.setInstanceFollowRedirects(true);
             conn.setConnectTimeout(15000);
             conn.setReadTimeout(30000);
-            conn.setRequestProperty("User-Agent", "Tatap-Android (https://github.com/marinpettersen/KitsuneTV)");
+            conn.setRequestProperty("User-Agent", "KitsuneTV-Android (https://github.com/marinpettersen/KitsuneTV)");
 
             int status = conn.getResponseCode();
             if (status == HttpURLConnection.HTTP_MOVED_PERM ||

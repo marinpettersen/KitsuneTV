@@ -69,7 +69,7 @@ def test_backend_startup_error_overlay_structure():
 
 
 def test_frontend_handshake_and_ping():
-    """Memastikan checkBackendStartup dan Tatap.ping terpasang di JS."""
+    """Memastikan checkBackendStartup dan KitsuneTV.ping terpasang di JS."""
     api = API_JS.read_text(encoding="utf-8")
     app = APP_JS.read_text(encoding="utf-8")
 

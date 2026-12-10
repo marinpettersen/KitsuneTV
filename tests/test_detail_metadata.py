@@ -46,7 +46,7 @@ def test_parse_browse_cards_finished_vs_ongoing():
 
 
 def test_detail_activity_status_and_linked_genre():
-    with open("android/app/src/main/java/id/tatap/app/DetailActivity.java", "r", encoding="utf-8") as f:
+    with open("android/app/src/main/java/id/kitsunetv/app/DetailActivity.java", "r", encoding="utf-8") as f:
         src = f.read()
 
     # Verifikasi keberadaan teks tamat & ongoing
@@ -61,7 +61,7 @@ def test_detail_activity_status_and_linked_genre():
 
 
 def test_main_activity_incoming_genre_intent():
-    with open("android/app/src/main/java/id/tatap/app/MainActivity.java", "r", encoding="utf-8") as f:
+    with open("android/app/src/main/java/id/kitsunetv/app/MainActivity.java", "r", encoding="utf-8") as f:
         src = f.read()
 
     assert "protected void onNewIntent(Intent intent)" in src
@@ -71,7 +71,7 @@ def test_main_activity_incoming_genre_intent():
 
 
 def test_anime_adapter_finished_inference():
-    with open("android/app/src/main/java/id/tatap/app/AnimeAdapter.java", "r", encoding="utf-8") as f:
+    with open("android/app/src/main/java/id/kitsunetv/app/AnimeAdapter.java", "r", encoding="utf-8") as f:
         src = f.read()
 
     assert "cur >= tot" in src

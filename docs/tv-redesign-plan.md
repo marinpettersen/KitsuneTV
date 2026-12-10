@@ -7,14 +7,14 @@ Status: **langkah 1 (pemetaan) selesai; kode belum diubah.**
 
 | Lapisan | Mekanisme | Ikut tema? |
 |---|---|---|
-| Latar / surface / elevated / border / aksen | Atribut tema `?attr/kit*` di `values/themes.xml` (`Theme.Tatap`, `Theme.Tatap.Amoled`, overlay `Accent.*`), dipakai lewat `res/color/*.xml` (30 color state list), diterapkan oleh `Palette.apply()` sebelum `setContentView` di Main/Detail/Player | Ya |
+| Latar / surface / elevated / border / aksen | Atribut tema `?attr/kit*` di `values/themes.xml` (`Theme.KitsuneTV`, `Theme.KitsuneTV.Amoled`, overlay `Accent.*`), dipakai lewat `res/color/*.xml` (30 color state list), diterapkan oleh `Palette.apply()` sebelum `setContentView` di Main/Detail/Player | Ya |
 | Latar transparan untuk gradien | `kitBgA00/66/80/C8/F0` (gradien tidak bisa membaca CSL ber-`?attr`) | Ya |
 | **Warna teks** | `values/colors.xml`: `text_primary/secondary/muted/dim/hint/success/warning/danger` berupa hex tetap. Dipakai ±250 kali di layout | **Tidak**. Ini penghalang utama mode terang |
 | Hex langsung di XML | 298 kemunculan di layout/drawable, terbanyak di `dialog_catalog_filter`, `dialog_ai_settings`, `activity_player`, `activity_main`, `activity_detail_tv`, `item_episode_tv` (`#FF9C9890`), dan drawable chip/scrim | Tidak |
 | Hex dari Java | ±100 di `MainActivity` (30), `DetailActivity` (25), `PlayerActivity` (21), `AnimeAdapter` (11), `TvFocusHelper` (4). Kebanyakan teks (`0xFFF2F0EC`, `0xFF8E8B86`) dan putih | Tidak (kecuali yang lewat field `Palette.*`) |
 | Ganti tema | Pref `pref_amoled` dan `pref_accent`, lalu `recreate()` | Butuh `recreate()` |
 
-**Kesimpulan:** fondasinya (attr tema + `Palette`) sudah benar. Yang kurang adalah teks, hex yang tersebar, dan drawable. Mode terang = satu style tema `Theme.Tatap.Light` ditambah atribut teks baru, lalu semua hex dialihkan ke atribut. Ganti tema tetap memakai `recreate()` (layar dibangun ulang ±0,3 detik). Tanpa restart penuh, aplikasi tidak perlu ditutup.
+**Kesimpulan:** fondasinya (attr tema + `Palette`) sudah benar. Yang kurang adalah teks, hex yang tersebar, dan drawable. Mode terang = satu style tema `Theme.KitsuneTV.Light` ditambah atribut teks baru, lalu semua hex dialihkan ke atribut. Ganti tema tetap memakai `recreate()` (layar dibangun ulang ±0,3 detik). Tanpa restart penuh, aplikasi tidak perlu ditutup.
 
 ## 2. Daftar selisih per layar (desain vs app sekarang)
 
@@ -71,7 +71,7 @@ Catatan: selisih di bawah ini dari pembacaan kode dan pengamatan app di sesi seb
 
 1. **Token dan tema (fondasi).**
    - Tambah attr teks `kitText/kitTextSecondary/kitTextMuted/kitTextHint/kitSuccess/kitDanger/kitOnAccent`, lalu ubah `@color/text_*` menjadi CSL ber-`?attr`. Nama resource tetap, jadi ±250 pemakaian di layout otomatis ikut.
-   - Tambah `Theme.Tatap.Light` dan varian aksen terang (`Accent.*.Light`).
+   - Tambah `Theme.KitsuneTV.Light` dan varian aksen terang (`Accent.*.Light`).
    - `Palette`: pref `pref_theme` = gelap/terang/amoled (migrasi dari `pref_amoled`), field teks untuk Java, plus helper `Palette.onImage*()` yang selalu gelap untuk teks/scrim di atas gambar.
    - `PlayerActivity` dipaksa gelap, kecuali sheet di atasnya.
 2. **Bersihkan hex.** Hex di layout/drawable dan Java TV dialihkan ke token (sekitar 400 tempat). Dikerjakan per file dengan skrip yang mencocokkan nilai ke token terdekat, lalu dicek manual. Ilustrasi (`ic_anime_mascot_empty`, logo) tidak diubah.

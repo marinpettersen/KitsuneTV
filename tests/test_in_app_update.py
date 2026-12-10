@@ -90,7 +90,7 @@ def test_update_dialog_layouts():
 
 def test_app_update_manager_java_structure():
     """Memverifikasi struktur kode dan logika pada AppUpdateManager.java."""
-    manager_path = os.path.join(ROOT_DIR, "android", "app", "src", "main", "java", "id", "tatap", "app", "AppUpdateManager.java")
+    manager_path = os.path.join(ROOT_DIR, "android", "app", "src", "main", "java", "id", "kitsunetv", "app", "AppUpdateManager.java")
     assert os.path.exists(manager_path)
 
     with open(manager_path, "r", encoding="utf-8") as f:
@@ -104,12 +104,12 @@ def test_app_update_manager_java_structure():
     assert "openConnectionWithRedirects(" in code
     assert "TvFocusHelper.isTv(" in code
     assert "FileProvider.getUriForFile(" in code
-    assert "package:id.tatap.app" not in code  # Dynamic package name via activity.getPackageName()
+    assert "package:id.kitsunetv.app" not in code  # Dynamic package name via activity.getPackageName()
     assert "activity.getPackageName() + \".fileprovider\"" in code
 
 def test_main_activity_update_integration():
     """Memverifikasi integrasi AppUpdateManager di MainActivity.java dan ketiadaan auto-check saat startup."""
-    main_activity_path = os.path.join(ROOT_DIR, "android", "app", "src", "main", "java", "id", "tatap", "app", "MainActivity.java")
+    main_activity_path = os.path.join(ROOT_DIR, "android", "app", "src", "main", "java", "id", "kitsunetv", "app", "MainActivity.java")
     assert os.path.exists(main_activity_path)
 
     with open(main_activity_path, "r", encoding="utf-8") as f:

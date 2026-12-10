@@ -1,4 +1,4 @@
-package id.tatap.app;
+package id.kitsunetv.app;
 
 import android.app.Activity;
 import android.content.Context;
@@ -117,7 +117,7 @@ public class PlayerActivity extends Activity {
     private Button btnPip;
     private Button btnPortraitPip;
     private BroadcastReceiver pipReceiver;
-    private static final String ACTION_PIP_CONTROL = "id.tatap.app.PIP_CONTROL";
+    private static final String ACTION_PIP_CONTROL = "id.kitsunetv.app.PIP_CONTROL";
     private static final String EXTRA_PIP_ACTION = "pip_action";
     private static final int PIP_ACTION_REWIND = 1;
     private static final int PIP_ACTION_PLAY_PAUSE = 2;
@@ -894,7 +894,7 @@ public class PlayerActivity extends Activity {
         }
 
         try {
-            SharedPreferences sp = getSharedPreferences("tatap_player_prefs", MODE_PRIVATE);
+            SharedPreferences sp = getSharedPreferences("kitsunetv_player_prefs", MODE_PRIVATE);
             autoSkipOpEd = sp.getBoolean("auto_skip_op_ed", false);
             isGeneralHapticEnabled = !TvFocusHelper.isTv(this) && sp.getBoolean("pref_general_haptic", sp.getBoolean("pref_haptic", true));
             isHapticEnabled = isGeneralHapticEnabled;
@@ -961,7 +961,7 @@ public class PlayerActivity extends Activity {
                 View was = getCurrentFocus();
                 if (!playerView.isControllerFullyVisible()) playerView.showController();
                 boolean ok = v.requestFocus();
-                android.util.Log.d("TatapFocus", "guard: fokus di " + focusName(was) + ", kembali ke " + focusName(v) + " ok=" + ok);
+                android.util.Log.d("KitsuneTVFocus", "guard: fokus di " + focusName(was) + ", kembali ke " + focusName(v) + " ok=" + ok);
             }
             handler.postDelayed(this, 100);
         }
@@ -1027,7 +1027,7 @@ public class PlayerActivity extends Activity {
             if (!TvFocusHelper.isTv(this) && getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE) {
                 hideSystemUi();
             }
-            getSharedPreferences("tatap_player_prefs", MODE_PRIVATE)
+            getSharedPreferences("kitsunetv_player_prefs", MODE_PRIVATE)
                     .edit().putInt("aspect_mode", currentResizeMode).apply();
             updateAspectButtonLabel();
             updateSubStatusText(true);
@@ -1264,7 +1264,7 @@ public class PlayerActivity extends Activity {
                 return streamCache;
             }
             try {
-                File cacheDir = new File(ctx.getCacheDir(), "tatap-stream");
+                File cacheDir = new File(ctx.getCacheDir(), "kitsunetv-stream");
                 if (!cacheDir.exists() && !cacheDir.mkdirs()) {
                     return null;
                 }
@@ -1557,7 +1557,7 @@ public class PlayerActivity extends Activity {
                         layoutBuffering.setVisibility(View.GONE);
                     }
                     try {
-                        SharedPreferences sp = getSharedPreferences("tatap_player_prefs", Context.MODE_PRIVATE);
+                        SharedPreferences sp = getSharedPreferences("kitsunetv_player_prefs", Context.MODE_PRIVATE);
                         sp.edit().putLong("prog_" + slug + "_" + ep, 0).apply();
                     } catch (Throwable ignored) {}
                     markEpisodeWatched(slug, ep);
@@ -2198,7 +2198,7 @@ public class PlayerActivity extends Activity {
         // Back yang menutup sheet bisa ikut sampai ke Activity (UP sesudah sheet hilang) dan
         // menyembunyikan kontrol/memindah fokus; abaikan sebentar setelah sheet ditutup.
         if (keyCode == KeyEvent.KEYCODE_BACK && SystemClock.uptimeMillis() - lastSheetDismissAt < 400) {
-            android.util.Log.d("TatapFocus", "Back setelah sheet ditutup diabaikan, action=" + event.getAction());
+            android.util.Log.d("KitsuneTVFocus", "Back setelah sheet ditutup diabaikan, action=" + event.getAction());
             return true;
         }
 
@@ -3212,7 +3212,7 @@ public class PlayerActivity extends Activity {
             try {
                 if (resolveId != currentResolveLoadId) return;
 
-                SharedPreferences sp = getSharedPreferences("tatap_player_prefs", Context.MODE_PRIVATE);
+                SharedPreferences sp = getSharedPreferences("kitsunetv_player_prefs", Context.MODE_PRIVATE);
                 activeQuality = sp.getString("pref_quality", "best");
 
                 String effectiveMode = (requestMode != null && !requestMode.isEmpty()) ? requestMode : "sub";
@@ -3494,7 +3494,7 @@ public class PlayerActivity extends Activity {
     // Sumber di Menu = ani.pm (pilihan lokal), kecuali player ini dibuka ulang karena judulnya tidak ada di ani.pm.
     private boolean isAnipmPreferred() {
         return !getIntent().getBooleanExtra("skip_anipm", false)
-                && getSharedPreferences("tatap_player_prefs", Context.MODE_PRIVATE).getBoolean("pref_source_anipm", false);
+                && getSharedPreferences("kitsunetv_player_prefs", Context.MODE_PRIVATE).getBoolean("pref_source_anipm", false);
     }
 
     // ANIPM_MANUAL = dipilih dari Pengaturan Pemutar: lanjut dari posisi yang sedang diputar.
@@ -3506,7 +3506,7 @@ public class PlayerActivity extends Activity {
         if (manual) recordWatchProgress(true);
         anipmLaunched = true;
         if (layoutBuffering != null) layoutBuffering.setVisibility(View.GONE);
-        long savedMs = getSharedPreferences("tatap_player_prefs", Context.MODE_PRIVATE)
+        long savedMs = getSharedPreferences("kitsunetv_player_prefs", Context.MODE_PRIVATE)
                 .getLong("prog_" + slug + "_" + ep, 0);
         if (manual && player != null && player.getCurrentPosition() > 0) savedMs = player.getCurrentPosition();
         if (player != null) player.pause();
@@ -4115,7 +4115,7 @@ public class PlayerActivity extends Activity {
         if (btnPortraitQuality != null) {
             btnPortraitQuality.setText(newQ.toUpperCase());
         }
-        getSharedPreferences("tatap_player_prefs", Context.MODE_PRIVATE)
+        getSharedPreferences("kitsunetv_player_prefs", Context.MODE_PRIVATE)
                 .edit().putString("pref_quality", newQ).apply();
         updateSubStatusText(true);
 
@@ -4423,7 +4423,7 @@ public class PlayerActivity extends Activity {
                 }
                 actions.get(which).run();
                 if (!chosen.contains("[Refresh]") && !chosen.contains("[+]") && !chosen.contains("[Sync]") && !chosen.contains("Pengaturan Tampilan") && !chosen.contains("[⚙️]")) {
-                    getSharedPreferences("tatap_player_prefs", MODE_PRIVATE).edit()
+                    getSharedPreferences("kitsunetv_player_prefs", MODE_PRIVATE).edit()
                             .putString("pref_sub_engine", activeEngine)
                             .putString("pref_sub_lang", activeSubLang)
                             .putBoolean("pref_sub_enabled", subEnabled)
@@ -4838,7 +4838,7 @@ public class PlayerActivity extends Activity {
 
     private void applySubtitleStyle() {
         if (tvSubtitles == null) return;
-        SharedPreferences sp = getSharedPreferences("tatap_player_prefs", Context.MODE_PRIVATE);
+        SharedPreferences sp = getSharedPreferences("kitsunetv_player_prefs", Context.MODE_PRIVATE);
         boolean isTv = TvFocusHelper.isTv(this);
         String pos = sp.getString("sub_pos", "low");
         String bg = sp.getString("sub_bg", "subtle");
@@ -5005,7 +5005,7 @@ public class PlayerActivity extends Activity {
         AlertDialog.Builder builder = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert);
         builder.setTitle("Pengaturan Tampilan Subtitle");
 
-        SharedPreferences sp = getSharedPreferences("tatap_player_prefs", Context.MODE_PRIVATE);
+        SharedPreferences sp = getSharedPreferences("kitsunetv_player_prefs", Context.MODE_PRIVATE);
         boolean isTv = TvFocusHelper.isTv(this);
         String curPos = sp.getString("sub_pos", "low");
         String curBg = sp.getString("sub_bg", "subtle");
@@ -5335,7 +5335,7 @@ public class PlayerActivity extends Activity {
     /** Fokus kembali ke tombol yang membuka sheet (dijaga 1,5 dtk); cadangan: tombol pengaturan. */
     private void restoreSheetOpenerFocus() {
         View target = sheetOpener != null && sheetOpener.isAttachedToWindow() ? sheetOpener : btnExoSettings;
-        android.util.Log.d("TatapFocus", "sheet ditutup, kembali ke " + focusName(target) + " (pembuka=" + focusName(sheetOpener) + ")");
+        android.util.Log.d("KitsuneTVFocus", "sheet ditutup, kembali ke " + focusName(target) + " (pembuka=" + focusName(sheetOpener) + ")");
         sheetOpener = null;
         if (target == null) return;
         // Langsung minta fokus, lalu jaga: kontrol yang tampil ulang bisa memindahkannya lagi.
@@ -5726,7 +5726,7 @@ public class PlayerActivity extends Activity {
             return;
         }
         applySystemUiVisibility();
-        SharedPreferences sp = getSharedPreferences("tatap_player_prefs", MODE_PRIVATE);
+        SharedPreferences sp = getSharedPreferences("kitsunetv_player_prefs", MODE_PRIVATE);
         isGeneralHapticEnabled = !TvFocusHelper.isTv(this) && sp.getBoolean("pref_general_haptic", sp.getBoolean("pref_haptic", true));
         isHapticEnabled = isGeneralHapticEnabled;
         isSceneHapticEnabled = !TvFocusHelper.isTv(this) && sp.getBoolean("pref_scene_haptic", false);
@@ -5920,7 +5920,7 @@ public class PlayerActivity extends Activity {
     private void markEpisodeWatched(String s, int e) {
         if (s == null || s.isEmpty()) return;
         try {
-            getSharedPreferences("tatap_history", Context.MODE_PRIVATE).edit()
+            getSharedPreferences("kitsunetv_history", Context.MODE_PRIVATE).edit()
                     .putBoolean("watched_" + s + "_" + e, true).apply();
         } catch (Throwable ignored) {}
     }
@@ -5942,7 +5942,7 @@ public class PlayerActivity extends Activity {
         final int curEp = ep;
 
         try {
-            SharedPreferences sp = getSharedPreferences("tatap_player_prefs", Context.MODE_PRIVATE);
+            SharedPreferences sp = getSharedPreferences("kitsunetv_player_prefs", Context.MODE_PRIVATE);
             sp.edit()
                     .putLong("prog_" + curSlug + "_" + curEp, pos)
                     .putLong("dur_" + curSlug + "_" + curEp, dur)
@@ -5984,7 +5984,7 @@ public class PlayerActivity extends Activity {
         long localSavedMs = 0;
         long localDurMs = 0;
         try {
-            SharedPreferences sp = getSharedPreferences("tatap_player_prefs", Context.MODE_PRIVATE);
+            SharedPreferences sp = getSharedPreferences("kitsunetv_player_prefs", Context.MODE_PRIVATE);
             localSavedMs = sp.getLong("prog_" + slug + "_" + ep, 0);
             localDurMs = sp.getLong("dur_" + slug + "_" + ep, 0);
         } catch (Throwable ignored) {}
@@ -6045,7 +6045,7 @@ public class PlayerActivity extends Activity {
         Runnable restart = () -> {
             pendingResumePosMs = 0;
             try {
-                SharedPreferences sp = getSharedPreferences("tatap_player_prefs", Context.MODE_PRIVATE);
+                SharedPreferences sp = getSharedPreferences("kitsunetv_player_prefs", Context.MODE_PRIVATE);
                 sp.edit().putLong("prog_" + slug + "_" + ep, 0).apply();
             } catch (Throwable ignored) {}
             new Thread(() -> {
@@ -6558,7 +6558,7 @@ public class PlayerActivity extends Activity {
         AlertDialog.Builder builder = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert);
         builder.setTitle("Pengaturan Pemutar");
 
-        SharedPreferences sp = getSharedPreferences("tatap_player_prefs", MODE_PRIVATE);
+        SharedPreferences sp = getSharedPreferences("kitsunetv_player_prefs", MODE_PRIVATE);
         boolean autoSkip = sp.getBoolean("auto_skip_op_ed", false);
         String spdLabel = formatSpeedLabel(currentPlaybackSpeed);
         String qLabel = activeQuality != null && !activeQuality.isEmpty() ? activeQuality.toUpperCase() : "AUTO";
@@ -6712,7 +6712,7 @@ public class PlayerActivity extends Activity {
                 } else if (lastOkControl != null && SystemClock.uptimeMillis() - lastOkControlAt < 1500) {
                     sheetOpener = lastOkControl;
                 }
-                android.util.Log.d("TatapFocus", "sheet dibuka dari " + focusName(restore) + ", pembuka=" + focusName(sheetOpener));
+                android.util.Log.d("KitsuneTVFocus", "sheet dibuka dari " + focusName(restore) + ", pembuka=" + focusName(sheetOpener));
             }
             requestWindowFeature(Window.FEATURE_NO_TITLE);
             setOnKeyListener((dlg, code, ev) -> {
@@ -7108,7 +7108,7 @@ public class PlayerActivity extends Activity {
 
     /** Simpan pilihan subtitle lalu muat ulang (sama dengan daftar lama). */
     private void commitSubChoice() {
-        getSharedPreferences("tatap_player_prefs", MODE_PRIVATE).edit()
+        getSharedPreferences("kitsunetv_player_prefs", MODE_PRIVATE).edit()
                 .putString("pref_sub_engine", activeEngine)
                 .putString("pref_sub_lang", activeSubLang)
                 .putBoolean("pref_sub_enabled", subEnabled)
@@ -7209,7 +7209,7 @@ public class PlayerActivity extends Activity {
     // ----- Pemilih TV: Gaya subtitle -----
 
     private void showSubtitleStyleSheetTv() {
-        SharedPreferences sp = getSharedPreferences("tatap_player_prefs", Context.MODE_PRIVATE);
+        SharedPreferences sp = getSharedPreferences("kitsunetv_player_prefs", Context.MODE_PRIVATE);
         String pos = sp.getString("sub_pos", "low");
         String bg = normTvBg(sp.getString("sub_bg", "subtle"));
         String size = normTvSize(sp.getString("sub_size", "large"));
@@ -7239,7 +7239,7 @@ public class PlayerActivity extends Activity {
 
     /** Figma "Lebar & tumpukan": grup Lebar maksimal (60/75/90%) dan Jumlah baris (2/3). */
     private void showSubtitleWidthSheetTv() {
-        SharedPreferences sp = getSharedPreferences("tatap_player_prefs", Context.MODE_PRIVATE);
+        SharedPreferences sp = getSharedPreferences("kitsunetv_player_prefs", Context.MODE_PRIVATE);
         String w = subWidthKey(sp);
         int lines = subLinesValue(sp);
         List<SheetItem> items = new ArrayList<>();
@@ -7335,7 +7335,7 @@ public class PlayerActivity extends Activity {
     }
 
     private void showStyleOptionSheetTv(String title, String subtitle, String key, String def, String[] values, String[] labels) {
-        SharedPreferences sp = getSharedPreferences("tatap_player_prefs", Context.MODE_PRIVATE);
+        SharedPreferences sp = getSharedPreferences("kitsunetv_player_prefs", Context.MODE_PRIVATE);
         String cur = sp.getString(key, def);
         if ("sub_bg".equals(key)) cur = normTvBg(cur);
         if ("sub_size".equals(key)) cur = normTvSize(cur);
@@ -7948,7 +7948,7 @@ public class PlayerActivity extends Activity {
         }
 
         try {
-            SharedPreferences histSp = getSharedPreferences("tatap_history", Context.MODE_PRIVATE);
+            SharedPreferences histSp = getSharedPreferences("kitsunetv_history", Context.MODE_PRIVATE);
             histSp.edit()
                     .putInt("last_ep_" + slug, ep)
                     .apply();
@@ -8135,7 +8135,7 @@ public class PlayerActivity extends Activity {
             if (list != null) {
                 items.addAll(list);
                 try {
-                    SharedPreferences hist = getSharedPreferences("tatap_history", Context.MODE_PRIVATE);
+                    SharedPreferences hist = getSharedPreferences("kitsunetv_history", Context.MODE_PRIVATE);
                     for (int itemEp : list) {
                         if (hist.getBoolean("watched_" + slug + "_" + itemEp, false)) {
                             watchedSet.add(itemEp);

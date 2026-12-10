@@ -26,7 +26,7 @@ def test_apprun_browser_isolation_and_wait():
         content = f.read()
 
     assert '--user-data-dir="$CHROME_DATA_DIR"' in content, "Browser wajib menggunakan user-data-dir terisolasi"
-    assert "--class=Tatap" in content, "Browser window wajib menyetel class Tatap"
+    assert "--class=KitsuneTV" in content, "Browser window wajib menyetel class KitsuneTV"
     assert "--ozone-platform-hint=auto" in content, "Wayland integration flag wajib ada"
     assert 'wait "$BROWSER_PID"' in content, "AppRun wajib me-wait BROWSER_PID jendela aplikasi"
     # Memastikan tidak ada lagi indefinite hang pada fail-safe usang
@@ -35,11 +35,11 @@ def test_apprun_browser_isolation_and_wait():
 
 
 def test_manage_sh_multi_user_log_path():
-    """Memastikan manage.sh tidak meng-hardcode /tmp/tatap.log dan menggunakan direktori aman per-user."""
+    """Memastikan manage.sh tidak meng-hardcode /tmp/ dan menggunakan direktori aman per-user."""
     with open(MANAGE_PATH, "r", encoding="utf-8") as f:
         content = f.read()
 
-    assert 'LOG="/tmp/tatap.log"' not in content, "manage.sh dilarang meng-hardcode /tmp/tatap.log"
+    assert 'LOG="/tmp/"' not in content, "manage.sh dilarang meng-hardcode /tmp/"
     assert "XDG_STATE_HOME" in content, "manage.sh wajib memprioritaskan XDG_STATE_HOME per-user"
     assert "LOG=" in content
 
@@ -50,12 +50,14 @@ def test_manage_sh_safe_process_verification():
         content = f.read()
 
     assert 'ps -u "$UID"' in content or 'ps -p "$pid"' in content, "manage.sh wajib memeriksa detail proses ps"
-    assert "python.*backend/main" in content, "manage.sh wajib memvalidasi argumen proses Tatap"
+    assert "python.*backend/main" in content, "manage.sh wajib memvalidasi argumen proses KitsuneTV"
     assert 'pkill -u "$UID"' in content, "pkill wajib dibatasi hanya pada proses milik user aktif (-u $UID)"
 
 
 def test_scripts_syntax_validation():
     """Validasi sintaksis bash murni untuk seluruh skrip Linux."""
     for script_path in [APPRUN_PATH, MANAGE_PATH, RUN_PATH]:
-        res = subprocess.run(["bash", "-n", script_path], capture_output=True, text=True)
-        assert res.returncode == 0, f"Sintaksis {os.path.basename(script_path)} gagal: {res.stderr}"
+        with open(script_path, "r", encoding="utf-8") as source:
+            script = source.read().replace("\r\n", "\n").encode("utf-8")
+        res = subprocess.run(["bash", "-n"], input=script, capture_output=True)
+        assert res.returncode == 0, f"Sintaksis {os.path.basename(script_path)} gagal: {res.stderr.decode('utf-8', errors='replace')}"

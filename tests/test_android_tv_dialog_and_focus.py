@@ -7,7 +7,7 @@ chains, and local subtitle file isolation.
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-JAVA_DIR = ROOT / "android" / "app" / "src" / "main" / "java" / "id" / "tatap" / "app"
+JAVA_DIR = ROOT / "android" / "app" / "src" / "main" / "java" / "id" / "kitsunetv" / "app"
 
 
 def test_tv_focus_helper_checked_position_and_edittext_focus():

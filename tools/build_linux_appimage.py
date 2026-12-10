@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
-Tatap Linux AppImage Builder
+KitsuneTV Linux AppImage Builder
 ----------------------------
 Script ini mengotomatiskan pembuatan paket portabel AppImage untuk Linux:
 1. Mengunduh official Python Standalone runtime x86_64 (python-build-standalone)
 2. Mengunduh official appimagetool (AppImageKit)
-3. Mengekstrak dan mengonfigurasi AppDir (dist/Tatap.AppDir)
+3. Mengekstrak dan mengonfigurasi AppDir (dist/KitsuneTV.AppDir)
 4. Memasang dependensi Python Linux via pip standalone (fastapi, uvicorn, curl_cffi, dll.)
-5. Menyalin backend, frontend, icon, tatap.desktop, dan AppRun
+5. Menyalin backend, frontend, icon, kitsunetv.desktop, dan AppRun
 6. Membungkus menjadi executable mandiri: dist/Kitsune-x86_64.AppImage
 """
 
@@ -21,7 +21,7 @@ from PIL import Image
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIST_DIR = os.path.join(ROOT_DIR, "dist")
-APPDIR = os.path.join(DIST_DIR, "Tatap.AppDir")
+APPDIR = os.path.join(DIST_DIR, "KitsuneTV.AppDir")
 CACHE_DIR = os.path.join(ROOT_DIR, ".build_cache")
 
 PYTHON_STANDALONE_URL = (
@@ -135,7 +135,7 @@ def install_linux_dependencies(usr_dir):
 
 def prepare_icons(appdir):
     ico_path = os.path.join(ROOT_DIR, "launcher", "icon.ico")
-    png_path = os.path.join(appdir, "tatap.png")
+    png_path = os.path.join(appdir, "kitsunetv.png")
     dir_icon = os.path.join(appdir, ".DirIcon")
 
     log("Mengekstrak ikon 256x256 untuk AppImage...")
@@ -184,8 +184,8 @@ def copy_project_files(appdir):
     shutil.copy2(apprun_src, apprun_dst)
     os.chmod(apprun_dst, 0o755)
 
-    desktop_src = os.path.join(ROOT_DIR, "linux", "tatap.desktop")
-    desktop_dst = os.path.join(appdir, "tatap.desktop")
+    desktop_src = os.path.join(ROOT_DIR, "linux", "kitsunetv.desktop")
+    desktop_dst = os.path.join(appdir, "kitsunetv.desktop")
     shutil.copy2(desktop_src, desktop_dst)
     os.chmod(desktop_dst, 0o644)
 
@@ -218,7 +218,7 @@ def build_appimage():
 
 
 def main():
-    log("=== Memulai Build Tatap Linux AppImage ===")
+    log("=== Memulai Build KitsuneTV Linux AppImage ===")
     os.makedirs(DIST_DIR, exist_ok=True)
     os.makedirs(CACHE_DIR, exist_ok=True)
 

@@ -10,7 +10,7 @@ from database import init_db, get_setting, set_setting, get_history, add_history
 
 @pytest.mark.asyncio
 async def test_m3u8_rewrite_and_audio_demux_proxy():
-    """Memverifikasi penulisan ulang m3u8 master playlist dan sub-track audio demux agar diproxy via Tatap."""
+    """Memverifikasi penulisan ulang m3u8 master playlist dan sub-track audio demux agar diproxy via KitsuneTV."""
     await init_db()
     
     sample_m3u8 = """#EXTM3U

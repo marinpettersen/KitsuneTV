@@ -68,7 +68,7 @@ async def test_browse_hentai_genre_blacklist():
 def test_catalog_filter_season_android_layout_and_java():
     """Memverifikasi penambahan Seksi Musim (Season) pada dialog_catalog_filter.xml dan MainActivity.java."""
     dialog_layout_path = os.path.join(ROOT_DIR, "android", "app", "src", "main", "res", "layout", "dialog_catalog_filter.xml")
-    main_java_path = os.path.join(ROOT_DIR, "android", "app", "src", "main", "java", "id", "tatap", "app", "MainActivity.java")
+    main_java_path = os.path.join(ROOT_DIR, "android", "app", "src", "main", "java", "id", "kitsunetv", "app", "MainActivity.java")
 
     # 1. XML check
     assert os.path.exists(dialog_layout_path)

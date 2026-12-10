@@ -148,7 +148,7 @@ async def lifespan(app: FastAPI):
         removed = await purge_expired_caches()
         total = sum(v for v in removed.values() if v)
         if total:
-            print(f"[tatap] purge cache kedaluwarsa: {removed}", flush=True)
+            print(f"[kitsunetv] purge cache kedaluwarsa: {removed}", flush=True)
     except Exception:
         pass
     yield
@@ -194,7 +194,7 @@ async def lifespan(app: FastAPI):
 from version import __version__ as CURRENT_VERSION
 from fastapi.middleware.cors import CORSMiddleware
 
-app = FastAPI(title="Tatap", version=CURRENT_VERSION, lifespan=lifespan)
+app = FastAPI(title="KitsuneTV", version=CURRENT_VERSION, lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -254,10 +254,10 @@ async def get_version():
 
 @app.get("/api/update/check")
 async def check_update(force: bool = False):
-    """Pemeriksaan pembaruan versi Tatap secara on-demand via GitHub Releases API & Multi-Tier Fallback.
+    """Pemeriksaan pembaruan versi KitsuneTV secara on-demand via GitHub Releases API & Multi-Tier Fallback.
     Memfilter 4 berkas resmi sesuai aturan paten agent.md:
-    1. kitsune-release-v<VER>.apk (Official Signed Mobile APK; rilis lama: tatap-release-)
-    2. kitsune-tv-release-v<VER>.apk (Official Signed Android/Google TV APK; rilis lama: tatap-tv-release-)
+    1. kitsune-release-v<VER>.apk (Official Signed Mobile APK)
+    2. kitsune-tv-release-v<VER>.apk (Official Signed Android/Google TV APK)
     3. kitsune-windows-x64-portable.zip (Windows Portable)
     4. Kitsune-x86_64.AppImage (Linux AppImage)
     """
@@ -286,7 +286,7 @@ async def check_update(force: bool = False):
 
     curr_clean = re.sub(r"^v", "", CURRENT_VERSION)
     headers = {
-        "User-Agent": f"Tatap-App/{CURRENT_VERSION} (https://github.com/marinpettersen/KitsuneTV)",
+        "User-Agent": f"KitsuneTV-App/{CURRENT_VERSION} (https://github.com/marinpettersen/KitsuneTV)",
         "Accept": "application/vnd.github.v3+json, text/html;q=0.9, */*;q=0.8"
     }
 
@@ -319,9 +319,9 @@ async def check_update(force: bool = False):
                 fname = (a.get("name") or "").lower()
                 dl_url = a.get("browser_download_url") or ""
                 is_apk = fname.endswith(".apk") and not fname.endswith(".idsig")
-                if is_apk and ("kitsune-tv-release-" in fname or "tatap-tv-release-" in fname):
+                if is_apk and "kitsune-tv-release-" in fname:
                     assets_out["android_tv"] = dl_url
-                elif is_apk and ("kitsune-release-" in fname or "tatap-release-" in fname):
+                elif is_apk and "kitsune-release-" in fname:
                     assets_out["android"] = dl_url
                 elif "windows" in fname and fname.endswith(".zip"):
                     assets_out["windows"] = dl_url
@@ -379,9 +379,9 @@ async def check_update(force: bool = False):
                         "latest_version": latest_clean,
                         "tag_name": tag_name,
                         "has_update": has_update,
-                        "release_name": f"Tatap {tag_name}",
-                        "notes": notes_extracted or f"Pembaruan rilis Tatap {tag_name} tersedia di GitHub.",
-                        "body": notes_extracted or f"Pembaruan rilis Tatap {tag_name} tersedia di GitHub.",
+                        "release_name": f"KitsuneTV {tag_name}",
+                        "notes": notes_extracted or f"Pembaruan rilis KitsuneTV {tag_name} tersedia di GitHub.",
+                        "body": notes_extracted or f"Pembaruan rilis KitsuneTV {tag_name} tersedia di GitHub.",
                         "published_at": "",
                         "release_url": final_url,
                         "assets": build_official_assets(latest_clean)
@@ -411,9 +411,9 @@ async def check_update(force: bool = False):
                     "latest_version": latest_clean,
                     "tag_name": tag_name,
                     "has_update": has_update,
-                    "release_name": f"Tatap {tag_name}",
-                    "notes": f"Pembaruan rilis Tatap {tag_name} terdeteksi dari repositori resmi.",
-                    "body": f"Pembaruan rilis Tatap {tag_name} terdeteksi dari repositori resmi.",
+                    "release_name": f"KitsuneTV {tag_name}",
+                    "notes": f"Pembaruan rilis KitsuneTV {tag_name} terdeteksi dari repositori resmi.",
+                    "body": f"Pembaruan rilis KitsuneTV {tag_name} terdeteksi dari repositori resmi.",
                     "published_at": "",
                     "release_url": f"https://github.com/marinpettersen/KitsuneTV/releases/tag/{tag_name}",
                     "assets": build_official_assets(latest_clean)
@@ -1457,8 +1457,8 @@ ID_TO_EN = {
 @app.get("/api/schedule")
 async def anime_schedule(day: str = Query("today")):
     """Jadwal rilis anime 7 hari mingguan (Senin - Minggu) waktu WIB.
-    HANYA menampilkan anime yang tersedia di aplikasi Tatap (memiliki slug valid).
-    Anime yang tidak ada di aplikasi Tatap otomatis di-remove."""
+    HANYA menampilkan anime yang tersedia di aplikasi KitsuneTV (memiliki slug valid).
+    Anime yang tidak ada di aplikasi KitsuneTV otomatis di-remove."""
     try:
         import datetime as _dt
         loop = asyncio.get_running_loop()
@@ -1508,7 +1508,7 @@ async def anime_schedule(day: str = Query("today")):
 
             for s, title, _ in pending:
                 slug = slug_by_title.get(title)
-                # FILTER KETAT: Yang tidak ada di dalam app Tatap di-REMOVE dari jadwal
+                # FILTER KETAT: Yang tidak ada di dalam app KitsuneTV di-REMOVE dari jadwal
                 if not slug:
                     continue
 
@@ -2201,7 +2201,7 @@ async def resolve(slug: str = Query(""), ep: int = Query(1), mode: str = Query("
         async def _check_and_prewarm(ep_data):
             try:
                 sub_lang = (await get_setting("sub_lang", "Indonesian")).strip().lower()
-                auto_tr = await get_setting("tatap_translate", "1")
+                auto_tr = await get_setting("kitsunetv_translate", "1")
                 # Jika preferensi pengguna adalah Indonesia atau auto-translate aktif
                 if sub_lang in ("indonesian", "id") or auto_tr in ("1", "true"):
                     subs = ep_data.get("subtitles") or []
@@ -2799,7 +2799,7 @@ async def _pipe_desync_video(url: str, referer: str, range_header: str = ""):
             headers["Origin"] = orig
     loop = asyncio.get_running_loop()
     
-    # Playlist m3u8: baca penuh dan rewrite URL agar segmen tetap lewat proxy Tatap
+    # Playlist m3u8: baca penuh dan rewrite URL agar segmen tetap lewat proxy KitsuneTV
     if _is_m3u8_url(url):
         cached_txt = _master_cache_get(url)
         if cached_txt is not None:
@@ -2834,7 +2834,7 @@ def _get_video_client(url: str):
     global _direct_client
     import httpx as _hx
     if _direct_client is None:
-        if os.environ.get("TATAP_IS_TV") == "1":
+        if os.environ.get("KITSUNETV_IS_TV") == "1":
             limits = _hx.Limits(max_connections=30, max_keepalive_connections=20, keepalive_expiry=90.0)
         else:
             limits = _hx.Limits(max_connections=60, max_keepalive_connections=30, keepalive_expiry=90.0)
@@ -4548,7 +4548,7 @@ async def root():
     idx_path = os.path.join(frontend_dir, "index.html")
     if os.path.isfile(idx_path):
         return FileResponse(idx_path)
-    return ok({"status": "running", "app": "Tatap Native Android Backend"})
+    return ok({"status": "running", "app": "KitsuneTV Native Android Backend"})
 
 if __name__ == "__main__":
     import uvicorn

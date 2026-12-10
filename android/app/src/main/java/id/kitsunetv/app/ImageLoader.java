@@ -1,4 +1,4 @@
-package id.tatap.app;
+package id.kitsunetv.app;
 
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -26,7 +26,7 @@ public class ImageLoader {
             Thread t = new Thread(() -> {
                 android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
                 r.run();
-            }, "TatapImageLoader-" + count.getAndIncrement());
+            }, "KitsuneTVImageLoader-" + count.getAndIncrement());
             return t;
         }
     });

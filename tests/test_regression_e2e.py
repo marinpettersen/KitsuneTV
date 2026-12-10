@@ -49,9 +49,9 @@ def test_e2e_player_subtitles_episodes_and_recovery(local_server):
         context = browser.new_context(viewport={"width": 1280, "height": 720})
         page = context.new_page()
 
-        # 1. Buka halaman utama Tatap
+        # 1. Buka halaman utama KitsuneTV
         page.goto(local_server, wait_until="networkidle")
-        assert "Tatap" in page.title()
+        assert "KitsuneTV" in page.title()
 
         # 2. Verifikasi container player & elemen kontrol
         stage = page.locator(".ambient-stage")
@@ -101,7 +101,7 @@ def test_e2e_player_subtitles_episodes_and_recovery(local_server):
             const vtt = `WEBVTT
 
 00:00:01.000 --> 00:00:05.000
-Halo dunia subtitle Tatap!`;
+Halo dunia subtitle KitsuneTV!`;
             window.cur.cues = parseVtt(vtt);
             const v = document.getElementById('vid');
             v.currentTime = 2.0; // Waktu jatuh dalam rentang cue
@@ -111,7 +111,7 @@ Halo dunia subtitle Tatap!`;
 
         # Verifikasi teks subtitle muncul di overlay DOM #pm-subs-overlay
         overlay_text = page.locator("#pm-subs-overlay span").inner_text()
-        assert "Halo dunia subtitle Tatap!" in overlay_text
+        assert "Halo dunia subtitle KitsuneTV!" in overlay_text
 
         # 7. Uji Pemulihan Koneksi (Connection Recovery Handler)
         page.evaluate("""() => {
