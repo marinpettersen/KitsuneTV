@@ -24,6 +24,7 @@ Rename identifier runtime dan konfigurasi aktif ke KitsuneTV mengubah kontrak na
 ### Fixed
 - **Migrasi direktori Linux yang gagal tidak lagi memakai folder kosong.** Bila `mv` folder data (`AppRun`) atau state (`manage.sh`) lama ke nama KitsuneTV gagal, aplikasi kini tetap memakai folder lama sehingga riwayat dan database tidak tampak hilang. Bagian dari rename 4.0.0, tanpa kenaikan versi.
 - **Tautan repositori di `docs/TROUBLESHOOTING_ANDROID.md` dan `windows/README.txt`** kini mengarah ke `marinpettersen/KitsuneTV`, bukan repo lama.
+- **Cache browser lama tidak lagi memuat JS/CSS sebelum rename.** Parameter `?v=` untuk `api.js`, `term.js`, `app.js`, dan `style.css` di `frontend/index.html` dinaikkan ke `4.0.0`, karena `window.Tatap` sudah diganti `window.KitsuneTV` dan campuran file lama/baru akan merusak UI.
 - **Resource launcher Windows (`rsrc_windows_amd64.syso`) dibuat ulang dari `winres.json`.** Sebelumnya masih berisi metadata v2.2.0 bernama Tatap; properti `Kitsune.exe` kini menampilkan KitsuneTV 4.0.0.
 
 ## [3.1.0] - 2026-12-10
