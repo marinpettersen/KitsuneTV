@@ -7694,6 +7694,24 @@ function init(){
     if(hb && window.Tui && typeof window.Tui.cmdUsage === "function") hb.textContent = window.Tui.cmdUsage();
   });
 
+  // Petunjuk pintasan ditulis dengan ⌘ di HTML; di Windows/Linux ganti jadi Ctrl (handler sudah menerima ctrlKey).
+  (function localizeShortcutHints(){
+    var plat = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || navigator.userAgent || "";
+    if(/mac|iphone|ipad|ipod/i.test(plat)) return;
+    var apply = function(){
+      var nodes = document.querySelectorAll(".sidebar-search-kbd, .popover-shortcut, .sb-shortcut-btn b");
+      Array.prototype.forEach.call(nodes, function(n){
+        if(n.textContent.indexOf("⌘") !== -1) n.textContent = n.textContent.replace(/⌘/g, "Ctrl+");
+      });
+      var titled = document.querySelectorAll("[title*='⌘']");
+      Array.prototype.forEach.call(titled, function(n){
+        n.setAttribute("title", n.getAttribute("title").replace(/⌘/g, "Ctrl+"));
+      });
+    };
+    if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", apply);
+    else apply();
+  })();
+
   // Global ⌘K / Ctrl+K spotlight shortcut & ⌘T theme toggle
   window.addEventListener("keydown", function(e){
     if((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k"){
