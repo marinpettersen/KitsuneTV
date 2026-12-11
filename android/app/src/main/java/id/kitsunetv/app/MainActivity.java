@@ -3319,7 +3319,7 @@ public class MainActivity extends Activity {
                     JSONObject d = res.optJSONObject("data");
                     if (d == null) d = res;
                     String key = d.optString("translate_apikey", "");
-                    String model = d.optString("translate_model", "gemini-2.0-flash");
+                    String model = d.optString("translate_model", "gemini-3.1-flash-lite");
                     String url = d.optString("translate_apiurl", "https://generativelanguage.googleapis.com/v1beta/openai");
 
                     runOnUiThread(() -> {
@@ -3371,7 +3371,7 @@ public class MainActivity extends Activity {
         if (args.equalsIgnoreCase("clear") || args.equalsIgnoreCase("reset")) {
             JSONObject body = new JSONObject();
             try {
-                if (cmd.equals("model")) body.put("translate_model", "gemini-2.0-flash");
+                if (cmd.equals("model")) body.put("translate_model", "gemini-3.1-flash-lite");
                 else if (cmd.equals("apiurl")) body.put("translate_apiurl", "https://generativelanguage.googleapis.com/v1beta/openai");
                 else body.put("translate_apikey", "");
             } catch (Exception ignored) {}
@@ -3398,8 +3398,8 @@ public class MainActivity extends Activity {
                     extra = " [Auto: Ollama Cloud (gpt-oss:20b)]";
                 } else if (cmd.equals("gemini") || args.startsWith("AQ.") || args.startsWith("AIza") || args.startsWith("AQ")) {
                     body.put("translate_apiurl", "https://generativelanguage.googleapis.com/v1beta/openai");
-                    body.put("translate_model", "gemini-2.0-flash");
-                    extra = " [Auto: Google AI Studio (gemini-2.0-flash)]";
+                    body.put("translate_model", "gemini-3.1-flash-lite");
+                    extra = " [Auto: Google AI Studio (gemini-3.1-flash-lite)]";
                 } else if (cmd.equals("groq") || args.startsWith("gsk_")) {
                     body.put("translate_apiurl", "https://api.groq.com/openai/v1");
                     body.put("translate_model", "llama-3.3-70b-versatile");

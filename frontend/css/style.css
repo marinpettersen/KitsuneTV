@@ -4226,3 +4226,16 @@ body.spotlight-open {
   .sp-row.sel .sp-enter{display:none}
   .spotlight-footer-hint{display:none}
 }
+
+/* Pil "Memuat subtitle" saat AI Fansub / Smart Fansub bekerja (pojok kiri atas player). */
+.sub-loading-pill{position:absolute;top:16px;left:16px;z-index:30;display:inline-flex;align-items:center;gap:8px;max-width:calc(100% - 32px);padding:7px 14px 7px 10px;border-radius:var(--r-pill);background:rgba(12,15,22,0.9);border:1px solid rgba(232,162,92,0.32);box-shadow:0 8px 24px rgba(0,0,0,0.45);color:#f2f0ec;font:500 13px/1.2 var(--font-sans);pointer-events:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.sub-loading-pill[hidden]{display:none}
+.sub-loading-pill .sub-loading-spin{flex:none;width:14px;height:14px;border-radius:50%;border:2px solid rgba(232,162,92,0.25);border-top-color:var(--accent);animation:spin .8s linear infinite}
+.sub-loading-pill .sub-loading-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub-loading-pill .sub-loading-detail{flex:none;color:#b9b5ae;font-family:var(--font-mono);font-size:12px}
+.sub-loading-pill .sub-loading-detail::before{content:"·";margin-right:8px;color:rgba(242,240,236,0.4)}
+[data-theme="light"] .sub-loading-pill{background:rgba(255,255,255,0.94);border-color:rgba(208,130,47,0.4);box-shadow:0 8px 24px rgba(28,27,25,0.18);color:#1c1b19}
+[data-theme="light"] .sub-loading-pill .sub-loading-spin{border-color:rgba(208,130,47,0.22);border-top-color:var(--accent)}
+[data-theme="light"] .sub-loading-pill .sub-loading-detail{color:#74716b}
+[data-theme="light"] .sub-loading-pill .sub-loading-detail::before{color:rgba(28,27,25,0.35)}
+@media (prefers-reduced-motion:reduce){.sub-loading-pill .sub-loading-spin{animation-duration:2.4s}}

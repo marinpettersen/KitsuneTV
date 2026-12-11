@@ -170,6 +170,12 @@ public class PlayerActivity extends Activity {
     private View layoutBuffering;
     private TextView tvBufferingText;
     private TextView tvSubtitles;
+    private View layoutSubLoading;
+    /** engine|lang|url subtitle yang terakhir dimuat; beda = cue lama wajib dibuang. */
+    private String lastSubSelectionKey = "";
+    /** Naik setiap pilihan subtitle berubah; respons dari pilihan lama diabaikan. */
+    private volatile int subSelectionGen = 0;
+    private TextView tvSubLoading;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     private String slug;
@@ -314,7 +320,7 @@ public class PlayerActivity extends Activity {
     private String customSubtitleUrl = "";
     private static final int REQUEST_CODE_PICK_SUBTITLE = 8769;
     private boolean hasAiKey = false;
-    private String configuredAiModel = "gemini-2.0-flash";
+    private String configuredAiModel = "gemini-3.1-flash-lite";
     private boolean isHlsMode = false;
     private boolean hasFallbackAttempted = false;
     private boolean hasAutoRetriedStream = false;
@@ -800,6 +806,8 @@ public class PlayerActivity extends Activity {
         layoutBuffering = findViewById(R.id.layout_buffering);
         tvBufferingText = findViewById(R.id.tv_buffering_text);
         tvSubtitles = findViewById(R.id.tv_subtitles);
+        layoutSubLoading = findViewById(R.id.layout_sub_loading);
+        tvSubLoading = findViewById(R.id.tv_sub_loading);
 
         if (title != null && !title.isEmpty()) {
             tvPlayerTitle.setText(title + " - Ep " + ep);
@@ -934,7 +942,6 @@ public class PlayerActivity extends Activity {
             audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         } catch (Throwable ignored) {}
 
-        checkAiConfig();
         initExoPlayer();
         setupExoNativeControls();
         setupGestureControls();
@@ -1242,15 +1249,24 @@ public class PlayerActivity extends Activity {
                 String line;
                 while ((line = r.readLine()) != null) sb.append(line);
                 r.close();
-                JSONObject res = new JSONObject(sb.toString());
-                JSONObject d = res.optJSONObject("data");
-                if (d == null) d = res;
-                String k = d.optString("translate_apikey", "");
-                String m = d.optString("translate_model", "gemini-2.0-flash");
-                hasAiKey = !k.isEmpty();
-                if (!m.isEmpty()) configuredAiModel = m;
+                applyAiConfig(new JSONObject(sb.toString()));
             } catch (Exception ignored) {}
         }).start();
+    }
+
+    /**
+     * Ambil status AI dari respons /api/settings (GET atau POST, keduanya mengembalikan setelan lengkap).
+     * Backend adalah satu-satunya sumber: player tidak lagi menebak dari isi kolom dialog.
+     */
+    private void applyAiConfig(JSONObject res) {
+        JSONObject d = res.optJSONObject("data");
+        if (d == null) d = res;
+        String k = d.optString("translate_apikey", "");
+        String m = d.optString("translate_model", "gemini-3.1-flash-lite");
+        // translate_ai_ready juga menghitung Ollama lokal (tanpa key); fallback untuk backend lama.
+        hasAiKey = d.has("translate_ai_ready") ? d.optBoolean("translate_ai_ready", false) : !k.isEmpty();
+        if (!m.isEmpty()) configuredAiModel = m;
+        runOnUiThread(() -> updateSubStatusText(!currentCues.isEmpty()));
     }
 
     /**
@@ -1638,6 +1654,12 @@ public class PlayerActivity extends Activity {
                 float lift = isVisible ? -96f * getResources().getDisplayMetrics().density : 0f;
                 tvSubtitles.animate().cancel();
                 tvSubtitles.animate().translationY(lift).setDuration(150).start();
+            }
+            // Turunkan pil "Memuat subtitle" ke bawah header saat header tampil.
+            if (layoutSubLoading != null) {
+                float drop = (isVisible && isLandscape) ? 84f * getResources().getDisplayMetrics().density : 0f;
+                layoutSubLoading.animate().cancel();
+                layoutSubLoading.animate().translationY(drop).setDuration(150).start();
             }
             if (layoutTopBar != null) {
                 // Di mode portrait mobile, layoutTopBar MUTLAK GONE agar tidak menutupi panggung video
@@ -3614,6 +3636,7 @@ public class PlayerActivity extends Activity {
 
         if (!subEnabled || activeSubUrl == null || activeSubUrl.isEmpty()) {
             currentCues = new ArrayList<>();
+            setSubLoading(false);
             runOnUiThread(() -> {
                 if (tvSubtitles != null) {
                     tvSubtitles.setText("");
@@ -3624,9 +3647,21 @@ public class PlayerActivity extends Activity {
         }
 
         try {
-            if (forceRefresh) {
+            // Ganti track/engine: buang cue lama dulu. Sebelumnya cue AI Fansub tetap tampil
+            // setelah pindah ke track lain (dan menetap kalau muatan baru gagal), sehingga
+            // terlihat terjemahan yang tidak cocok dengan dialog.
+            String selKey = activeEngine + "|" + activeSubLang + "|" + activeSubUrl;
+            if (forceRefresh || !selKey.equals(lastSubSelectionKey)) {
                 currentCues = new ArrayList<>();
+                subSelectionGen++;
+                runOnUiThread(() -> {
+                    if (tvSubtitles != null) {
+                        tvSubtitles.setText("");
+                        tvSubtitles.setVisibility(View.GONE);
+                    }
+                });
             }
+            lastSubSelectionKey = selKey;
             String subModeParam = activeEngine.equals("raw") ? "" : activeEngine;
             String srcParam = activeEngine.equals("raw") ? activeSubLang : "en";
 
@@ -3677,8 +3712,10 @@ public class PlayerActivity extends Activity {
                         + (forceRefresh ? "&refresh=true" : "");
             }
 
+            setSubLoading(!subModeParam.isEmpty());
             loadSubtitlesAsync(proxiedSub, false);
         } catch (Exception e) {
+            setSubLoading(false);
             updateSubStatusText(false);
             if (tvSubStatus != null) {
                 tvSubStatus.setText("Sub: Gagal (" + e.getMessage() + ")");
@@ -3687,14 +3724,17 @@ public class PlayerActivity extends Activity {
     }
 
     private void loadSubtitlesAsync(String subUrl, boolean isImmediateFallback) {
-        final int loadId = ++currentSubLoadId;
+        final int loadId = isImmediateFallback ? currentSubLoadId : ++currentSubLoadId;
+        final int gen = subSelectionGen;
         new Thread(() -> {
             HttpURLConnection conn = null;
             try {
                 conn = (HttpURLConnection) new URL(subUrl).openConnection();
                 conn.setConnectTimeout(15000);
-                // Beri waktu cukup (80 detik) bila translasi baru pertama kali dijalankan
-                conn.setReadTimeout(isImmediateFallback ? 12000 : 80000);
+                // Terjemahan AI satu episode penuh bisa lebih dari 80 detik (model lambat / kena
+                // batas laju). Dulu koneksi diputus di 80 detik sehingga AI Fansub "tidak keluar"
+                // padahal backend tetap selesai menerjemahkan. Tunggu sampai 5 menit.
+                conn.setReadTimeout(isImmediateFallback ? 12000 : 300000);
                 conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124.0.0.0");
                 conn.setInstanceFollowRedirects(true);
 
@@ -3714,7 +3754,9 @@ public class PlayerActivity extends Activity {
                 }
                 reader.close();
 
+                if (gen != subSelectionGen) return; // Pilihan subtitle sudah berganti
                 if (loadId != currentSubLoadId && !isImmediateFallback) return; // Stale request
+                if (!isImmediateFallback) setSubLoading(false);
 
                 List<SubtitleCue> cues = parseVtt(sb.toString());
                 if (!cues.isEmpty()) {
@@ -3741,6 +3783,7 @@ public class PlayerActivity extends Activity {
                 }
             } catch (Exception e) {
                 if (!isImmediateFallback && loadId == currentSubLoadId) {
+                    setSubLoading(false);
                     runOnUiThread(() -> {
                         // Jika sudah ada cues (misal dari immediate source), jangan kosongkan layar!
                         if (!currentCues.isEmpty()) {
@@ -3759,6 +3802,22 @@ public class PlayerActivity extends Activity {
                 }
             }
         }).start();
+    }
+
+    /** Pil kecil di pojok player selama subtitle terjemahan (AI Fansub / Smart Fansub) dimuat. */
+    private void setSubLoading(boolean show) {
+        runOnUiThread(() -> {
+            if (layoutSubLoading == null) return;
+            if (show && tvSubLoading != null) {
+                String label;
+                if ("ai".equals(activeEngine)) label = "Memuat subtitle AI Fansub";
+                else if ("os_merge".equals(activeEngine) || "os_dual".equals(activeEngine)
+                        || "gtx+".equals(activeEngine) || "aigtx".equals(activeEngine)) label = "Memuat subtitle Smart Fansub";
+                else label = "Memuat subtitle terjemahan";
+                tvSubLoading.setText(label);
+            }
+            layoutSubLoading.setVisibility(show ? View.VISIBLE : View.GONE);
+        });
     }
 
     private void updateSubStatusText(boolean isLoaded) {
@@ -5227,8 +5286,7 @@ public class PlayerActivity extends Activity {
                 try {
                     JSONObject body = new JSONObject();
                     body.put("translate_apikey", "");
-                    postAiSettings(body);
-                    hasAiKey = false;
+                    applyAiConfig(postAiSettings(body));
                     runOnUiThread(() -> {
                         etKey.setText("");
                         tvKey.setText("API Key : (Belum disetel)");
@@ -5254,9 +5312,9 @@ public class PlayerActivity extends Activity {
 
             new Thread(() -> {
                 try {
-                    postAiSettings(payload);
-                    hasAiKey = !newKey.isEmpty();
-                    if (!newModel.isEmpty()) configuredAiModel = newModel;
+                    // Kolom key di dialog sengaja kosong (key asli tidak dikirim balik), jadi status
+                    // "siap" diambil dari respons backend, bukan dari isi kolom.
+                    applyAiConfig(postAiSettings(payload));
                     runOnUiThread(() -> {
                         Toast.makeText(this, "Pengaturan AI Fansub disimpan!", Toast.LENGTH_SHORT).show();
                         dialog.dismiss();
@@ -5318,7 +5376,7 @@ public class PlayerActivity extends Activity {
         dialog.show();
     }
 
-    private void postAiSettings(JSONObject payload) throws Exception {
+    private JSONObject postAiSettings(JSONObject payload) throws Exception {
         HttpURLConnection conn = (HttpURLConnection) new URL("http://127.0.0.1:8767/api/settings").openConnection();
         conn.setRequestMethod("POST");
         conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
@@ -5330,6 +5388,12 @@ public class PlayerActivity extends Activity {
         }
         int code = conn.getResponseCode();
         if (code < 200 || code >= 300) throw new Exception("HTTP " + code);
+        StringBuilder sb = new StringBuilder();
+        try (BufferedReader r = new BufferedReader(new InputStreamReader(conn.getInputStream()))) {
+            String line;
+            while ((line = r.readLine()) != null) sb.append(line);
+        }
+        return sb.length() > 0 ? new JSONObject(sb.toString()) : new JSONObject();
     }
 
     /** Fokus kembali ke tombol yang membuka sheet (dijaga 1,5 dtk); cadangan: tombol pengaturan. */
@@ -5726,6 +5790,8 @@ public class PlayerActivity extends Activity {
             return;
         }
         applySystemUiVisibility();
+        // Setelan AI bisa berubah di luar player (Pengaturan AI Fansub di beranda, sinkron akun).
+        checkAiConfig();
         SharedPreferences sp = getSharedPreferences("kitsunetv_player_prefs", MODE_PRIVATE);
         isGeneralHapticEnabled = !TvFocusHelper.isTv(this) && sp.getBoolean("pref_general_haptic", sp.getBoolean("pref_haptic", true));
         isHapticEnabled = isGeneralHapticEnabled;

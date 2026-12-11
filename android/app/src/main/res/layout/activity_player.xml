@@ -201,6 +201,45 @@
         android:shadowRadius="4"
         android:visibility="gone" />
 
+    <!-- Pil "Memuat subtitle" selama AI Fansub / Smart Fansub bekerja (tidak bisa difokus, aman untuk D-pad) -->
+    <LinearLayout
+        android:id="@+id/layout_sub_loading"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:layout_marginTop="20dp"
+        android:layout_marginStart="24dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="@drawable/bg_player_hud_pill"
+        android:paddingStart="12dp"
+        android:paddingEnd="16dp"
+        android:paddingVertical="8dp"
+        android:elevation="6dp"
+        android:focusable="false"
+        android:clickable="false"
+        android:importantForAccessibility="yes"
+        android:accessibilityLiveRegion="polite"
+        android:visibility="gone">
+
+        <ProgressBar
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:indeterminate="true"
+            android:indeterminateTint="@color/text_accent" />
+
+        <TextView
+            android:id="@+id/tv_sub_loading"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:text="Memuat subtitle"
+            android:textColor="@color/text_primary"
+            android:textSize="@dimen/text_title_medium"
+            android:fontFamily="sans-serif-medium"
+            android:singleLine="true" />
+    </LinearLayout>
+
     <!-- Floating Skip Opening / Ending Button -->
     <Button
         android:id="@+id/btn_skip_op_ed"
