@@ -10,7 +10,9 @@ import urllib.parse
 from api.anilist import ANILIST_URL, _get_al_client, _is_rate_limited, _record_rate_limit
 from api.otakudesu import _is_title_match
 
-ANIPM_BASE = os.getenv("ANIPM_BASE", "https://ani.pm").rstrip("/")
+# Beranda ani.pm kini hanya halaman "ani.pm is now anipm.pk": pakai domain kanonik barunya.
+# Jalur embed sama (/embed/ani/{id}/{ep}/{sub|dub}); ANIPM_BASE tetap bisa ditimpa lewat env.
+ANIPM_BASE = os.getenv("ANIPM_BASE", "https://anipm.pk").rstrip("/")
 
 _ID_QUERY = """
 query ($search: String) {
@@ -85,7 +87,7 @@ var q=new URLSearchParams(location.search), slug=q.get("slug")||"", title=q.get(
     bridge=window.KitsuneBridge, origin="", time=parseFloat(q.get("t")||"0")||0, dur=0, cues=[], lastSave=0;
 function enc(v){return encodeURIComponent(v);}
 function load(sub,start){
-  return fetch("/api/anipm/embed?slug="+enc(slug)+"&title="+enc(title)+"&ep="+ep+"&mode="+mode+"&sub="+enc(sub)+"&t="+Math.floor(start||0))
+  return fetch("/api/anipm/embed?slug="+enc(slug)+"&title="+enc(title)+"&ep="+ep+"&mode="+mode+"&sub="+enc(sub)+"&t="+Math.floor(start||0)+(alt?"&alt="+enc(alt):""))
     .then(function(r){return r.json();}).then(function(r){
       if(!r||!r.success||!r.data||!r.data.url) throw new Error((r&&r.error)||"ani.pm tidak tersedia");
       origin=r.data.origin; f.src=r.data.url; f.hidden=false; msg.hidden=true;
@@ -104,7 +106,8 @@ function paint(){
   if(box.textContent!==t) box.textContent=t;
 }
 window.addEventListener("message",function(e){
-  if(!origin||e.origin!==origin||e.source!==f.contentWindow) return;
+  // Cukup cocokkan jendela iframe: embed bisa dialihkan ke domain lain sehingga origin berubah.
+  if(!origin||e.source!==f.contentWindow) return;
   var d=e.data;
   if(typeof d==="string"){try{d=JSON.parse(d);}catch(_){return;}}
   if(!d||d.channel!=="megacloud") return;

@@ -2124,23 +2124,31 @@ async def episode_skip_times(mal_id: str = Query(""), title: str = Query(""), sl
 
 @app.get("/api/anipm/embed")
 async def anipm_embed(slug: str = Query(""), title: str = Query(""), ep: int = Query(1), mode: str = Query("sub"),
-                      sub: str = Query("id"), t: int = Query(0)):
-    """Cadangan terakhir: URL embed ani.pm untuk judul ini (dicari via AniList, tanpa judul dewasa)."""
+                      sub: str = Query("id"), t: int = Query(0), alt: str = Query("")):
+    """Cadangan terakhir: URL embed ani.pm untuk judul ini (dicari via AniList, tanpa judul dewasa).
+    `alt` (opsional): judul romaji/Inggris, dicoba bila judul utama tidak cocok di AniList."""
     try:
-        if "hentai" in (slug or "").lower() or "hentai" in (title or "").lower():
+        if any("hentai" in (v or "").lower() for v in (slug, title, alt)):
             return fail("Konten genre Hentai diblokir")
         query = (title or "").strip() or re.sub(r"-[a-z0-9]{5,10}$|-\d+$", "", slug or "").replace("-", " ").strip()
         if not query:
             return fail("Judul kosong")
-        cache_key = f"anipm_id_v1|{query.lower()}"
-        cached = await get_browse_cache(cache_key, ttl=86400 * 30)
-        anilist_id = int((cached or {}).get("anilist_id") or 0)
-        if not anilist_id:
-            loop = asyncio.get_running_loop()
-            anilist_id = await loop.run_in_executor(None, lambda: anipm.find_anilist_id(query))
+        anilist_id = 0
+        loop = asyncio.get_running_loop()
+        for q_try in dict.fromkeys([query, (alt or "").strip()]):
+            if not q_try:
+                continue
+            cache_key = f"anipm_id_v1|{q_try.lower()}"
+            cached = await get_browse_cache(cache_key, ttl=86400 * 30)
+            anilist_id = int((cached or {}).get("anilist_id") or 0)
             if not anilist_id:
-                return fail(f"'{query}' tidak ditemukan di AniList untuk ani.pm")
-            await set_browse_cache(cache_key, {"anilist_id": anilist_id})
+                anilist_id = await loop.run_in_executor(None, lambda q=q_try: anipm.find_anilist_id(q))
+                if anilist_id:
+                    await set_browse_cache(cache_key, {"anilist_id": anilist_id})
+            if anilist_id:
+                break
+        if not anilist_id:
+            return fail(f"'{query}' tidak ditemukan di AniList untuk ani.pm")
         return ok({
             "url": anipm.embed_url(anilist_id, ep, mode, sub, t),
             "origin": anipm.ANIPM_BASE,
@@ -2175,6 +2183,7 @@ async def resolve(slug: str = Query(""), ep: int = Query(1), mode: str = Query("
         pref_source = (await get_setting("preferred_source", "hianime")).lower()
         title_failover = _ANIME_FAILOVER_CACHE.get(slug)
         active_source = (source or title_failover or pref_source or "hianime").lower()
+        requested_source = active_source
 
         # Cache key mencakup source agar stream tidak tertukar
         cache_slug = f"{active_source}:{slug}" if active_source != "hianime" else slug
@@ -2404,6 +2413,10 @@ async def resolve(slug: str = Query(""), ep: int = Query(1), mode: str = Query("
             raise last_error or RuntimeError("Stream gagal di-resolve dari semua sumber")
 
         got["source"] = active_source
+        if not is_failover and active_source != requested_source:
+            # Sumber pilihan gagal lalu diam-diam diganti: beri tahu klien agar tidak terlihat "tidak pindah".
+            is_failover = True
+            failover_from = requested_source
         if is_failover:
             got["is_failover"] = True
             got["failover_from"] = failover_from
@@ -4499,6 +4512,9 @@ async def set_set(body: dict = None):
                 if not body.get("translate_apiurl"):
                     body["translate_apiurl"] = inferred_url
 
+    if "preferred_source" in body and str(body["preferred_source"] or "").lower() != (await get_setting("preferred_source", "hianime")).lower():
+        # Pilihan sumber baru dari pengguna harus menang atas failover per-judul yang tersimpan.
+        _ANIME_FAILOVER_CACHE.clear()
     ai_changed = False
     for k in ("quality", "mode", "player", "sub_lang", "preferred_source", "safe_mode",
               "translate_apikey", "translate_model", "translate_apiurl", "translate_custom_prompt"):

@@ -1777,7 +1777,8 @@ function openPlayer(ep, resumeTime, forceRefresh){
     }
     cur.res=r.data;
     if(r.data && r.data.is_failover){
-      toast("CDN "+(r.data.failover_from==="otakudesu"?"Otakudesu":"HiAnime")+" tidak aktif · memutar cadangan AniChan");
+      var srcName = function(s){ return s === "otakudesu" ? "Otakudesu" : (s === "anichan" ? "AniChan" : "HiAnime"); };
+      toast(srcName(r.data.failover_from)+" gagal dimuat · memutar dari "+srcName(r.data.source), 4500);
     }
     function isValidSkipInterval(inv){
       return !!(inv && typeof inv.start === "number" && typeof inv.end === "number" &&
@@ -2490,7 +2491,8 @@ function renderSubtitles(subtitles, activeUrl){
 // overlay subtitle Indonesia milik kita (AnimeTosho/OpenSubtitles) bila ada.
 function _anipmOnMessage(e){
   var a = cur.anipm;
-  if(!a || e.origin !== a.origin || !a.frame || e.source !== a.frame.contentWindow) return;
+  // Cukup cocokkan jendela iframe: embed bisa dialihkan ke domain lain sehingga origin berubah.
+  if(!a || !a.frame || e.source !== a.frame.contentWindow) return;
   var d = e.data;
   if(typeof d === "string"){ try{ d = JSON.parse(d); }catch(_){ return; } }
   if(!d || d.channel !== "megacloud") return;
@@ -2512,7 +2514,8 @@ function stopAnipm(){
 }
 
 function _anipmLoad(ep, sub, start, token){
-  return window.KitsuneTV.anipmEmbed(cur.slug, cur.title, ep, cur.mode, sub, start).then(function(r){
+  var alt = (cur.meta && (cur.meta.title_romaji || cur.meta.title_english)) || "";
+  return window.KitsuneTV.anipmEmbed(cur.slug, cur.title, ep, cur.mode, sub, start, alt).then(function(r){
     if(cur.playToken !== token || !r || !r.success || !r.data || !r.data.url) return false;
     var stage = document.querySelector(".ambient-stage");
     if(!stage) return false;
@@ -6250,8 +6253,9 @@ function renderSourceUI(){
 }
 
 function switchSource(targetSource){
-  var v=$("vid");
-  var curTime = (v && !isNaN(v.currentTime)) ? v.currentTime : 0;
+  // Video yang diputar ada di Artplayer; #vid hanya elemen cadangan yang tersembunyi (selalu 0).
+  var v = (window.art && window.art.video) || $("vid");
+  var curTime = cur.anipm ? (cur.anipm.time || 0) : ((v && !isNaN(v.currentTime)) ? v.currentTime : 0);
   var nextSource = targetSource;
   if(!nextSource){
     if(cur.anipmPref) nextSource = "hianime";
@@ -6274,6 +6278,9 @@ function switchSource(targetSource){
   var label = cur.anipmPref ? "ani.pm (embed)" : nextSource === "otakudesu" ? "Otakudesu (Sub Indo)" : (nextSource === "anichan" ? "AniChan (Failover)" : "HiAnime");
   toast("Sumber: " + label);
   if(!$("player-modal").classList.contains("hidden") && cur.ep){
+    // Hentikan stream lama dulu: bila sumber baru gagal, video sumber lama tidak boleh terus berjalan
+    // seolah-olah sumber tidak pindah.
+    if(window.art && typeof window.art.pause === "function"){ try{ window.art.pause(); }catch(_){} }
     openPlayer(cur.ep, curTime);
   }
   return nextSource;
