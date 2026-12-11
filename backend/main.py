@@ -2138,7 +2138,7 @@ async def anipm_embed(slug: str = Query(""), title: str = Query(""), ep: int = Q
         for q_try in dict.fromkeys([query, (alt or "").strip()]):
             if not q_try:
                 continue
-            cache_key = f"anipm_id_v1|{q_try.lower()}"
+            cache_key = f"anipm_id_v2|{q_try.lower()}"
             cached = await get_browse_cache(cache_key, ttl=86400 * 30)
             anilist_id = int((cached or {}).get("anilist_id") or 0)
             if not anilist_id:

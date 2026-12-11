@@ -121,3 +121,31 @@ def test_web_switch_pauses_old_stream_and_uses_artplayer_time():
     body = body[:body.index("\nfunction ")]
     assert "window.art.video" in body
     assert "window.art.pause()" in body
+
+
+def test_anipm_prefers_main_series_over_mini_anime_synonym():
+    """Frieren: AniList menaruh mini anime (189513) sebelum S1 (154587) dan sinonimnya ikut cocok."""
+    media = [
+        {"id": 189513, "isAdult": False, "genres": ["Comedy"], "format": "ONA", "popularity": 4000,
+         "title": {"romaji": "Sousou no Frieren: ●● no Mahou Part 2", "english": None},
+         "synonyms": ["Frieren"]},
+        {"id": 154587, "isAdult": False, "genres": ["Adventure"], "format": "TV", "popularity": 600000,
+         "title": {"romaji": "Sousou no Frieren", "english": "Frieren: Beyond Journey's End"},
+         "synonyms": ["Frieren"]},
+    ]
+    assert anipm.pick_anilist_id("Frieren: Beyond Journey's End", media) == 154587
+    assert anipm.pick_anilist_id("Frieren", media) == 154587
+
+
+def test_anipm_never_picks_adult_entries():
+    media = [{"id": 1, "isAdult": True, "genres": [], "format": "TV", "popularity": 9,
+              "title": {"romaji": "Frieren", "english": "Frieren"}, "synonyms": []}]
+    assert anipm.pick_anilist_id("Frieren", media) == 0
+
+
+def test_web_failed_source_tries_hianime_before_anipm():
+    js = open(os.path.join(ROOT, "frontend", "js", "app.js"), encoding="utf-8").read()
+    i_fb = js.index("if(_fallbackToHianime(ep, resumeTime, src)) return;")
+    i_anipm = js.index('"semua sumber gagal, mencoba cadangan ani.pm..."')
+    assert i_fb < i_anipm
+    assert 'cur.activeSub = (cur.source === "otakudesu") ? null' in js
