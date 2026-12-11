@@ -170,6 +170,22 @@ public class PlayerActivity extends Activity {
     private View layoutBuffering;
     private TextView tvBufferingText;
     private TextView tvSubtitles;
+    private View layoutSubLoading;
+    /** engine|lang|url subtitle yang terakhir dimuat; beda = cue lama wajib dibuang. */
+    private String lastSubSelectionKey = "";
+    /** Naik setiap pilihan subtitle berubah; respons dari pilihan lama diabaikan. */
+    private volatile int subSelectionGen = 0;
+    /** Track Inggris yang sudah dicoba sebagai bahan terjemahan di episode ini (kosong/gagal). */
+    private final java.util.Set<String> triedEnSourceUrls = new java.util.HashSet<>();
+    private static final String[] NON_EN_SUB_KEYWORDS = new String[]{
+        "arabic", "arab", "indonesia", "bahasa", "spanish", "espanol",
+        "portuguese", "french", "francais", "german", "deutsch", "italian",
+        "korean", "chinese", "russian", "thai", "vietnamese", "turkish",
+        "hindi", "czech", "danish", "dutch", "finnish", "greek",
+        "hungarian", "norwegian", "polish", "romanian", "slovak", "swedish",
+        "malay", "tagalog", "filipino", "japanese"
+    };
+    private TextView tvSubLoading;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     private String slug;
@@ -314,7 +330,7 @@ public class PlayerActivity extends Activity {
     private String customSubtitleUrl = "";
     private static final int REQUEST_CODE_PICK_SUBTITLE = 8769;
     private boolean hasAiKey = false;
-    private String configuredAiModel = "gemini-2.0-flash";
+    private String configuredAiModel = "gemini-3.1-flash-lite";
     private boolean isHlsMode = false;
     private boolean hasFallbackAttempted = false;
     private boolean hasAutoRetriedStream = false;
@@ -800,6 +816,8 @@ public class PlayerActivity extends Activity {
         layoutBuffering = findViewById(R.id.layout_buffering);
         tvBufferingText = findViewById(R.id.tv_buffering_text);
         tvSubtitles = findViewById(R.id.tv_subtitles);
+        layoutSubLoading = findViewById(R.id.layout_sub_loading);
+        tvSubLoading = findViewById(R.id.tv_sub_loading);
 
         if (title != null && !title.isEmpty()) {
             tvPlayerTitle.setText(title + " - Ep " + ep);
@@ -934,7 +952,6 @@ public class PlayerActivity extends Activity {
             audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         } catch (Throwable ignored) {}
 
-        checkAiConfig();
         initExoPlayer();
         setupExoNativeControls();
         setupGestureControls();
@@ -1242,15 +1259,24 @@ public class PlayerActivity extends Activity {
                 String line;
                 while ((line = r.readLine()) != null) sb.append(line);
                 r.close();
-                JSONObject res = new JSONObject(sb.toString());
-                JSONObject d = res.optJSONObject("data");
-                if (d == null) d = res;
-                String k = d.optString("translate_apikey", "");
-                String m = d.optString("translate_model", "gemini-2.0-flash");
-                hasAiKey = !k.isEmpty();
-                if (!m.isEmpty()) configuredAiModel = m;
+                applyAiConfig(new JSONObject(sb.toString()));
             } catch (Exception ignored) {}
         }).start();
+    }
+
+    /**
+     * Ambil status AI dari respons /api/settings (GET atau POST, keduanya mengembalikan setelan lengkap).
+     * Backend adalah satu-satunya sumber: player tidak lagi menebak dari isi kolom dialog.
+     */
+    private void applyAiConfig(JSONObject res) {
+        JSONObject d = res.optJSONObject("data");
+        if (d == null) d = res;
+        String k = d.optString("translate_apikey", "");
+        String m = d.optString("translate_model", "gemini-3.1-flash-lite");
+        // translate_ai_ready juga menghitung Ollama lokal (tanpa key); fallback untuk backend lama.
+        hasAiKey = d.has("translate_ai_ready") ? d.optBoolean("translate_ai_ready", false) : !k.isEmpty();
+        if (!m.isEmpty()) configuredAiModel = m;
+        runOnUiThread(() -> updateSubStatusText(!currentCues.isEmpty()));
     }
 
     /**
@@ -1638,6 +1664,12 @@ public class PlayerActivity extends Activity {
                 float lift = isVisible ? -96f * getResources().getDisplayMetrics().density : 0f;
                 tvSubtitles.animate().cancel();
                 tvSubtitles.animate().translationY(lift).setDuration(150).start();
+            }
+            // Turunkan pil "Memuat subtitle" ke bawah header saat header tampil.
+            if (layoutSubLoading != null) {
+                float drop = (isVisible && isLandscape) ? 84f * getResources().getDisplayMetrics().density : 0f;
+                layoutSubLoading.animate().cancel();
+                layoutSubLoading.animate().translationY(drop).setDuration(150).start();
             }
             if (layoutTopBar != null) {
                 // Di mode portrait mobile, layoutTopBar MUTLAK GONE agar tidak menutupi panggung video
@@ -3376,6 +3408,20 @@ public class PlayerActivity extends Activity {
                         }
                     }
 
+                    // Pakai track Inggris yang terakhir dipilih pengguna (diingat per label) sebagai bahan
+                    // AI Fansub / Smart Fansub, kalau episode ini punya track dengan label yang sama.
+                    String prefEnLabel = getSharedPreferences("kitsunetv_player_prefs", MODE_PRIVATE)
+                            .getString("pref_en_sub_label", "");
+                    if (!prefEnLabel.isEmpty()) {
+                        for (JSONObject t : subtitleTracks) {
+                            if (isEnglishTrack(t) && prefEnLabel.equals(t.optString("label", "").toLowerCase().trim())
+                                    && !t.optString("url", "").isEmpty()) {
+                                foundEnSub = t.optString("url", "");
+                                break;
+                            }
+                        }
+                    }
+                    triedEnSourceUrls.clear();
                     enSourceSubUrl = foundEnSub;
                     idNativeSubUrl = foundIdSub;
 
@@ -3614,6 +3660,7 @@ public class PlayerActivity extends Activity {
 
         if (!subEnabled || activeSubUrl == null || activeSubUrl.isEmpty()) {
             currentCues = new ArrayList<>();
+            setSubLoading(false);
             runOnUiThread(() -> {
                 if (tvSubtitles != null) {
                     tvSubtitles.setText("");
@@ -3624,9 +3671,21 @@ public class PlayerActivity extends Activity {
         }
 
         try {
-            if (forceRefresh) {
+            // Ganti track/engine: buang cue lama dulu. Sebelumnya cue AI Fansub tetap tampil
+            // setelah pindah ke track lain (dan menetap kalau muatan baru gagal), sehingga
+            // terlihat terjemahan yang tidak cocok dengan dialog.
+            String selKey = activeEngine + "|" + activeSubLang + "|" + activeSubUrl;
+            if (forceRefresh || !selKey.equals(lastSubSelectionKey)) {
                 currentCues = new ArrayList<>();
+                subSelectionGen++;
+                runOnUiThread(() -> {
+                    if (tvSubtitles != null) {
+                        tvSubtitles.setText("");
+                        tvSubtitles.setVisibility(View.GONE);
+                    }
+                });
             }
+            lastSubSelectionKey = selKey;
             String subModeParam = activeEngine.equals("raw") ? "" : activeEngine;
             String srcParam = activeEngine.equals("raw") ? activeSubLang : "en";
 
@@ -3677,8 +3736,10 @@ public class PlayerActivity extends Activity {
                         + (forceRefresh ? "&refresh=true" : "");
             }
 
+            setSubLoading(!subModeParam.isEmpty());
             loadSubtitlesAsync(proxiedSub, false);
         } catch (Exception e) {
+            setSubLoading(false);
             updateSubStatusText(false);
             if (tvSubStatus != null) {
                 tvSubStatus.setText("Sub: Gagal (" + e.getMessage() + ")");
@@ -3687,14 +3748,19 @@ public class PlayerActivity extends Activity {
     }
 
     private void loadSubtitlesAsync(String subUrl, boolean isImmediateFallback) {
-        final int loadId = ++currentSubLoadId;
+        final int loadId = isImmediateFallback ? currentSubLoadId : ++currentSubLoadId;
+        final int gen = subSelectionGen;
+        // Track Inggris yang jadi bahan muatan ini (untuk pindah ke track lain kalau kosong).
+        final String baseUrl = isImmediateFallback ? enSourceSubUrl : activeSubUrl;
         new Thread(() -> {
             HttpURLConnection conn = null;
             try {
                 conn = (HttpURLConnection) new URL(subUrl).openConnection();
                 conn.setConnectTimeout(15000);
-                // Beri waktu cukup (80 detik) bila translasi baru pertama kali dijalankan
-                conn.setReadTimeout(isImmediateFallback ? 12000 : 80000);
+                // Terjemahan AI satu episode penuh bisa lebih dari 80 detik (model lambat / kena
+                // batas laju). Dulu koneksi diputus di 80 detik sehingga AI Fansub "tidak keluar"
+                // padahal backend tetap selesai menerjemahkan. Tunggu sampai 5 menit.
+                conn.setReadTimeout(isImmediateFallback ? 12000 : 300000);
                 conn.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124.0.0.0");
                 conn.setInstanceFollowRedirects(true);
 
@@ -3714,9 +3780,20 @@ public class PlayerActivity extends Activity {
                 }
                 reader.close();
 
+                if (gen != subSelectionGen) return; // Pilihan subtitle sudah berganti
                 if (loadId != currentSubLoadId && !isImmediateFallback) return; // Stale request
+                if (!isImmediateFallback) setSubLoading(false);
 
                 List<SubtitleCue> cues = parseVtt(sb.toString());
+                if (cues.isEmpty()) {
+                    // Contoh: track "English · sumber" ada tapi isinya kosong. Coba track Inggris lain.
+                    if (retryWithNextEnglishSource(baseUrl, gen)) return;
+                    if (!isImmediateFallback) {
+                        runOnUiThread(() -> {
+                            if (tvSubStatus != null) tvSubStatus.setText("Sub: " + activeSubLang.toUpperCase() + " [Subtitle kosong]");
+                        });
+                    }
+                }
                 if (!cues.isEmpty()) {
                     if (isImmediateFallback) {
                         // Jangan timpa cues terjemahan jika cues utama sudah terisi
@@ -3740,7 +3817,10 @@ public class PlayerActivity extends Activity {
                     }
                 }
             } catch (Exception e) {
+                // Track bahan gagal diunduh (404, referer, dsb.): coba track Inggris lain dulu.
+                if (!(e instanceof java.net.SocketTimeoutException) && retryWithNextEnglishSource(baseUrl, gen)) return;
                 if (!isImmediateFallback && loadId == currentSubLoadId) {
+                    setSubLoading(false);
                     runOnUiThread(() -> {
                         // Jika sudah ada cues (misal dari immediate source), jangan kosongkan layar!
                         if (!currentCues.isEmpty()) {
@@ -3759,6 +3839,67 @@ public class PlayerActivity extends Activity {
                 }
             }
         }).start();
+    }
+
+    private static boolean isEnglishTrack(JSONObject s) {
+        if (s == null) return false;
+        String lang = s.optString("lang", "").toLowerCase().trim();
+        String lbl = s.optString("label", "").toLowerCase().trim();
+        for (String kw : NON_EN_SUB_KEYWORDS) {
+            if (lbl.contains(kw)) return false;
+        }
+        return lang.equals("en") || lang.equals("eng") || lbl.contains("english") || lbl.startsWith("eng");
+    }
+
+    /**
+     * Pengguna memilih track Inggris tertentu: jadikan bahan AI Fansub / Smart Fansub dan ingat labelnya
+     * untuk episode berikutnya.
+     */
+    private void useEnglishBase(JSONObject track) {
+        String url = track.optString("url", "");
+        if (url.isEmpty()) return;
+        enSourceSubUrl = url;
+        triedEnSourceUrls.remove(url);
+        getSharedPreferences("kitsunetv_player_prefs", MODE_PRIVATE).edit()
+                .putString("pref_en_sub_label", track.optString("label", "").toLowerCase().trim())
+                .apply();
+    }
+
+    /**
+     * Track Inggris bahan terjemahan kosong atau gagal diunduh: pindah ke track Inggris lain yang belum
+     * dicoba. Return true kalau sudah dialihkan.
+     */
+    private synchronized boolean retryWithNextEnglishSource(String failedUrl, int gen) {
+        if (gen != subSelectionGen || failedUrl == null || !failedUrl.equals(enSourceSubUrl)) return false;
+        triedEnSourceUrls.add(failedUrl);
+        for (JSONObject t : subtitleTracks) {
+            String u = t.optString("url", "");
+            if (u.isEmpty() || triedEnSourceUrls.contains(u) || u.equals(customSubtitleUrl) || !isEnglishTrack(t)) continue;
+            enSourceSubUrl = u;
+            if (failedUrl.equals(activeSubUrl)) activeSubUrl = u;
+            runOnUiThread(() -> {
+                Toast.makeText(this, "Subtitle Inggris ini kosong, memakai track Inggris lain", Toast.LENGTH_LONG).show();
+                applySubtitleSelection();
+            });
+            return true;
+        }
+        return false;
+    }
+
+    /** Pil kecil di pojok player selama subtitle terjemahan (AI Fansub / Smart Fansub) dimuat. */
+    private void setSubLoading(boolean show) {
+        runOnUiThread(() -> {
+            if (layoutSubLoading == null) return;
+            if (show && tvSubLoading != null) {
+                String label;
+                if ("ai".equals(activeEngine)) label = "Memuat subtitle AI Fansub";
+                else if ("os_merge".equals(activeEngine) || "os_dual".equals(activeEngine)
+                        || "gtx+".equals(activeEngine) || "aigtx".equals(activeEngine)) label = "Memuat subtitle Smart Fansub";
+                else label = "Memuat subtitle terjemahan";
+                tvSubLoading.setText(label);
+            }
+            layoutSubLoading.setVisibility(show ? View.VISIBLE : View.GONE);
+        });
     }
 
     private void updateSubStatusText(boolean isLoaded) {
@@ -4365,7 +4506,9 @@ public class PlayerActivity extends Activity {
                 }
                 boolean isThisSelected = subEnabled && "raw".equals(activeEngine) && url.equals(activeSubUrl);
                 options.add(lbl + (isThisSelected ? " [Aktif]" : ""));
+                final JSONObject track = s;
                 actions.add(() -> {
+                    if (isEnglishTrack(track)) useEnglishBase(track);
                     subEnabled = true;
                     activeSubLang = lang.isEmpty() ? "en" : lang;
                     activeEngine = "raw";
@@ -5227,8 +5370,7 @@ public class PlayerActivity extends Activity {
                 try {
                     JSONObject body = new JSONObject();
                     body.put("translate_apikey", "");
-                    postAiSettings(body);
-                    hasAiKey = false;
+                    applyAiConfig(postAiSettings(body));
                     runOnUiThread(() -> {
                         etKey.setText("");
                         tvKey.setText("API Key : (Belum disetel)");
@@ -5254,9 +5396,9 @@ public class PlayerActivity extends Activity {
 
             new Thread(() -> {
                 try {
-                    postAiSettings(payload);
-                    hasAiKey = !newKey.isEmpty();
-                    if (!newModel.isEmpty()) configuredAiModel = newModel;
+                    // Kolom key di dialog sengaja kosong (key asli tidak dikirim balik), jadi status
+                    // "siap" diambil dari respons backend, bukan dari isi kolom.
+                    applyAiConfig(postAiSettings(payload));
                     runOnUiThread(() -> {
                         Toast.makeText(this, "Pengaturan AI Fansub disimpan!", Toast.LENGTH_SHORT).show();
                         dialog.dismiss();
@@ -5318,7 +5460,7 @@ public class PlayerActivity extends Activity {
         dialog.show();
     }
 
-    private void postAiSettings(JSONObject payload) throws Exception {
+    private JSONObject postAiSettings(JSONObject payload) throws Exception {
         HttpURLConnection conn = (HttpURLConnection) new URL("http://127.0.0.1:8767/api/settings").openConnection();
         conn.setRequestMethod("POST");
         conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
@@ -5330,6 +5472,12 @@ public class PlayerActivity extends Activity {
         }
         int code = conn.getResponseCode();
         if (code < 200 || code >= 300) throw new Exception("HTTP " + code);
+        StringBuilder sb = new StringBuilder();
+        try (BufferedReader r = new BufferedReader(new InputStreamReader(conn.getInputStream()))) {
+            String line;
+            while ((line = r.readLine()) != null) sb.append(line);
+        }
+        return sb.length() > 0 ? new JSONObject(sb.toString()) : new JSONObject();
     }
 
     /** Fokus kembali ke tombol yang membuka sheet (dijaga 1,5 dtk); cadangan: tombol pengaturan. */
@@ -5726,6 +5874,8 @@ public class PlayerActivity extends Activity {
             return;
         }
         applySystemUiVisibility();
+        // Setelan AI bisa berubah di luar player (Pengaturan AI Fansub di beranda, sinkron akun).
+        checkAiConfig();
         SharedPreferences sp = getSharedPreferences("kitsunetv_player_prefs", MODE_PRIVATE);
         isGeneralHapticEnabled = !TvFocusHelper.isTv(this) && sp.getBoolean("pref_general_haptic", sp.getBoolean("pref_haptic", true));
         isHapticEnabled = isGeneralHapticEnabled;
@@ -7160,7 +7310,7 @@ public class PlayerActivity extends Activity {
                     .checked(subEnabled && "id".equals(activeSubLang) && ("os_merge".equals(activeEngine) || "gtx+".equals(activeEngine) || "gtx".equals(activeEngine)))
                     .action(subChoice("id", "os_merge", enSourceSubUrl)));
             if (!enSourceSubUrl.equals(customSubtitleUrl)) {
-                items.add(new SheetItem("English · sumber").header("Source English").sub("Tanpa terjemahan")
+                items.add(new SheetItem("English · sumber").header("Inggris asli").sub("Teks Inggris, tidak diterjemahkan · bahan AI Fansub")
                         .checked(subEnabled && "en".equals(activeSubLang) && "raw".equals(activeEngine))
                         .action(subChoice("en", "raw", enSourceSubUrl)));
             }
@@ -7171,9 +7321,11 @@ public class PlayerActivity extends Activity {
             String url = s.optString("url", "");
             if (url.equals(enSourceSubUrl) || url.equals(idNativeSubUrl) || url.equals(customSubtitleUrl)) continue;
             String lang = s.optString("lang", "").toLowerCase();
+            final JSONObject track = s;
+            Runnable pick = subChoice(lang.isEmpty() ? "en" : lang, "raw", url);
             SheetItem it = new SheetItem(s.optString("label", "Track " + (i + 1)))
                     .checked(subEnabled && "raw".equals(activeEngine) && url.equals(activeSubUrl))
-                    .action(subChoice(lang.isEmpty() ? "en" : lang, "raw", url));
+                    .action(isEnglishTrack(track) ? () -> { useEnglishBase(track); pick.run(); } : pick);
             if (!otherHeader) { it.header("Bahasa lain"); otherHeader = true; }
             items.add(it);
         }
