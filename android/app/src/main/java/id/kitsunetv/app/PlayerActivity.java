@@ -175,6 +175,16 @@ public class PlayerActivity extends Activity {
     private String lastSubSelectionKey = "";
     /** Naik setiap pilihan subtitle berubah; respons dari pilihan lama diabaikan. */
     private volatile int subSelectionGen = 0;
+    /** Track Inggris yang sudah dicoba sebagai bahan terjemahan di episode ini (kosong/gagal). */
+    private final java.util.Set<String> triedEnSourceUrls = new java.util.HashSet<>();
+    private static final String[] NON_EN_SUB_KEYWORDS = new String[]{
+        "arabic", "arab", "indonesia", "bahasa", "spanish", "espanol",
+        "portuguese", "french", "francais", "german", "deutsch", "italian",
+        "korean", "chinese", "russian", "thai", "vietnamese", "turkish",
+        "hindi", "czech", "danish", "dutch", "finnish", "greek",
+        "hungarian", "norwegian", "polish", "romanian", "slovak", "swedish",
+        "malay", "tagalog", "filipino", "japanese"
+    };
     private TextView tvSubLoading;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
@@ -3398,6 +3408,20 @@ public class PlayerActivity extends Activity {
                         }
                     }
 
+                    // Pakai track Inggris yang terakhir dipilih pengguna (diingat per label) sebagai bahan
+                    // AI Fansub / Smart Fansub, kalau episode ini punya track dengan label yang sama.
+                    String prefEnLabel = getSharedPreferences("kitsunetv_player_prefs", MODE_PRIVATE)
+                            .getString("pref_en_sub_label", "");
+                    if (!prefEnLabel.isEmpty()) {
+                        for (JSONObject t : subtitleTracks) {
+                            if (isEnglishTrack(t) && prefEnLabel.equals(t.optString("label", "").toLowerCase().trim())
+                                    && !t.optString("url", "").isEmpty()) {
+                                foundEnSub = t.optString("url", "");
+                                break;
+                            }
+                        }
+                    }
+                    triedEnSourceUrls.clear();
                     enSourceSubUrl = foundEnSub;
                     idNativeSubUrl = foundIdSub;
 
@@ -3726,6 +3750,8 @@ public class PlayerActivity extends Activity {
     private void loadSubtitlesAsync(String subUrl, boolean isImmediateFallback) {
         final int loadId = isImmediateFallback ? currentSubLoadId : ++currentSubLoadId;
         final int gen = subSelectionGen;
+        // Track Inggris yang jadi bahan muatan ini (untuk pindah ke track lain kalau kosong).
+        final String baseUrl = isImmediateFallback ? enSourceSubUrl : activeSubUrl;
         new Thread(() -> {
             HttpURLConnection conn = null;
             try {
@@ -3759,6 +3785,15 @@ public class PlayerActivity extends Activity {
                 if (!isImmediateFallback) setSubLoading(false);
 
                 List<SubtitleCue> cues = parseVtt(sb.toString());
+                if (cues.isEmpty()) {
+                    // Contoh: track "English · sumber" ada tapi isinya kosong. Coba track Inggris lain.
+                    if (retryWithNextEnglishSource(baseUrl, gen)) return;
+                    if (!isImmediateFallback) {
+                        runOnUiThread(() -> {
+                            if (tvSubStatus != null) tvSubStatus.setText("Sub: " + activeSubLang.toUpperCase() + " [Subtitle kosong]");
+                        });
+                    }
+                }
                 if (!cues.isEmpty()) {
                     if (isImmediateFallback) {
                         // Jangan timpa cues terjemahan jika cues utama sudah terisi
@@ -3782,6 +3817,8 @@ public class PlayerActivity extends Activity {
                     }
                 }
             } catch (Exception e) {
+                // Track bahan gagal diunduh (404, referer, dsb.): coba track Inggris lain dulu.
+                if (!(e instanceof java.net.SocketTimeoutException) && retryWithNextEnglishSource(baseUrl, gen)) return;
                 if (!isImmediateFallback && loadId == currentSubLoadId) {
                     setSubLoading(false);
                     runOnUiThread(() -> {
@@ -3802,6 +3839,51 @@ public class PlayerActivity extends Activity {
                 }
             }
         }).start();
+    }
+
+    private static boolean isEnglishTrack(JSONObject s) {
+        if (s == null) return false;
+        String lang = s.optString("lang", "").toLowerCase().trim();
+        String lbl = s.optString("label", "").toLowerCase().trim();
+        for (String kw : NON_EN_SUB_KEYWORDS) {
+            if (lbl.contains(kw)) return false;
+        }
+        return lang.equals("en") || lang.equals("eng") || lbl.contains("english") || lbl.startsWith("eng");
+    }
+
+    /**
+     * Pengguna memilih track Inggris tertentu: jadikan bahan AI Fansub / Smart Fansub dan ingat labelnya
+     * untuk episode berikutnya.
+     */
+    private void useEnglishBase(JSONObject track) {
+        String url = track.optString("url", "");
+        if (url.isEmpty()) return;
+        enSourceSubUrl = url;
+        triedEnSourceUrls.remove(url);
+        getSharedPreferences("kitsunetv_player_prefs", MODE_PRIVATE).edit()
+                .putString("pref_en_sub_label", track.optString("label", "").toLowerCase().trim())
+                .apply();
+    }
+
+    /**
+     * Track Inggris bahan terjemahan kosong atau gagal diunduh: pindah ke track Inggris lain yang belum
+     * dicoba. Return true kalau sudah dialihkan.
+     */
+    private synchronized boolean retryWithNextEnglishSource(String failedUrl, int gen) {
+        if (gen != subSelectionGen || failedUrl == null || !failedUrl.equals(enSourceSubUrl)) return false;
+        triedEnSourceUrls.add(failedUrl);
+        for (JSONObject t : subtitleTracks) {
+            String u = t.optString("url", "");
+            if (u.isEmpty() || triedEnSourceUrls.contains(u) || u.equals(customSubtitleUrl) || !isEnglishTrack(t)) continue;
+            enSourceSubUrl = u;
+            if (failedUrl.equals(activeSubUrl)) activeSubUrl = u;
+            runOnUiThread(() -> {
+                Toast.makeText(this, "Subtitle Inggris ini kosong, memakai track Inggris lain", Toast.LENGTH_LONG).show();
+                applySubtitleSelection();
+            });
+            return true;
+        }
+        return false;
     }
 
     /** Pil kecil di pojok player selama subtitle terjemahan (AI Fansub / Smart Fansub) dimuat. */
@@ -4424,7 +4506,9 @@ public class PlayerActivity extends Activity {
                 }
                 boolean isThisSelected = subEnabled && "raw".equals(activeEngine) && url.equals(activeSubUrl);
                 options.add(lbl + (isThisSelected ? " [Aktif]" : ""));
+                final JSONObject track = s;
                 actions.add(() -> {
+                    if (isEnglishTrack(track)) useEnglishBase(track);
                     subEnabled = true;
                     activeSubLang = lang.isEmpty() ? "en" : lang;
                     activeEngine = "raw";
@@ -7226,7 +7310,7 @@ public class PlayerActivity extends Activity {
                     .checked(subEnabled && "id".equals(activeSubLang) && ("os_merge".equals(activeEngine) || "gtx+".equals(activeEngine) || "gtx".equals(activeEngine)))
                     .action(subChoice("id", "os_merge", enSourceSubUrl)));
             if (!enSourceSubUrl.equals(customSubtitleUrl)) {
-                items.add(new SheetItem("English · sumber").header("Source English").sub("Tanpa terjemahan")
+                items.add(new SheetItem("English · sumber").header("Inggris asli").sub("Teks Inggris, tidak diterjemahkan · bahan AI Fansub")
                         .checked(subEnabled && "en".equals(activeSubLang) && "raw".equals(activeEngine))
                         .action(subChoice("en", "raw", enSourceSubUrl)));
             }
@@ -7237,9 +7321,11 @@ public class PlayerActivity extends Activity {
             String url = s.optString("url", "");
             if (url.equals(enSourceSubUrl) || url.equals(idNativeSubUrl) || url.equals(customSubtitleUrl)) continue;
             String lang = s.optString("lang", "").toLowerCase();
+            final JSONObject track = s;
+            Runnable pick = subChoice(lang.isEmpty() ? "en" : lang, "raw", url);
             SheetItem it = new SheetItem(s.optString("label", "Track " + (i + 1)))
                     .checked(subEnabled && "raw".equals(activeEngine) && url.equals(activeSubUrl))
-                    .action(subChoice(lang.isEmpty() ? "en" : lang, "raw", url));
+                    .action(isEnglishTrack(track) ? () -> { useEnglishBase(track); pick.run(); } : pick);
             if (!otherHeader) { it.header("Bahasa lain"); otherHeader = true; }
             items.add(it);
         }

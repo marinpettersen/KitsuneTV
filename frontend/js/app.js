@@ -3466,6 +3466,7 @@ function startProgressiveChunkTranslate(sourceUrl, originalTrackUrl, mode, token
       var rawCues = parseVtt(rawVttText);
       if(!rawCues || !rawCues.length){
         hideSubLoading();
+        if(retryWithNextEnglish(sourceUrl, mode === "ai" ? "ai" : (mode === "gtx" ? "gtx" : "gtx+"))) return;
         toast("Subtitle sumber kosong", 3000);
         return;
       }
@@ -3647,6 +3648,7 @@ function startProgressiveChunkTranslate(sourceUrl, originalTrackUrl, mode, token
     }).catch(function(err){
       if(cur.playToken !== token) return;
       hideSubLoading();
+      if(retryWithNextEnglish(sourceUrl, mode === "ai" ? "ai" : (mode === "gtx" ? "gtx" : "gtx+"))) return;
       toast("Gagal menyiapkan subtitle: " + (err && err.message || err), 4000);
     });
   }).catch(function(err){
@@ -3654,6 +3656,62 @@ function startProgressiveChunkTranslate(sourceUrl, originalTrackUrl, mode, token
     hideSubLoading();
     toast("Gagal memeriksa cache: " + (err && err.message || err), 3000);
   });
+}
+
+// ---- Track Inggris yang dipakai sebagai bahan AI Fansub / Smart Fansub ----
+// Satu episode bisa punya beberapa track Inggris, dan kadang track "sumber" kosong.
+// Pilihan track Inggris terakhir pengguna diingat (per label) dan dipakai sebagai bahan
+// terjemahan; kalau track bahannya kosong atau gagal diunduh, otomatis pindah ke track
+// Inggris lain yang belum dicoba.
+var _SUB_MODE_PREFIX_RE = /^(os_merge|os_dual|gtx\+_dual|gtx\+|gtx|aigtx|ai):(.*)$/;
+function _englishSubTracks(){
+  var list = (cur.res && cur.res.subtitles) || [];
+  var out = [];
+  for(var i=0;i<list.length;i++){ if(list[i] && list[i].url && isPureEnglishSubTrack(list[i])) out.push(list[i]); }
+  return out;
+}
+function _enTried(){
+  if(!cur.res) return {};
+  if(!cur.res._enTried) cur.res._enTried = {};
+  return cur.res._enTried;
+}
+function rememberEnglishBase(url){
+  var en = _englishSubTracks();
+  for(var i=0;i<en.length;i++){
+    if(en[i].url === url){
+      try{ localStorage.setItem("kitsunetv_en_sub_label", ((en[i].label||"")+"").toLowerCase().trim()); }catch(e){}
+      return;
+    }
+  }
+}
+function preferredEnglishBase(url){
+  var lab = "";
+  try{ lab = localStorage.getItem("kitsunetv_en_sub_label") || ""; }catch(e){}
+  if(!lab) return url;
+  var en = _englishSubTracks(), tried = _enTried();
+  for(var i=0;i<en.length;i++){
+    if(((en[i].label||"")+"").toLowerCase().trim() === lab && !tried[en[i].url]) return en[i].url;
+  }
+  return url;
+}
+function nextEnglishBase(url){
+  var en = _englishSubTracks(), tried = _enTried();
+  tried[url] = 1;
+  for(var i=0;i<en.length;i++){ if(!tried[en[i].url]) return en[i].url; }
+  return "";
+}
+/** Track bahan kosong/gagal: coba track Inggris lain. Return true kalau sudah dialihkan. */
+function retryWithNextEnglish(baseUrl, prefix, langCode){
+  var isEn = false, en = _englishSubTracks();
+  for(var i=0;i<en.length;i++){ if(en[i].url === baseUrl){ isEn = true; break; } }
+  if(!isEn) return false;
+  var nxt = nextEnglishBase(baseUrl);
+  if(!nxt) return false;
+  toast("Subtitle Inggris ini kosong, memakai track Inggris lain", 3500);
+  var target = (prefix ? prefix + ":" : "") + nxt;
+  cur.activeSub = target;
+  switchSubtitleTrack(target, prefix ? "id" : langCode);
+  return true;
 }
 
 function switchSubtitleTrack(url, langCode){
@@ -3679,6 +3737,14 @@ function switchSubtitleTrack(url, langCode){
   if(!url || typeof url !== "string") return;
   var cleanSubUrl = url.trim();
   if(/^\d+$/.test(cleanSubUrl)) return;
+  // Terjemahan memakai track Inggris pilihan pengguna; pilih track Inggris biasa = ingat pilihannya.
+  var _pm = url.match(_SUB_MODE_PREFIX_RE);
+  if(_pm){
+    var _base = preferredEnglishBase(_pm[2]);
+    if(_base !== _pm[2]){ url = _pm[1] + ":" + _base; cur.activeSub = url; }
+  }else{
+    rememberEnglishBase(url);
+  }
   var originalUrl = url;
   var trackMode = "none";
   if(url.indexOf("os_merge:")===0){
@@ -3724,11 +3790,14 @@ function switchSubtitleTrack(url, langCode){
   }
   var ref=cur.res&&cur.res.referer||"";
   var subPromise = prefetchSubtitleTrack(originalUrl, ref, langCode);
+  var retryPrefix = (trackMode === "os_merge" || trackMode === "os_dual") ? trackMode : (trackMode === "none" ? "" : null);
   subPromise.then(function(res){
     if(cur.playToken !== token) return;
     hideSubLoading();
     clearOverlay();
-    cur.cues=parseVtt(res.text);
+    var parsed = parseVtt(res.text);
+    if((!parsed || !parsed.length) && retryPrefix !== null && retryWithNextEnglish(url, retryPrefix, langCode)) return;
+    cur.cues=parsed;
     paintCue();
     syncNativeTextTrack(res.text, cur.cues, langCode);
     if(langCode==="id"){
@@ -3792,6 +3861,7 @@ function switchSubtitleTrack(url, langCode){
   }).catch(function(err){
     if(cur.playToken !== token) return;
     hideSubLoading();
+    if(retryPrefix !== null && retryWithNextEnglish(url, retryPrefix, langCode)) return;
     cur.cues=[];
     clearOverlay();
     syncNativeTextTrack("", [], "");
