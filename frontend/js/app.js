@@ -1770,6 +1770,8 @@ function openPlayer(ep, resumeTime, forceRefresh){
         var rb=$("pm-retry-btn"); if(rb) rb.onclick=function(){ openPlayer(ep, resumeTime, true); };
         toast("Gagal memuat stream: "+failMsg);
       };
+      // Sumber pilihan (Otakudesu/AniChan) gagal: coba HiAnime dulu sebelum cadangan ani.pm.
+      if(_fallbackToHianime(ep, resumeTime, src)) return;
       // Semua sumber gagal: coba embed ani.pm sebagai cadangan terakhir.
       $("pm-status").textContent="semua sumber gagal, mencoba cadangan ani.pm...";
       startAnipm(ep, resumeTime || 0, token).then(function(ok){ if(!ok && cur.playToken === token) showFail(); });
@@ -1777,7 +1779,8 @@ function openPlayer(ep, resumeTime, forceRefresh){
     }
     cur.res=r.data;
     if(r.data && r.data.is_failover){
-      toast("CDN "+(r.data.failover_from==="otakudesu"?"Otakudesu":"HiAnime")+" tidak aktif · memutar cadangan AniChan");
+      var srcName = function(s){ return s === "otakudesu" ? "Otakudesu" : (s === "anichan" ? "AniChan" : "HiAnime"); };
+      toast(srcName(r.data.failover_from)+" gagal dimuat · memutar dari "+srcName(r.data.source), 4500);
     }
     function isValidSkipInterval(inv){
       return !!(inv && typeof inv.start === "number" && typeof inv.end === "number" &&
@@ -1827,7 +1830,9 @@ function openPlayer(ep, resumeTime, forceRefresh){
       subs = [{url: r.data.sub, lang: r.data.sub_lang || "English", label: r.data.sub_lang || "English", default: true}];
       r.data.subtitles = subs;
     }
-    cur.activeSub = pickSubtitleUrl(subs, cur.subLang);
+    // Otakudesu sudah hardsub Indonesia: subtitle panenan HiAnime tetap bisa dipilih, tapi mati di awal
+    // agar tidak tampil dobel di atas hardsub.
+    cur.activeSub = (cur.source === "otakudesu") ? null : pickSubtitleUrl(subs, cur.subLang);
     renderSubtitles(subs, cur.activeSub);
     var streamUrl = (r.data.master && (r.data.master.indexOf(".m3u8") >= 0 || r.data.master.indexOf("/hls") >= 0)) ? r.data.master : (picked ? picked.url : "");
     playUrl(streamUrl,r.data.referer,cur.activeSub,r.data.referer,resumeTime,token);
@@ -1847,11 +1852,24 @@ function openPlayer(ep, resumeTime, forceRefresh){
       setTimeout(function(){ openPlayer(ep, resumeTime, true); }, 400);
       return;
     }
+    if(_fallbackToHianime(ep, resumeTime, src)) return;
     $("pm-spinner").classList.add("hidden");
     $("pm-status").innerHTML="KONEKSI GAGAL: "+esc(err&&err.message||err)+" · <button id='pm-retry-btn-err' class='server-badge' style='background:rgba(255,255,255,0.1);border:1px solid var(--accent);color:var(--accent);cursor:pointer;border-radius:4px;padding:2px 8px;font:inherit;'>Coba Lagi ↻</button>";
     var rb2=$("pm-retry-btn-err"); if(rb2) rb2.onclick=function(){ openPlayer(ep, resumeTime, true); };
     toast("Koneksi gagal saat memuat stream: "+(err&&err.message||err));
   });
+}
+// Dipanggil saat sumber non-HiAnime gagal setelah percobaan ulang: putar dari HiAnime dan beri tahu.
+// Label sumber ikut berganti ke HiAnime agar tidak menyesatkan; preferred_source di backend tidak diubah.
+function _fallbackToHianime(ep, resumeTime, src){
+  if(!src || src === "hianime") return false;
+  var name = src === "otakudesu" ? "Otakudesu" : (src === "anichan" ? "AniChan" : src);
+  toast(name+" gagal dimuat · memutar dari HiAnime", 4500);
+  cur.source = "hianime";
+  renderSourceUI();
+  openPlayer(ep, resumeTime, true);
+  $("pm-status").textContent = name+" gagal, mencoba HiAnime...";
+  return true;
 }
 function renderVariants(){
   var box=$("pm-variants");if(box)box.innerHTML="";
@@ -2490,7 +2508,8 @@ function renderSubtitles(subtitles, activeUrl){
 // overlay subtitle Indonesia milik kita (AnimeTosho/OpenSubtitles) bila ada.
 function _anipmOnMessage(e){
   var a = cur.anipm;
-  if(!a || e.origin !== a.origin || !a.frame || e.source !== a.frame.contentWindow) return;
+  // Cukup cocokkan jendela iframe: embed bisa dialihkan ke domain lain sehingga origin berubah.
+  if(!a || !a.frame || e.source !== a.frame.contentWindow) return;
   var d = e.data;
   if(typeof d === "string"){ try{ d = JSON.parse(d); }catch(_){ return; } }
   if(!d || d.channel !== "megacloud") return;
@@ -2512,7 +2531,8 @@ function stopAnipm(){
 }
 
 function _anipmLoad(ep, sub, start, token){
-  return window.KitsuneTV.anipmEmbed(cur.slug, cur.title, ep, cur.mode, sub, start).then(function(r){
+  var alt = (cur.meta && (cur.meta.title_romaji || cur.meta.title_english)) || "";
+  return window.KitsuneTV.anipmEmbed(cur.slug, cur.title, ep, cur.mode, sub, start, alt).then(function(r){
     if(cur.playToken !== token || !r || !r.success || !r.data || !r.data.url) return false;
     var stage = document.querySelector(".ambient-stage");
     if(!stage) return false;
@@ -6250,8 +6270,9 @@ function renderSourceUI(){
 }
 
 function switchSource(targetSource){
-  var v=$("vid");
-  var curTime = (v && !isNaN(v.currentTime)) ? v.currentTime : 0;
+  // Video yang diputar ada di Artplayer; #vid hanya elemen cadangan yang tersembunyi (selalu 0).
+  var v = (window.art && window.art.video) || $("vid");
+  var curTime = cur.anipm ? (cur.anipm.time || 0) : ((v && !isNaN(v.currentTime)) ? v.currentTime : 0);
   var nextSource = targetSource;
   if(!nextSource){
     if(cur.anipmPref) nextSource = "hianime";
@@ -6274,6 +6295,9 @@ function switchSource(targetSource){
   var label = cur.anipmPref ? "ani.pm (embed)" : nextSource === "otakudesu" ? "Otakudesu (Sub Indo)" : (nextSource === "anichan" ? "AniChan (Failover)" : "HiAnime");
   toast("Sumber: " + label);
   if(!$("player-modal").classList.contains("hidden") && cur.ep){
+    // Hentikan stream lama dulu: bila sumber baru gagal, video sumber lama tidak boleh terus berjalan
+    // seolah-olah sumber tidak pindah.
+    if(window.art && typeof window.art.pause === "function"){ try{ window.art.pause(); }catch(_){} }
     openPlayer(cur.ep, curTime);
   }
   return nextSource;

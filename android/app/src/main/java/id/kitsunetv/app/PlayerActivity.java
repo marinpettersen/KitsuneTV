@@ -3296,6 +3296,14 @@ public class PlayerActivity extends Activity {
                         return;
                     }
 
+                    // Sumber pilihan gagal dan backend memakai sumber lain: beri tahu, agar tidak terlihat "tidak pindah".
+                    if (data.optBoolean("is_failover", false)) {
+                        final String fromLabel = sourceLabel(data.optString("failover_from", ""));
+                        final String toLabel = sourceLabel(data.optString("source", ""));
+                        runOnUiThread(() -> Toast.makeText(PlayerActivity.this,
+                                fromLabel + " gagal dimuat, memutar dari " + toLabel, Toast.LENGTH_LONG).show());
+                    }
+
                     subtitleTracks.clear();
                     String foundEnSub = "";
                     String foundExactEnSub = "";
@@ -3490,6 +3498,12 @@ public class PlayerActivity extends Activity {
     }
 
     private static final int ANIPM_FALLBACK = 0, ANIPM_MANUAL = 1, ANIPM_PREFERRED = 2;
+
+    private static String sourceLabel(String src) {
+        if ("otakudesu".equals(src)) return "Otakudesu";
+        if ("anichan".equals(src)) return "AniChan";
+        return "HiAnime";
+    }
 
     // Sumber di Menu = ani.pm (pilihan lokal), kecuali player ini dibuka ulang karena judulnya tidak ada di ani.pm.
     private boolean isAnipmPreferred() {
