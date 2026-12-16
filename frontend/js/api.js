@@ -69,7 +69,7 @@ searchOpenSubtitles:function(title,slug,ep,lang,season,altTitle){
 },
 mergeOpenSubtitle:function(b){return jpost("/api/player/sub_opensubtitles_merge",b);},
 // ani.pm: URL embed cadangan terakhir (iframe) untuk judul + episode ini.
-anipmEmbed:function(slug,title,ep,mode,sub,t){return jget("/api/anipm/embed?slug="+encodeURIComponent(slug||"")+"&title="+encodeURIComponent(title||"")+"&ep="+(ep||1)+"&mode="+(mode||"sub")+"&sub="+encodeURIComponent(sub||"id")+"&t="+Math.max(0,Math.floor(t||0)));},
+anipmEmbed:function(slug,title,ep,mode,sub,t,alt){return jget("/api/anipm/embed?slug="+encodeURIComponent(slug||"")+"&title="+encodeURIComponent(title||"")+"&ep="+(ep||1)+"&mode="+(mode||"sub")+"&sub="+encodeURIComponent(sub||"id")+"&t="+Math.max(0,Math.floor(t||0))+(alt?"&alt="+encodeURIComponent(alt):""));},
 wallpaper:function(menu){return jget("/api/wallpaper?menu="+encodeURIComponent(menu||"katalog"));},
 wallpapers:function(){return jget("/api/wallpapers");}
 };
