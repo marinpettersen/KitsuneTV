@@ -94,6 +94,11 @@ async def test_anipm_embed_tries_alt_title(monkeypatch):
         seen.append(q)
         return 21 if q == "Kitsune Test Alt Judul 9137" else 0
     monkeypatch.setattr(anipm, "find_anilist_id", fake_find)
+
+    async def no_cache(*a, **k):
+        return None
+    monkeypatch.setattr(main, "get_browse_cache", no_cache)
+    monkeypatch.setattr(main, "set_browse_cache", no_cache)
     res = await main.anipm_embed(slug="x-1", title="Wan Pisu Test Judul Lokal", ep=3, mode="sub",
                                  sub="id", t=0, alt="Kitsune Test Alt Judul 9137")
     assert res["success"] is True
