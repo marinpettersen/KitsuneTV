@@ -3413,12 +3413,14 @@ async def api_save_subtitle_cache(body: dict = None):
     return fail("Format subtitle tidak valid atau terindikasi gagal")
 
 
-async def _llm_enabled():
-    """Tier aktif kalau ada API key, atau endpoint LLM lokal (Ollama di localhost)."""
+def _ai_ready(apikey, apiurl):
+    """Tier AI aktif kalau ada API key, atau endpoint LLM lokal (Ollama di localhost)."""
     from api.translate import is_local_llm
-    apikey = await get_setting("translate_apikey", "")
-    apiurl = await get_setting("translate_apiurl", "")
     return bool(apikey) or is_local_llm(apiurl)
+
+
+async def _llm_enabled():
+    return _ai_ready(await get_setting("translate_apikey", ""), await get_setting("translate_apiurl", ""))
 
 
 async def _translate_sub_job(url, referer, src, lang, key_llm, key_gtxplus, fetcher, key_gtx=None, requested_mode="gtx", is_dual=False, key_dual=None):
@@ -4476,6 +4478,10 @@ async def get_set():
         "translate_model": _v("translate_model", "gemini-3.1-flash-lite"),
         "translate_apiurl": _v("translate_apiurl", "https://generativelanguage.googleapis.com/v1beta/openai"),
         "translate_custom_prompt": _v("translate_custom_prompt", ""),
+        # Satu sumber kebenaran "AI Fansub siap" untuk semua klien (web, HP, TV):
+        # ada API key, atau endpoint LLM lokal (Ollama) yang tidak butuh key.
+        # Sama dengan _llm_enabled() yang dipakai saat menerjemahkan.
+        "translate_ai_ready": _ai_ready(_v("translate_apikey", ""), _v("translate_apiurl", "")),
         "safe_mode": _v("safe_mode", "1"),
     })
 
