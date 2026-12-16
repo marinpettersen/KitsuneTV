@@ -162,6 +162,7 @@ public class PlayerActivity extends Activity {
     private int upNextSecondsLeft = -1;
     /** Pengguna menekan Batal: jangan lanjut otomatis untuk episode ini. */
     private boolean upNextCancelled = false;
+    private boolean upNextOkArmed = false;
     private View layoutPauseOverlay;
     private TextView tvPauseTitle, tvPauseMeta, tvPauseSynopsis;
     private String synopsis;
@@ -416,7 +417,12 @@ public class PlayerActivity extends Activity {
         layoutUpNext.setAlpha(0f);
         layoutUpNext.setVisibility(View.VISIBLE);
         layoutUpNext.animate().alpha(1f).setDuration(250).start();
-        if (TvFocusHelper.isTv(this) && btnUpNextPlay != null) btnUpNextPlay.requestFocus();
+        if (TvFocusHelper.isTv(this) && btnUpNextPlay != null) {
+            // Kontrol yang sedang tampil akan merebut fokus; tutup dulu supaya fokus jatuh ke kartu.
+            if (playerView != null && playerView.isControllerFullyVisible()) playerView.hideController();
+            hideTopBar();
+            btnUpNextPlay.requestFocus();
+        }
         handler.removeCallbacks(upNextTick);
         handler.postDelayed(upNextTick, 1000);
     }
@@ -425,6 +431,66 @@ public class PlayerActivity extends Activity {
         // Kartu versi TV (punya bar hitung mundur) memakai format ringkas mono; HP tetap "detik".
         if (tvUpNextCountdown != null) tvUpNextCountdown.setText("Diputar dalam " + upNextSecondsLeft + (pbUpNext != null ? " d" : " detik"));
         if (pbUpNext != null) pbUpNext.setProgress(Math.max(0, upNextSecondsLeft));
+    }
+
+    /**
+     * Remote TV saat kartu Berikutnya tampil. Tanpa ini OK jatuh ke jeda/putar dan kiri/kanan
+     * ke seek di dispatchKeyEvent, jadi tombol kartu tidak bisa dipilih maupun ditekan.
+     * Kiri/kanan pindah antara Putar sekarang dan Batal, OK menekan tombol (saat dilepas, supaya
+     * KEY_UP tidak bocor ke episode berikutnya), Back = Batal.
+     */
+    private boolean handleUpNextKey(KeyEvent event) {
+        if (layoutUpNext == null || layoutUpNext.getVisibility() != View.VISIBLE || btnUpNextPlay == null) return false;
+        int code = event.getKeyCode();
+        boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
+        View cancel = layoutUpNext.findViewById(R.id.btn_up_next_cancel);
+        View f = getCurrentFocus();
+        boolean inCard = f != null && isChildOf(f, layoutUpNext);
+        switch (code) {
+            case KeyEvent.KEYCODE_DPAD_CENTER:
+            case KeyEvent.KEYCODE_ENTER:
+            case KeyEvent.KEYCODE_NUMPAD_ENTER:
+            case KeyEvent.KEYCODE_BUTTON_A:
+            case KeyEvent.KEYCODE_DPAD_LEFT:
+            case KeyEvent.KEYCODE_DPAD_RIGHT:
+            case KeyEvent.KEYCODE_DPAD_UP:
+            case KeyEvent.KEYCODE_DPAD_DOWN:
+                break;
+            case KeyEvent.KEYCODE_BACK:
+                if (!inCard) return false;
+                if (!down) { upNextCancelled = true; hideUpNext(); }
+                return true;
+            default:
+                return false;
+        }
+        if (!inCard) {
+            // Kontrol bawah/bilah atas sedang dipakai: biarkan navigasi biasa.
+            boolean hud = (playerView != null && playerView.isControllerFullyVisible()) || isBottomBarFocused()
+                    || (layoutTopBar != null && layoutTopBar.getVisibility() == View.VISIBLE && isViewOrChildFocused(layoutTopBar));
+            if (hud) return false;
+            // Fokus lepas dari kartu (misal direbut view lain): tombol pertama hanya membawanya kembali.
+            if (down) btnUpNextPlay.requestFocus();
+            upNextOkArmed = false;
+            android.util.Log.d("TatapFocus", "Kartu Berikutnya: fokus dikembalikan ke Putar sekarang");
+            return true;
+        }
+        if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
+            if (down) {
+                View target = code == KeyEvent.KEYCODE_DPAD_LEFT ? btnUpNextPlay : cancel;
+                if (target != null && target.getVisibility() == View.VISIBLE) target.requestFocus();
+            }
+            return true;
+        }
+        if (code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN) return true;
+        // OK: tekan saat dilepas, hanya bila tekanannya juga dimulai di kartu.
+        if (down) {
+            if (event.getRepeatCount() == 0) upNextOkArmed = true;
+        } else {
+            boolean armed = upNextOkArmed;
+            upNextOkArmed = false;
+            if (armed && !event.isCanceled()) f.performClick();
+        }
+        return true;
     }
 
     private void hideUpNext() {
@@ -2201,6 +2267,8 @@ public class PlayerActivity extends Activity {
             android.util.Log.d("KitsuneTVFocus", "Back setelah sheet ditutup diabaikan, action=" + event.getAction());
             return true;
         }
+
+        if (!isScreenLocked && handleUpNextKey(event)) return true;
 
         // Penanganan tombol BACK khusus untuk isolasi Android TV & proteksi kebocoran event
         if (keyCode == KeyEvent.KEYCODE_BACK) {
