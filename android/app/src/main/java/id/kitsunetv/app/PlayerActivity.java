@@ -2621,6 +2621,15 @@ public class PlayerActivity extends Activity {
 
                 case KeyEvent.KEYCODE_DPAD_DOWN:
                     if (TvFocusHelper.isTv(this)) {
+                        // Kontrol tersembunyi (sedang menonton): Bawah membuka daftar episode.
+                        View cfDown = getCurrentFocus();
+                        boolean hudHidden = !isTopBarActive
+                                && (playerView == null || !playerView.isControllerFullyVisible())
+                                && (cfDown == null || cfDown == playerView || !cfDown.isShown());
+                        if (hudHidden) {
+                            if (event.getRepeatCount() == 0) openEpisodeSheetTv(false);
+                            return true;
+                        }
                         showTopBarBriefly();
                         if (playerView != null) {
                             playerView.showController();
@@ -2661,9 +2670,10 @@ public class PlayerActivity extends Activity {
                             return true;
                         }
 
-                        // Sudah di baris tombol paling bawah: tidak ada apa-apa di bawahnya,
-                        // jadi fokus tetap di tempat (jangan ditarik balik ke Play/Pause).
+                        // Sudah di baris tombol paling bawah: fokus tetap di tempat (jangan ditarik
+                        // balik ke Play/Pause); Bawah sekali lagi dari baris itu membuka daftar episode.
                         if (isBottomBarFocused()) {
+                            if (event.getRepeatCount() == 0) openEpisodeSheetTv(true);
                             return true;
                         }
 
@@ -7104,6 +7114,85 @@ public class PlayerActivity extends Activity {
         }
         showTvSheet("Kualitas video", "Ep " + ep + " · " + activeStreamMode.toUpperCase(java.util.Locale.ROOT),
                 items, this::showQualitySelectorDialog);
+    }
+
+    // ----- Daftar episode TV (Bawah di player) -----
+
+    /** Lebih dari ini episode: daftar dibagi per rentang agar baris tidak ribuan sekaligus. */
+    private static final int EP_SHEET_CHUNK = 50;
+    private static final String[] HINT_EPISODE = {"OK", "Putar", "Back", "Kembali"};
+    /** Dibuka dari baris tombol: saat ditutup, kontrol tampil lagi; dari tontonan: tetap tersembunyi. */
+    private boolean episodeSheetRestoreControls;
+
+    /** Indeks episode yang sedang diputar di episodeList (atau episode berikutnya yang terdekat). */
+    private int currentEpisodeIndex() {
+        int idx = episodeList.indexOf(ep);
+        if (idx >= 0) return idx;
+        for (int i = 0; i < episodeList.size(); i++) {
+            if (episodeList.get(i) >= ep) return i;
+        }
+        return Math.max(0, episodeList.size() - 1);
+    }
+
+    private void openEpisodeSheetTv(boolean fromControls) {
+        if (episodeList.isEmpty()) {
+            ensureEpisodeListLoaded();
+            Toast.makeText(this, "Daftar episode masih dimuat", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        episodeSheetRestoreControls = fromControls;
+        tvSheetStack.clear();
+        if (episodeList.size() <= EP_SHEET_CHUNK) {
+            showEpisodeChunkSheetTv(0);
+            return;
+        }
+        // Langsung ke rentang episode yang sedang diputar; Back naik ke daftar rentang.
+        View f = getCurrentFocus();
+        sheetOpener = fromControls && f != null && playerView != null && isChildOf(f, playerView) ? f : null;
+        tvSheetStack.push(this::showEpisodeRangeSheetTv);
+        showEpisodeChunkSheetTv(currentEpisodeIndex() / EP_SHEET_CHUNK);
+    }
+
+    private void showEpisodeChunkSheetTv(int chunk) {
+        int from = chunk * EP_SHEET_CHUNK;
+        int to = Math.min(episodeList.size(), from + EP_SHEET_CHUNK);
+        if (from >= to) return;
+        SharedPreferences hist = getSharedPreferences("kitsunetv_history", Context.MODE_PRIVATE);
+        List<SheetItem> items = new ArrayList<>();
+        for (int i = from; i < to; i++) {
+            final int e = episodeList.get(i);
+            boolean cur = e == ep;
+            boolean watched = !cur && slug != null && hist.getBoolean("watched_" + slug + "_" + e, false);
+            items.add(new SheetItem("Episode " + e)
+                    .sub(cur ? "Sedang diputar" : watched ? "Sudah ditonton" : null)
+                    .checked(cur)
+                    // Episode yang sedang diputar cukup menutup daftar, tanpa memuat ulang.
+                    .action(cur ? () -> {} : () -> switchEpisode(e)));
+        }
+        String sub = episodeList.size() > EP_SHEET_CHUNK
+                ? "Ep " + ep + " · " + episodeList.get(from) + "–" + episodeList.get(to - 1) + " dari " + episodeList.size()
+                : "Ep " + ep + " · " + episodeList.size() + " episode";
+        TvSheet s = showTvSheet("Daftar episode", sub, items, () -> showEpisodeChunkSheetTv(chunk), 380, HINT_EPISODE);
+        s.restoreControls = episodeSheetRestoreControls;
+        if (!episodeSheetRestoreControls) sheetOpener = null;
+    }
+
+    private void showEpisodeRangeSheetTv() {
+        int curChunk = currentEpisodeIndex() / EP_SHEET_CHUNK;
+        List<SheetItem> items = new ArrayList<>();
+        for (int c = 0; c * EP_SHEET_CHUNK < episodeList.size(); c++) {
+            final int chunk = c;
+            int a = episodeList.get(c * EP_SHEET_CHUNK);
+            int b = episodeList.get(Math.min(episodeList.size(), (c + 1) * EP_SHEET_CHUNK) - 1);
+            items.add(new SheetItem("Episode " + a + "–" + b)
+                    .sub(c == curChunk ? "Ep " + ep + " sedang diputar" : null)
+                    .focus(c == curChunk).chevron()
+                    .action(() -> showEpisodeChunkSheetTv(chunk)));
+        }
+        TvSheet s = showTvSheet("Daftar episode", "Ep " + ep + " · " + episodeList.size() + " episode",
+                items, this::showEpisodeRangeSheetTv, 380, HINT_PICK);
+        s.restoreControls = episodeSheetRestoreControls;
+        if (!episodeSheetRestoreControls) sheetOpener = null;
     }
 
     /** Simpan pilihan subtitle lalu muat ulang (sama dengan daftar lama). */
