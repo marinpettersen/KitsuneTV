@@ -348,7 +348,7 @@ public class AppUpdateManager {
         if (dialog.getWindow() != null) {
             dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
             int screenWidth = activity.getResources().getDisplayMetrics().widthPixels;
-            int targetWidth = (int) (screenWidth * (TvFocusHelper.isTv(activity) ? 0.65f : 0.90f));
+            int targetWidth = TvFocusHelper.isTv(activity) ? (int) (screenWidth * 0.65f) : screenWidth - (int) (32 * activity.getResources().getDisplayMetrics().density);
             dialog.getWindow().setLayout(targetWidth, ViewGroup.LayoutParams.WRAP_CONTENT);
         }
 
@@ -366,7 +366,7 @@ public class AppUpdateManager {
         String releaseUrl = data.optString("release_url", "https://github.com/marinpettersen/KitsuneTV/releases/latest");
 
         if (tvBadge != null) {
-            tvBadge.setText("v" + currentVer + " ➔ v" + latestVer);
+            tvBadge.setText("v" + currentVer + (TvFocusHelper.isTv(activity) ? " ➔ v" : " → v") + latestVer);
         }
 
         if (tvNotes != null) {

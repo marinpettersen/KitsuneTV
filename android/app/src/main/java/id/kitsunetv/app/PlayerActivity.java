@@ -1131,18 +1131,22 @@ public class PlayerActivity extends Activity {
         }
     }
 
-    /** HP landscape (Figma Phone): tombol kembali 44dp berlatar scrim (kit HP, radius 8), judul 16sp, status 12sp, jam disembunyikan. */
+    /** HP landscape (Figma Phone): tombol kembali 48dp bulat tanpa latar, judul 15sp, status 11sp, jam disembunyikan. */
     private void stylePhoneLandscapeBar() {
         if (btnPlayerBack != null) {
-            btnPlayerBack.setBackgroundResource(R.drawable.bg_ph_icon_btn_scrim);
+            android.util.TypedValue tv = new android.util.TypedValue();
+            getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, tv, true);
+            btnPlayerBack.setBackgroundResource(tv.resourceId);
             btnPlayerBack.setImageResource(R.drawable.ic_ph_back);
             btnPlayerBack.setColorFilter(0xFFFFFFFF);
+            btnPlayerBack.setPadding(dpToPx(13), dpToPx(13), dpToPx(13), dpToPx(13));
             ViewGroup.LayoutParams lp = btnPlayerBack.getLayoutParams();
-            lp.width = lp.height = dpToPx(44);
+            lp.width = lp.height = dpToPx(48);
             btnPlayerBack.setLayoutParams(lp);
         }
-        if (tvPlayerTitle != null) tvPlayerTitle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16);
-        if (tvSubStatus != null) tvSubStatus.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
+        if (tvPlayerTitle != null) tvPlayerTitle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 15);
+        if (tvSubStatus != null) tvSubStatus.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
+        if (layoutTopBar != null) layoutTopBar.setPadding(dpToPx(8), dpToPx(8), dpToPx(8), dpToPx(16));
         View clock = findViewById(R.id.layout_player_clock);
         if (clock != null) clock.setVisibility(View.GONE);
     }
