@@ -5,12 +5,15 @@ dan AniChan gagal. Embed dicari lewat id AniList; judul dewasa tidak pernah dipe
 Dokumentasi: https://ani.pm/developers (tanpa key, tanpa akun).
 """
 import os
+import re
 import urllib.parse
 
 from api.anilist import ANILIST_URL, _get_al_client, _is_rate_limited, _record_rate_limit
 from api.otakudesu import _is_title_match
 
-ANIPM_BASE = os.getenv("ANIPM_BASE", "https://ani.pm").rstrip("/")
+# Beranda ani.pm kini hanya halaman "ani.pm is now anipm.pk": pakai domain kanonik barunya.
+# Jalur embed sama (/embed/ani/{id}/{ep}/{sub|dub}); ANIPM_BASE tetap bisa ditimpa lewat env.
+ANIPM_BASE = os.getenv("ANIPM_BASE", "https://anipm.pk").rstrip("/")
 
 _ID_QUERY = """
 query ($search: String) {
@@ -20,12 +23,45 @@ query ($search: String) {
       idMal
       isAdult
       genres
+      format
+      popularity
       title { romaji english }
       synonyms
     }
   }
 }
 """
+
+
+def _norm(s: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", (s or "").lower())
+
+
+def pick_anilist_id(title: str, media: list) -> int:
+    """Pilih entri yang cocok judul + season. Bila beberapa cocok (mis. "Frieren" juga cocok dengan
+    sinonim mini anime "Sousou no Frieren: ●● no Mahou"), utamakan judul utama yang persis sama,
+    lalu format serial/film utama, lalu yang paling populer; urutan AniList tidak dipakai buta."""
+    best, best_key = 0, None
+    for i, m in enumerate(media or []):
+        if m.get("isAdult") or "Hentai" in (m.get("genres") or []):
+            continue
+        t = m.get("title") or {}
+        main_names = [t.get("english") or "", t.get("romaji") or ""]
+        names = main_names + list(m.get("synonyms") or [])
+        if not any(_is_title_match(title, n) for n in names if n):
+            continue
+        key = (
+            any(_norm(n) == _norm(title) for n in main_names if n),
+            (m.get("format") or "") in _MAIN_FORMATS,
+            m.get("popularity") or 0,
+            -i,
+        )
+        if best_key is None or key > best_key:
+            best, best_key = int(m["id"]), key
+    return best
+
+
+_MAIN_FORMATS = {"TV", "TV_SHORT", "MOVIE", "OVA"}
 
 
 def find_anilist_id(title: str) -> int:
@@ -37,14 +73,7 @@ def find_anilist_id(title: str) -> int:
     if r.status_code != 200:
         _record_rate_limit(r)
         return 0
-    for m in (r.json().get("data") or {}).get("Page", {}).get("media", []) or []:
-        if m.get("isAdult") or "Hentai" in (m.get("genres") or []):
-            continue
-        t = m.get("title") or {}
-        names = [t.get("english") or "", t.get("romaji") or ""] + list(m.get("synonyms") or [])
-        if any(_is_title_match(title, n) for n in names if n):
-            return int(m["id"])
-    return 0
+    return pick_anilist_id(title, (r.json().get("data") or {}).get("Page", {}).get("media", []) or [])
 
 
 def embed_url(anilist_id: int, ep: int, mode: str = "sub", sub: str = "id", start: int = 0) -> str:
@@ -85,7 +114,7 @@ var q=new URLSearchParams(location.search), slug=q.get("slug")||"", title=q.get(
     bridge=window.KitsuneBridge, origin="", time=parseFloat(q.get("t")||"0")||0, dur=0, cues=[], lastSave=0;
 function enc(v){return encodeURIComponent(v);}
 function load(sub,start){
-  return fetch("/api/anipm/embed?slug="+enc(slug)+"&title="+enc(title)+"&ep="+ep+"&mode="+mode+"&sub="+enc(sub)+"&t="+Math.floor(start||0))
+  return fetch("/api/anipm/embed?slug="+enc(slug)+"&title="+enc(title)+"&ep="+ep+"&mode="+mode+"&sub="+enc(sub)+"&t="+Math.floor(start||0)+(alt?"&alt="+enc(alt):""))
     .then(function(r){return r.json();}).then(function(r){
       if(!r||!r.success||!r.data||!r.data.url) throw new Error((r&&r.error)||"ani.pm tidak tersedia");
       origin=r.data.origin; f.src=r.data.url; f.hidden=false; msg.hidden=true;
@@ -104,7 +133,8 @@ function paint(){
   if(box.textContent!==t) box.textContent=t;
 }
 window.addEventListener("message",function(e){
-  if(!origin||e.origin!==origin||e.source!==f.contentWindow) return;
+  // Cukup cocokkan jendela iframe: embed bisa dialihkan ke domain lain sehingga origin berubah.
+  if(!origin||e.source!==f.contentWindow) return;
   var d=e.data;
   if(typeof d==="string"){try{d=JSON.parse(d);}catch(_){return;}}
   if(!d||d.channel!=="megacloud") return;

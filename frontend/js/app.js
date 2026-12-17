@@ -1770,6 +1770,8 @@ function openPlayer(ep, resumeTime, forceRefresh){
         var rb=$("pm-retry-btn"); if(rb) rb.onclick=function(){ openPlayer(ep, resumeTime, true); };
         toast("Gagal memuat stream: "+failMsg);
       };
+      // Sumber pilihan (Otakudesu/AniChan) gagal: coba HiAnime dulu sebelum cadangan ani.pm.
+      if(_fallbackToHianime(ep, resumeTime, src)) return;
       // Semua sumber gagal: coba embed ani.pm sebagai cadangan terakhir.
       $("pm-status").textContent="semua sumber gagal, mencoba cadangan ani.pm...";
       startAnipm(ep, resumeTime || 0, token).then(function(ok){ if(!ok && cur.playToken === token) showFail(); });
@@ -1777,7 +1779,8 @@ function openPlayer(ep, resumeTime, forceRefresh){
     }
     cur.res=r.data;
     if(r.data && r.data.is_failover){
-      toast("CDN "+(r.data.failover_from==="otakudesu"?"Otakudesu":"HiAnime")+" tidak aktif · memutar cadangan AniChan");
+      var srcName = function(s){ return s === "otakudesu" ? "Otakudesu" : (s === "anichan" ? "AniChan" : "HiAnime"); };
+      toast(srcName(r.data.failover_from)+" gagal dimuat · memutar dari "+srcName(r.data.source), 4500);
     }
     function isValidSkipInterval(inv){
       return !!(inv && typeof inv.start === "number" && typeof inv.end === "number" &&
@@ -1827,7 +1830,9 @@ function openPlayer(ep, resumeTime, forceRefresh){
       subs = [{url: r.data.sub, lang: r.data.sub_lang || "English", label: r.data.sub_lang || "English", default: true}];
       r.data.subtitles = subs;
     }
-    cur.activeSub = pickSubtitleUrl(subs, cur.subLang);
+    // Otakudesu sudah hardsub Indonesia: subtitle panenan HiAnime tetap bisa dipilih, tapi mati di awal
+    // agar tidak tampil dobel di atas hardsub.
+    cur.activeSub = (cur.source === "otakudesu") ? null : pickSubtitleUrl(subs, cur.subLang);
     renderSubtitles(subs, cur.activeSub);
     var streamUrl = (r.data.master && (r.data.master.indexOf(".m3u8") >= 0 || r.data.master.indexOf("/hls") >= 0)) ? r.data.master : (picked ? picked.url : "");
     playUrl(streamUrl,r.data.referer,cur.activeSub,r.data.referer,resumeTime,token);
@@ -1847,11 +1852,24 @@ function openPlayer(ep, resumeTime, forceRefresh){
       setTimeout(function(){ openPlayer(ep, resumeTime, true); }, 400);
       return;
     }
+    if(_fallbackToHianime(ep, resumeTime, src)) return;
     $("pm-spinner").classList.add("hidden");
     $("pm-status").innerHTML="KONEKSI GAGAL: "+esc(err&&err.message||err)+" · <button id='pm-retry-btn-err' class='server-badge' style='background:rgba(255,255,255,0.1);border:1px solid var(--accent);color:var(--accent);cursor:pointer;border-radius:4px;padding:2px 8px;font:inherit;'>Coba Lagi ↻</button>";
     var rb2=$("pm-retry-btn-err"); if(rb2) rb2.onclick=function(){ openPlayer(ep, resumeTime, true); };
     toast("Koneksi gagal saat memuat stream: "+(err&&err.message||err));
   });
+}
+// Dipanggil saat sumber non-HiAnime gagal setelah percobaan ulang: putar dari HiAnime dan beri tahu.
+// Label sumber ikut berganti ke HiAnime agar tidak menyesatkan; preferred_source di backend tidak diubah.
+function _fallbackToHianime(ep, resumeTime, src){
+  if(!src || src === "hianime") return false;
+  var name = src === "otakudesu" ? "Otakudesu" : (src === "anichan" ? "AniChan" : src);
+  toast(name+" gagal dimuat · memutar dari HiAnime", 4500);
+  cur.source = "hianime";
+  renderSourceUI();
+  openPlayer(ep, resumeTime, true);
+  $("pm-status").textContent = name+" gagal, mencoba HiAnime...";
+  return true;
 }
 function renderVariants(){
   var box=$("pm-variants");if(box)box.innerHTML="";
@@ -2490,7 +2508,8 @@ function renderSubtitles(subtitles, activeUrl){
 // overlay subtitle Indonesia milik kita (AnimeTosho/OpenSubtitles) bila ada.
 function _anipmOnMessage(e){
   var a = cur.anipm;
-  if(!a || e.origin !== a.origin || !a.frame || e.source !== a.frame.contentWindow) return;
+  // Cukup cocokkan jendela iframe: embed bisa dialihkan ke domain lain sehingga origin berubah.
+  if(!a || !a.frame || e.source !== a.frame.contentWindow) return;
   var d = e.data;
   if(typeof d === "string"){ try{ d = JSON.parse(d); }catch(_){ return; } }
   if(!d || d.channel !== "megacloud") return;
@@ -2512,7 +2531,8 @@ function stopAnipm(){
 }
 
 function _anipmLoad(ep, sub, start, token){
-  return window.KitsuneTV.anipmEmbed(cur.slug, cur.title, ep, cur.mode, sub, start).then(function(r){
+  var alt = (cur.meta && (cur.meta.title_romaji || cur.meta.title_english)) || "";
+  return window.KitsuneTV.anipmEmbed(cur.slug, cur.title, ep, cur.mode, sub, start, alt).then(function(r){
     if(cur.playToken !== token || !r || !r.success || !r.data || !r.data.url) return false;
     var stage = document.querySelector(".ambient-stage");
     if(!stage) return false;
@@ -2729,6 +2749,12 @@ function clearOverlay(){
   if(!box)return;
   var s=box.querySelector("span");
   if(s){s.innerHTML="";s._last="";}
+  // Lapisan subtitle Artplayer juga dikosongkan, supaya teks track lama tidak tertinggal
+  // di layar saat video dijeda ketika pengguna ganti subtitle.
+  if(window.art && window.art.template && window.art.template.$subtitle){
+    window.art.template.$subtitle.innerHTML="";
+    window.art.template.$subtitle._last="";
+  }
 }
 function isDesktopEnv(){
   if(typeof window.kitsunetv_set_fullscreen === "function") return true;
@@ -3386,9 +3412,45 @@ function prioritizeChunkForTime(currentTime){
   }
 }
 
+// Pil kecil "Memuat subtitle" di pojok player selama subtitle AI Fansub /
+// Smart Fansub diterjemahkan. Ditempel ke $player Artplayer agar ikut tampil
+// saat layar penuh; pointer-events none sehingga tidak mengganggu fokus D-pad.
+function showSubLoading(label, detail){
+  var el = $("pm-sub-loading");
+  if(!el){
+    el = document.createElement("div");
+    el.id = "pm-sub-loading";
+    el.className = "sub-loading-pill";
+    el.setAttribute("role", "status");
+    el.setAttribute("aria-live", "polite");
+    el.innerHTML = '<span class="sub-loading-spin" aria-hidden="true"></span>' +
+                   '<span class="sub-loading-label"></span>' +
+                   '<span class="sub-loading-detail"></span>';
+  }
+  var host = (window.art && window.art.template && window.art.template.$player) || document.querySelector(".ambient-stage");
+  if(host && el.parentNode !== host) host.appendChild(el);
+  el.querySelector(".sub-loading-label").textContent = label || "Memuat subtitle";
+  var d = el.querySelector(".sub-loading-detail");
+  d.textContent = detail || "";
+  d.hidden = !detail;
+  el.hidden = false;
+}
+
+function hideSubLoading(){
+  var el = $("pm-sub-loading");
+  if(el) el.hidden = true;
+}
+
+function subLoadingLabel(mode){
+  if(mode === "ai") return "Memuat subtitle AI Fansub";
+  if(mode === "os_merge" || mode === "os_dual") return "Memuat subtitle Smart Fansub";
+  return "Memuat subtitle terjemahan";
+}
+
 function startProgressiveChunkTranslate(sourceUrl, originalTrackUrl, mode, token){
   var ref = (cur.res && cur.res.referer) || "";
   var modeLabel = (mode === "ai") ? "AI Fansub" : "GTX+";
+  showSubLoading(subLoadingLabel(mode));
 
   // 1. Cek SQLite Cache terlebih dahulu (0 detik jika sudah pernah diterjemahkan)
   var checkQs = "url=" + encodeURIComponent(sourceUrl) + "&referer=" + encodeURIComponent(ref) +
@@ -3405,6 +3467,7 @@ function startProgressiveChunkTranslate(sourceUrl, originalTrackUrl, mode, token
   }).then(function(cachedRes){
     if(cur.playToken !== token) return;
     if(cachedRes && cachedRes.text){
+      hideSubLoading();
       clearOverlay();
       cur.cues = parseVtt(cachedRes.text);
       paintCue();
@@ -3422,6 +3485,8 @@ function startProgressiveChunkTranslate(sourceUrl, originalTrackUrl, mode, token
       if(cur.playToken !== token) return;
       var rawCues = parseVtt(rawVttText);
       if(!rawCues || !rawCues.length){
+        hideSubLoading();
+        if(retryWithNextEnglish(sourceUrl, mode === "ai" ? "ai" : (mode === "gtx" ? "gtx" : "gtx+"))) return;
         toast("Subtitle sumber kosong", 3000);
         return;
       }
@@ -3463,8 +3528,16 @@ function startProgressiveChunkTranslate(sourceUrl, originalTrackUrl, mode, token
       };
       cur._subChunkState = chunkState;
 
+      function updateChunkLoading(){
+        if(chunkState.aborted || cur.playToken !== token) return;
+        if(chunkState.completedCount >= chunks.length){ hideSubLoading(); return; }
+        showSubLoading(subLoadingLabel(mode), chunkState.completedCount + " dari " + chunks.length + " bagian");
+      }
+      updateChunkLoading();
+
       function checkAllFinished(){
         if(chunkState.aborted || cur.playToken !== token) return;
+        updateChunkLoading();
         if(chunkState.completedCount >= chunks.length){
           var fullVtt = generateVttWithOffset(cur.cues, 0);
           syncNativeTextTrack(fullVtt, cur.cues, "id");
@@ -3594,12 +3667,71 @@ function startProgressiveChunkTranslate(sourceUrl, originalTrackUrl, mode, token
       processQueue();
     }).catch(function(err){
       if(cur.playToken !== token) return;
+      hideSubLoading();
+      if(retryWithNextEnglish(sourceUrl, mode === "ai" ? "ai" : (mode === "gtx" ? "gtx" : "gtx+"))) return;
       toast("Gagal menyiapkan subtitle: " + (err && err.message || err), 4000);
     });
   }).catch(function(err){
     if(cur.playToken !== token) return;
+    hideSubLoading();
     toast("Gagal memeriksa cache: " + (err && err.message || err), 3000);
   });
+}
+
+// ---- Track Inggris yang dipakai sebagai bahan AI Fansub / Smart Fansub ----
+// Satu episode bisa punya beberapa track Inggris, dan kadang track "sumber" kosong.
+// Pilihan track Inggris terakhir pengguna diingat (per label) dan dipakai sebagai bahan
+// terjemahan; kalau track bahannya kosong atau gagal diunduh, otomatis pindah ke track
+// Inggris lain yang belum dicoba.
+var _SUB_MODE_PREFIX_RE = /^(os_merge|os_dual|gtx\+_dual|gtx\+|gtx|aigtx|ai):(.*)$/;
+function _englishSubTracks(){
+  var list = (cur.res && cur.res.subtitles) || [];
+  var out = [];
+  for(var i=0;i<list.length;i++){ if(list[i] && list[i].url && isPureEnglishSubTrack(list[i])) out.push(list[i]); }
+  return out;
+}
+function _enTried(){
+  if(!cur.res) return {};
+  if(!cur.res._enTried) cur.res._enTried = {};
+  return cur.res._enTried;
+}
+function rememberEnglishBase(url){
+  var en = _englishSubTracks();
+  for(var i=0;i<en.length;i++){
+    if(en[i].url === url){
+      try{ localStorage.setItem("kitsunetv_en_sub_label", ((en[i].label||"")+"").toLowerCase().trim()); }catch(e){}
+      return;
+    }
+  }
+}
+function preferredEnglishBase(url){
+  var lab = "";
+  try{ lab = localStorage.getItem("kitsunetv_en_sub_label") || ""; }catch(e){}
+  if(!lab) return url;
+  var en = _englishSubTracks(), tried = _enTried();
+  for(var i=0;i<en.length;i++){
+    if(((en[i].label||"")+"").toLowerCase().trim() === lab && !tried[en[i].url]) return en[i].url;
+  }
+  return url;
+}
+function nextEnglishBase(url){
+  var en = _englishSubTracks(), tried = _enTried();
+  tried[url] = 1;
+  for(var i=0;i<en.length;i++){ if(!tried[en[i].url]) return en[i].url; }
+  return "";
+}
+/** Track bahan kosong/gagal: coba track Inggris lain. Return true kalau sudah dialihkan. */
+function retryWithNextEnglish(baseUrl, prefix, langCode){
+  var isEn = false, en = _englishSubTracks();
+  for(var i=0;i<en.length;i++){ if(en[i].url === baseUrl){ isEn = true; break; } }
+  if(!isEn) return false;
+  var nxt = nextEnglishBase(baseUrl);
+  if(!nxt) return false;
+  toast("Subtitle Inggris ini kosong, memakai track Inggris lain", 3500);
+  var target = (prefix ? prefix + ":" : "") + nxt;
+  cur.activeSub = target;
+  switchSubtitleTrack(target, prefix ? "id" : langCode);
+  return true;
 }
 
 function switchSubtitleTrack(url, langCode){
@@ -3621,9 +3753,18 @@ function switchSubtitleTrack(url, langCode){
     cur._subChunkState.aborted = true;
     cur._subChunkState = null;
   }
+  hideSubLoading();
   if(!url || typeof url !== "string") return;
   var cleanSubUrl = url.trim();
   if(/^\d+$/.test(cleanSubUrl)) return;
+  // Terjemahan memakai track Inggris pilihan pengguna; pilih track Inggris biasa = ingat pilihannya.
+  var _pm = url.match(_SUB_MODE_PREFIX_RE);
+  if(_pm){
+    var _base = preferredEnglishBase(_pm[2]);
+    if(_base !== _pm[2]){ url = _pm[1] + ":" + _base; cur.activeSub = url; }
+  }else{
+    rememberEnglishBase(url);
+  }
   var originalUrl = url;
   var trackMode = "none";
   if(url.indexOf("os_merge:")===0){
@@ -3662,32 +3803,21 @@ function switchSubtitleTrack(url, langCode){
     return;
   }
   if(langCode==="id"){
-    var waitMsg = "Menerjemahkan subtitle AI ke bahasa Indonesia...";
-    if(trackMode==="os_merge") waitMsg = "Mengunduh subtitle OpenSubtitles & merge dengan subtitle bawaan...";
-    else if(trackMode==="os_dual") waitMsg = "Mengunduh OpenSubtitles & menyusun bilingual dengan subtitle bawaan...";
-    else if(trackMode==="gtx+_dual") waitMsg = "Menerjemahkan subtitle GTX+ Bilingual (ID + EN)...";
-    else if(trackMode==="gtx+"||trackMode==="aigtx") waitMsg = "Menerjemahkan subtitle GTX+ (Smart Fansub & Scene Detection)...";
-    else if(trackMode==="gtx") waitMsg = "Menerjemahkan subtitle Google GTX...";
-    toast(waitMsg, 3000);
-    var obox=$("pm-subs-overlay");
-    if(obox){
-      var osp=obox.querySelector("span");
-      if(osp){
-        osp.textContent="[" + waitMsg + "]";
-        osp._last=osp.textContent;
-      }
-    }
-    if(window.art && window.art.template && window.art.template.$subtitle){
-      window.art.template.$subtitle.innerHTML = "<div class='art-subtitle-inner' style='opacity:0.75;font-size:14px;'>[" + esc(waitMsg) + "]</div>";
-      window.art.template.$subtitle._last = waitMsg;
-    }
+    var waitDetail = "";
+    if(trackMode==="os_merge") waitDetail = "Mencari subtitle Indonesia";
+    else if(trackMode==="os_dual") waitDetail = "Menyusun dua bahasa";
+    showSubLoading(subLoadingLabel(trackMode), waitDetail);
   }
   var ref=cur.res&&cur.res.referer||"";
   var subPromise = prefetchSubtitleTrack(originalUrl, ref, langCode);
+  var retryPrefix = (trackMode === "os_merge" || trackMode === "os_dual") ? trackMode : (trackMode === "none" ? "" : null);
   subPromise.then(function(res){
     if(cur.playToken !== token) return;
+    hideSubLoading();
     clearOverlay();
-    cur.cues=parseVtt(res.text);
+    var parsed = parseVtt(res.text);
+    if((!parsed || !parsed.length) && retryPrefix !== null && retryWithNextEnglish(url, retryPrefix, langCode)) return;
+    cur.cues=parsed;
     paintCue();
     syncNativeTextTrack(res.text, cur.cues, langCode);
     if(langCode==="id"){
@@ -3750,6 +3880,8 @@ function switchSubtitleTrack(url, langCode){
     }
   }).catch(function(err){
     if(cur.playToken !== token) return;
+    hideSubLoading();
+    if(retryPrefix !== null && retryWithNextEnglish(url, retryPrefix, langCode)) return;
     cur.cues=[];
     clearOverlay();
     syncNativeTextTrack("", [], "");
@@ -5167,6 +5299,7 @@ function closePlayer(){
   }
   // 1. Invalidate all pending async playback tokens immediately
   cur.playToken = ++_playTokenCounter;
+  hideSubLoading();
   // Mode ani.pm: progres diambil dari jam embed, lalu embed dilepas; simpan sekali di sini saja.
   var wasAnipm = !!cur.anipm;
   if(wasAnipm){ recordWatchProgress(true); stopAnipm(); }
@@ -6250,8 +6383,9 @@ function renderSourceUI(){
 }
 
 function switchSource(targetSource){
-  var v=$("vid");
-  var curTime = (v && !isNaN(v.currentTime)) ? v.currentTime : 0;
+  // Video yang diputar ada di Artplayer; #vid hanya elemen cadangan yang tersembunyi (selalu 0).
+  var v = (window.art && window.art.video) || $("vid");
+  var curTime = cur.anipm ? (cur.anipm.time || 0) : ((v && !isNaN(v.currentTime)) ? v.currentTime : 0);
   var nextSource = targetSource;
   if(!nextSource){
     if(cur.anipmPref) nextSource = "hianime";
@@ -6274,6 +6408,9 @@ function switchSource(targetSource){
   var label = cur.anipmPref ? "ani.pm (embed)" : nextSource === "otakudesu" ? "Otakudesu (Sub Indo)" : (nextSource === "anichan" ? "AniChan (Failover)" : "HiAnime");
   toast("Sumber: " + label);
   if(!$("player-modal").classList.contains("hidden") && cur.ep){
+    // Hentikan stream lama dulu: bila sumber baru gagal, video sumber lama tidak boleh terus berjalan
+    // seolah-olah sumber tidak pindah.
+    if(window.art && typeof window.art.pause === "function"){ try{ window.art.pause(); }catch(_){} }
     openPlayer(cur.ep, curTime);
   }
   return nextSource;
@@ -6971,10 +7108,10 @@ async function openAiSettingsModal(){
       key.indexOf("sk-or-") === 0 ? "OpenRouter (Free)" :
       key.indexOf("csk-") === 0 ? "Cerebras (Fast)" :
       key.indexOf("sk-") === 0 ? "OpenAI" : "Aktif (Kustom)"
-    ) : "Belum Disetel";
+    ) : (d.translate_ai_ready ? "Ollama lokal" : "Belum Disetel");
     if($("ai-status-prov")) {
       $("ai-status-prov").textContent = provLabel;
-      $("ai-status-prov").className = "badge-status " + (key ? "completed" : "ongoing");
+      $("ai-status-prov").className = "badge-status " + (d.translate_ai_ready ? "completed" : "ongoing");
     }
     if($("ai-status-model")) $("ai-status-model").textContent = model;
   }catch(e){
@@ -6994,6 +7131,13 @@ function closeAiSettingsModal(){
 
 window.openAiSettingsModal = openAiSettingsModal;
 window.closeAiSettingsModal = closeAiSettingsModal;
+
+/** Label mode AI Fansub di sidebar/Pengaturan, dari respons /api/settings (satu sumber dengan player). */
+function aiModeLabel(d){
+  d = d || {};
+  if(d.translate_apikey) return "byok";
+  return d.translate_ai_ready ? "lokal" : "gratis";
+}
 
 /** Nilai kecil (mono) di kanan item sidebar; kosong = disembunyikan. */
 function setSidebarVal(id, txt){
@@ -7099,7 +7243,7 @@ function refreshSidebarValues(){
   if(window.KitsuneTV && window.KitsuneTV.getSettings){
     window.KitsuneTV.getSettings().then(function(r){
       var d = (r && r.success && r.data) || {};
-      setSidebarVal("sidebar-ai-val", d.translate_apikey ? "byok" : "gratis");
+      setSidebarVal("sidebar-ai-val", aiModeLabel(d));
     }).catch(function(){});
   }
   fetch("/api/sync").then(function(x){ return x.json(); }).then(function(r){
@@ -7954,13 +8098,13 @@ function init(){
   // Reset API key
   var aiResetKey = $("ai-btn-reset-key");
   if(aiResetKey) aiResetKey.addEventListener("click", function(){
-    window.KitsuneTV.setSetting({ translate_apikey: "" }).then(function(){
+    window.KitsuneTV.setSetting({ translate_apikey: "" }).then(function(r){
       if($("ai-input-key")) $("ai-input-key").value = "";
       if($("ai-status-prov")) {
         $("ai-status-prov").textContent = "Belum Disetel";
         $("ai-status-prov").className = "badge-status ongoing";
       }
-      setSidebarVal("sidebar-ai-val", "gratis");
+      setSidebarVal("sidebar-ai-val", aiModeLabel(r && r.data));
       toast("API key AI dihapus", 2000);
     });
   });
@@ -7980,8 +8124,8 @@ function init(){
       translate_custom_prompt: prompt
     };
 
-    window.KitsuneTV.setSetting(payload).then(function(){
-      setSidebarVal("sidebar-ai-val", key ? "byok" : "gratis");
+    window.KitsuneTV.setSetting(payload).then(function(r){
+      setSidebarVal("sidebar-ai-val", aiModeLabel(r && r.data));
       toast("Pengaturan AI Fansub disimpan", 2500);
       closeAiSettingsModal();
       if(!$("player-modal").classList.contains("hidden") && cur.subLang === "Indonesian (AI)"){
