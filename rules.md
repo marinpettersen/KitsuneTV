@@ -96,4 +96,4 @@ Tool ini secara atomik menyinkronkan:
 
 ## 6. Referensi SOP Lengkap
 Untuk arsitektur sistem, player controls, subtitle styling, dan build pipeline, baca dokumentasi lengkap di:
-👉 **[agent.md](file:///home/b-ict/kitsunetv/agent.md)**
+👉 **[AGENTS.md](AGENTS.md)**
