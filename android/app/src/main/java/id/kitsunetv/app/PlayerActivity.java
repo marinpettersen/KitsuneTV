@@ -6898,7 +6898,8 @@ public class PlayerActivity extends Activity {
         TvSheet() {
             super(PlayerActivity.this);
             hasParent = !tvSheetStack.isEmpty();
-            restore = getCurrentFocus();
+            // Harus fokus milik Activity: di dalam Dialog, getCurrentFocus() polos membaca fokus jendela sheet (null).
+            restore = PlayerActivity.this.getCurrentFocus();
             // Pembuka hanya dicatat untuk sheet pertama; sheet lanjutan (anak, hasil pilihan) memakai pembuka yang sama.
             if (!hasParent && tvSheetsShowing == 0) {
                 sheetOpener = restore != null && restore != playerView && playerView != null && isChildOf(restore, playerView)
