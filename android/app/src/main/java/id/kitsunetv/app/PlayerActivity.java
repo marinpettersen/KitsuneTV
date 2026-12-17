@@ -1131,7 +1131,7 @@ public class PlayerActivity extends Activity {
         }
     }
 
-    /** HP landscape (Figma Phone): tombol kembali bulat berlatar scrim, judul 16sp, status 12sp, jam disembunyikan. */
+    /** HP landscape (Figma Phone): tombol kembali 44dp berlatar scrim (kit HP, radius 8), judul 16sp, status 12sp, jam disembunyikan. */
     private void stylePhoneLandscapeBar() {
         if (btnPlayerBack != null) {
             btnPlayerBack.setBackgroundResource(R.drawable.bg_ph_icon_btn_scrim);

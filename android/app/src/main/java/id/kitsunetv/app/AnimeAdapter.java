@@ -484,6 +484,8 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         } else if (episode > 0 && (newEp || item.has("played_at"))) {
             // Hanya item Riwayat (punya played_at); kartu Jadwal juga membawa "episode".
             meta = newEp ? "episode baru" : "lanjutkan";
+        } else if (item.has("watched") && !item.optString("sub", "").isEmpty()) {
+            meta = item.optString("sub");  // Koleksi > Ditonton: "N ep ditonton"
         } else if (!time.isEmpty()) {
             meta = time.matches("\\d{1,2}[:.]\\d{2}") ? time.replace('.', ':') + " WIB" : time;
         } else {
