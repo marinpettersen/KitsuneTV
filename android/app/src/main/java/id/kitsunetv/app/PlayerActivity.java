@@ -516,6 +516,8 @@ public class PlayerActivity extends Activity {
 
         // Kartu Berikutnya sedang tampil: tombol lewati ending tidak perlu muncul.
         if (upNextSecondsLeft >= 0) return;
+        // Strip episode tampil: tombol lewati muncul lagi setelah strip ditutup.
+        if (isEpisodeStripShown()) return;
         boolean isTv = TvFocusHelper.isTv(this);
         if (inIntro) {
             currentSkipTargetMs = introEndMs + 500;
@@ -2038,6 +2040,7 @@ public class PlayerActivity extends Activity {
         if (layoutPauseOverlay == null || player == null) return;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode()) return;
         if (player.getPlayWhenReady() || player.getPlaybackState() != Player.STATE_READY) return;
+        if (isEpisodeStripShown()) return;
         if (playerView != null && playerView.isControllerFullyVisible()) return;
         if (tvPauseTitle != null) tvPauseTitle.setText(title != null ? title : "");
         if (tvPauseMeta != null) {
@@ -7322,6 +7325,9 @@ public class PlayerActivity extends Activity {
         loadEpStripColors();
         hideTopBar();
         if (playerView != null) playerView.hideController();
+        // Overlay Dijeda dan tombol Lewati menutupi strip: sembunyikan selama strip tampil.
+        hidePauseOverlay();
+        if (btnSkipOpEd != null) btnSkipOpEd.setVisibility(View.GONE);
         if (tvEpStripMeta != null) tvEpStripMeta.setText("Ep " + ep + " · " + episodeList.size() + " episode");
         epStripAdapter.notifyDataSetChanged();
         epStrip.setVisibility(View.VISIBLE);
@@ -7439,8 +7445,9 @@ public class PlayerActivity extends Activity {
         // Scrim gelap dari bawah agar kartu terbaca di atas video apa pun.
         strip.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
                 new int[]{0xE6000000, 0x99000000, 0x00000000}));
-        int padH = getResources().getDimensionPixelSize(R.dimen.tv_overscan_horizontal);
-        strip.setPadding(padH, dpToPx(56), padH, dpToPx(24));
+        // Margin aman overscan TV (dimen tv_overscan_horizontal bernilai 0, jadi tidak dipakai).
+        int padH = dpToPx(48);
+        strip.setPadding(padH, dpToPx(56), padH, dpToPx(32));
 
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
