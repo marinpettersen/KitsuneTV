@@ -343,7 +343,7 @@ public class AppUpdateManager {
 
         Dialog dialog = new Dialog(activity);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        dialog.setContentView(R.layout.dialog_app_update);
+        dialog.setContentView(TvFocusHelper.isTv(activity) ? R.layout.dialog_app_update : R.layout.dialog_app_update_phone);
 
         if (dialog.getWindow() != null) {
             dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
@@ -356,8 +356,8 @@ public class AppUpdateManager {
         TextView tvBadge = dialog.findViewById(R.id.tv_update_version_badge);
         ImageButton btnClose = dialog.findViewById(R.id.btn_close_update_dialog);
         TextView tvNotes = dialog.findViewById(R.id.tv_update_notes);
-        MaterialButton btnLater = dialog.findViewById(R.id.btn_update_later);
-        MaterialButton btnNow = dialog.findViewById(R.id.btn_update_now);
+        TextView btnLater = dialog.findViewById(R.id.btn_update_later);
+        TextView btnNow = dialog.findViewById(R.id.btn_update_now);
         TextView tvFallback = dialog.findViewById(R.id.tv_update_fallback_browser);
 
         String currentVer = data.optString("current_version", getInstalledVersion(activity));

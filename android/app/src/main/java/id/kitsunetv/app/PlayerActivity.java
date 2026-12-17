@@ -1131,6 +1131,22 @@ public class PlayerActivity extends Activity {
         }
     }
 
+    /** HP landscape (Figma Phone): tombol kembali bulat berlatar scrim, judul 16sp, status 12sp, jam disembunyikan. */
+    private void stylePhoneLandscapeBar() {
+        if (btnPlayerBack != null) {
+            btnPlayerBack.setBackgroundResource(R.drawable.bg_ph_icon_btn_scrim);
+            btnPlayerBack.setImageResource(R.drawable.ic_ph_back);
+            btnPlayerBack.setColorFilter(0xFFFFFFFF);
+            ViewGroup.LayoutParams lp = btnPlayerBack.getLayoutParams();
+            lp.width = lp.height = dpToPx(44);
+            btnPlayerBack.setLayoutParams(lp);
+        }
+        if (tvPlayerTitle != null) tvPlayerTitle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16);
+        if (tvSubStatus != null) tvSubStatus.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
+        View clock = findViewById(R.id.layout_player_clock);
+        if (clock != null) clock.setVisibility(View.GONE);
+    }
+
     private void updateLayoutForOrientation(int orientation) {
         boolean isTv = TvFocusHelper.isTv(this);
         if (isTv || orientation == Configuration.ORIENTATION_LANDSCAPE) {
@@ -1154,6 +1170,7 @@ public class PlayerActivity extends Activity {
                 int padStart = isTv ? getResources().getDimensionPixelSize(R.dimen.tv_overscan_horizontal) : dpToPx(16);
                 layoutTopBar.setPadding(padStart, dpToPx(16), padStart, dpToPx(16));
             }
+            if (!isTv) stylePhoneLandscapeBar();
             hideSystemUi();
         } else {
             // Mode Watch Portrait View

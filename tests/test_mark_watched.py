@@ -71,3 +71,19 @@ async def test_history_flags_new_episode(monkeypatch):
         db_mod = sys.modules.get("database")  # main.py mengimpor modul ini dengan nama pendek
         if db_mod is not None:
             await db_mod.close_db_pool()
+
+
+@pytest.mark.asyncio
+async def test_watched_titles_lists_finished_titles_only():
+    from backend.database import get_watched_titles
+    await init_db()
+    await clear_progress(SLUG)
+    try:
+        await save_progress(SLUG, 1, 300, 1440)  # belum selesai
+        assert not [t for t in await get_watched_titles() if t["slug"] == SLUG]
+        await set_episodes_watched(SLUG, [1, 2], True)
+        row = next(t for t in await get_watched_titles() if t["slug"] == SLUG)
+        assert row["watched"] == 2 and row["last_episode"] == 2 and row["sub"] == "2 ep ditonton"
+    finally:
+        await clear_progress(SLUG)
+        await close_db_pool()
