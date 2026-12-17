@@ -60,7 +60,7 @@ KitsuneTV/
 │   └── build_windows_portable.py    # Builder Portable Windows (Python embed + Go launcher)
 ├── launcher/                 # Source Go untuk launcher native Windows (Kitsune.exe)
 ├── dist/                     # Direktori output build binary rilis
-└── agent.md                  # Standard Operating Procedure (file ini)
+└── AGENTS.md                 # Standard Operating Procedure (file ini)
 ```
 
 ---
