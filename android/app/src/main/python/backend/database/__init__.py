@@ -562,6 +562,39 @@ async def get_watched_episodes(slug: str):
     return sorted(int(r[0]) for r in rows if _is_watched_row(int(r[1] or 0), int(r[2] or 0)))
 
 
+async def get_watched_titles(limit=200):
+    """Judul yang punya minimal satu episode selesai ditonton, terbaru dulu:
+    [{slug, title, poster, type, watched, last_episode, updated_at}]. Judul/poster diambil dari
+    riwayat lalu favorit; judul tanpa keduanya tetap muncul (title = slug)."""
+    async with _connect_db() as db:
+        async with db.execute("SELECT slug, episode, progress, duration, updated_at FROM watch_progress") as cur:
+            rows = await cur.fetchall()
+        agg = {}
+        for slug, ep, p, d, up in rows:
+            if not slug or not _is_watched_row(int(p or 0), int(d or 0)):
+                continue
+            a = agg.setdefault(slug, {"slug": slug, "watched": 0, "last_episode": 0, "updated_at": ""})
+            a["watched"] += 1
+            a["last_episode"] = max(a["last_episode"], int(ep))
+            a["updated_at"] = max(a["updated_at"], str(up or ""))
+        out = sorted(agg.values(), key=lambda x: x["updated_at"], reverse=True)[:limit]
+        if out:
+            ph = ",".join("?" * len(out))
+            slugs = [o["slug"] for o in out]
+            meta = {}
+            async with db.execute(f"SELECT slug, title, poster, type FROM bookmarks WHERE slug IN ({ph})", slugs) as cur:
+                for r in await cur.fetchall():
+                    meta[r[0]] = (r[1] or "", r[2] or "", r[3] or "")
+            async with db.execute(f"SELECT slug, title, poster, type FROM watch_history WHERE slug IN ({ph}) ORDER BY played_at ASC", slugs) as cur:
+                for r in await cur.fetchall():
+                    old = meta.get(r[0], ("", "", ""))
+                    meta[r[0]] = (r[1] or old[0], r[2] or old[1], r[3] or old[2])
+            for o in out:
+                t, po, ty = meta.get(o["slug"], ("", "", ""))
+                o.update(id=o["slug"], title=t or o["slug"], poster=po, type=ty, sub=f'{o["watched"]} ep ditonton')
+    return out
+
+
 async def get_progress_map(slugs):
     """{(slug, episode): (progress, duration)} untuk banyak judul dalam satu query."""
     slugs = [x for x in {s for s in slugs if s}]

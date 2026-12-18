@@ -18,6 +18,9 @@ Format versi menggunakan skema `MAJOR.MINOR.PATCH`:
 ### Justifikasi SemVer 2.0.0 (MAJOR: 3.1.0 -> 4.0.0)
 Rename identifier runtime dan konfigurasi aktif ke KitsuneTV mengubah kontrak namespace, preference/storage, environment, dan launcher. Perubahan bersifat MAJOR; nilai dan data milik aplikasi dimigrasikan satu kali, sedangkan variabel environment eksternal harus diganti manual. `applicationId` KitsuneTV tetap agar instalasi Kitsune yang sudah ada dapat diperbarui.
 
+### Added
+- **Redesign HP: dialog pembaruan, player landscape, dan segmen Koleksi "Ditonton".** Dialog pembaruan di HP mengikuti frame Figma "Dialog update" (layout `dialog_app_update_phone`: kartu 16dp berjarak 16dp dari tepi, judul 18sp, kotak catatan rilis, tombol "Perbarui sekarang" dan "Nanti" sejajar; TV tetap memakai layout lama). Top bar player HP landscape mengikuti frame Figma "Player · kontrol": tombol kembali 48dp bulat tanpa latar, judul 15sp, status 11sp, tanpa jam. Koleksi HP kini punya tiga segmen: Favorit, Riwayat, Ditonton. Segmen baru membaca endpoint baru `GET /api/watched` (judul yang punya minimal satu episode selesai, terbaru dulu, dengan `watched`, `last_episode`, dan `sub` "N ep ditonton"); endpoint ini hanya tambahan, jadi APK lama tidak terpengaruh. Tanpa kenaikan versi: rilis 4.0.0 masih draft; perubahan setara MINOR pada fitur.
+
 ### Changed
 - **Rename identifier aktif ke KitsuneTV.** Android package/namespace, preference dan storage keys, setting SQLite, environment, bridge desktop, dan identitas launcher memakai nama baru. Migrasi sekali jalan menyalin data aplikasi lama; environment eksternal perlu diperbarui manual. Nama upstream dan identifier lama yang dipakai sebagai sumber migrasi/riwayat tetap dicatat seperlunya.
 
