@@ -1033,13 +1033,16 @@ public class PlayerActivity extends Activity {
         resolveAndPlayStream();
     }
 
-    /** Tombol yang membuka sheet TV paling luar (pil, CC, gear); fokus kembali ke sini saat sheet ditutup. */
+    /** Tag logcat untuk jejak fokus TV: {@code adb logcat -s KitsuneTVFocus}. */
+    private static final String FOCUS_LOG = "KitsuneTVFocus";
+    /** Tombol yang membuka sheet TV paling luar (pil, CC, gear); fokus kembali ke sini saat sheet terakhir ditutup. */
     private View sheetOpener;
-    /** Tombol kontrol terakhir yang ditekan OK (cadangan bila fokus sudah pindah saat sheet dibuat). */
-    private View lastOkControl;
-    private long lastOkControlAt;
-    /** Waktu sheet TV terakhir ditutup: Back yang bocor ke Activity sesudahnya diabaikan. */
-    private long lastSheetDismissAt;
+    /** Jumlah sheet TV yang sedang tampil (sheet anak dibuka sebelum listener tutup sheet induk jalan). */
+    private int tvSheetsShowing;
+    /** Batas waktu auto-hide kontrol sebelum sheet dibuka; -1 = kontrol tidak sedang ditahan. */
+    private int pinnedControllerTimeoutMs = -1;
+    /** Tombol yang harus fokus lagi saat jendela player kembali aktif setelah sheet hilang. */
+    private View pendingFocusRestore;
     private View focusGuardView;
     private long focusGuardUntil;
     private final Runnable focusGuardTick = new Runnable() {
@@ -1051,7 +1054,7 @@ public class PlayerActivity extends Activity {
                 View was = getCurrentFocus();
                 if (!playerView.isControllerFullyVisible()) playerView.showController();
                 boolean ok = v.requestFocus();
-                android.util.Log.d("KitsuneTVFocus", "guard: fokus di " + focusName(was) + ", kembali ke " + focusName(v) + " ok=" + ok);
+                android.util.Log.d(FOCUS_LOG, "guard: fokus di " + focusName(was) + ", kembali ke " + focusName(v) + " ok=" + ok);
             }
             handler.postDelayed(this, 100);
         }
@@ -1340,6 +1343,14 @@ public class PlayerActivity extends Activity {
             try {
                 applySystemUiVisibility();
             } catch (Throwable ignored) {}
+            // Sheet TV sudah hilang dan jendela player aktif lagi: pastikan fokus di tombol pembuka.
+            View target = pendingFocusRestore;
+            pendingFocusRestore = null;
+            if (target != null && tvSheetsShowing == 0 && target.isAttachedToWindow() && !target.hasFocus()) {
+                if (playerView != null && !playerView.isControllerFullyVisible()) playerView.showController();
+                boolean ok = target.requestFocus();
+                android.util.Log.d(FOCUS_LOG, "jendela aktif lagi, fokus ke " + focusName(target) + " ok=" + ok);
+            }
         }
     }
 
@@ -2178,11 +2189,15 @@ public class PlayerActivity extends Activity {
 
     private void hideTopBar() {
         if (layoutTopBar != null) {
+            // Fokus hanya dipindah bila sedang di bilah atas yang akan hilang. Dulu selalu ke playerView,
+            // sehingga ~5 dtk setelah tombol terakhir (video dijeda) fokus lompat dari pil/rasio ke pil pertama.
+            View cur = getCurrentFocus();
+            boolean focusInTopBar = cur != null && isChildOf(cur, layoutTopBar);
             layoutTopBar.setVisibility(View.GONE);
             if (btnScreenLock != null) {
                 btnScreenLock.setVisibility(View.GONE);
             }
-            if (playerView != null) {
+            if (playerView != null && (focusInTopBar || getCurrentFocus() == null)) {
                 playerView.requestFocus();
             }
             applySystemUiVisibility();
@@ -2313,20 +2328,19 @@ public class PlayerActivity extends Activity {
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         int keyCode = event.getKeyCode();
-        // Tombol remote mengakhiri penjagaan fokus, kecuali Back (yang baru saja menutup sheet).
-        if (event.getAction() == KeyEvent.ACTION_DOWN && keyCode != KeyEvent.KEYCODE_BACK) focusGuardView = null;
+        // Tombol remote mengakhiri penjagaan fokus (dipakai tombol rasio).
+        if (event.getAction() == KeyEvent.ACTION_DOWN) focusGuardView = null;
         if (handleEpisodeStripKey(event)) return true;
-        if (event.getAction() == KeyEvent.ACTION_DOWN && (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER)) {
-            View f = getCurrentFocus();
-            if (f != null && f != playerView && playerView != null && isChildOf(f, playerView)) {
-                lastOkControl = f;
-                lastOkControlAt = SystemClock.uptimeMillis();
-            }
-        }
-        // Back yang menutup sheet bisa ikut sampai ke Activity (UP sesudah sheet hilang) dan
-        // menyembunyikan kontrol/memindah fokus; abaikan sebentar setelah sheet ditutup.
-        if (keyCode == KeyEvent.KEYCODE_BACK && SystemClock.uptimeMillis() - lastSheetDismissAt < 400) {
-            android.util.Log.d("KitsuneTVFocus", "Back setelah sheet ditutup diabaikan, action=" + event.getAction());
+        // OK dan Menu membuka sheet pada ACTION_DOWN. Remote TV (terutama lewat HDMI-CEC) mengirim
+        // DOWN berulang selama tombol ditahan sebentar, dan jendela sheet baru menerima tombol setelah
+        // beberapa ms. Tanpa penyaring ini satu tekanan membuka dua sheet identik yang bertumpuk:
+        // Back pertama menutup sheet atas dan menghapus pembuka, sheet kedua lalu jatuh ke gear.
+        if (TvFocusHelper.isTv(this) && event.getAction() == KeyEvent.ACTION_DOWN
+                && (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER
+                    || keyCode == KeyEvent.KEYCODE_MENU || keyCode == KeyEvent.KEYCODE_SETTINGS
+                    || keyCode == KeyEvent.KEYCODE_INFO)
+                && (event.getRepeatCount() > 0 || tvSheetsShowing > 0)) {
+            android.util.Log.d(FOCUS_LOG, "OK/Menu diabaikan: ulang=" + event.getRepeatCount() + " sheet=" + tvSheetsShowing);
             return true;
         }
 
@@ -5604,15 +5618,34 @@ public class PlayerActivity extends Activity {
         return sb.length() > 0 ? new JSONObject(sb.toString()) : new JSONObject();
     }
 
-    /** Fokus kembali ke tombol yang membuka sheet (dijaga 1,5 dtk); cadangan: tombol pengaturan. */
+    /**
+     * Fokus kembali ke tombol yang membuka sheet; cadangan: tombol pengaturan. Diminta langsung, lalu
+     * sekali lagi saat jendela player menerima fokus jendela kembali (onWindowFocusChanged).
+     */
     private void restoreSheetOpenerFocus() {
         View target = sheetOpener != null && sheetOpener.isAttachedToWindow() ? sheetOpener : btnExoSettings;
-        android.util.Log.d("KitsuneTVFocus", "sheet ditutup, kembali ke " + focusName(target) + " (pembuka=" + focusName(sheetOpener) + ")");
+        android.util.Log.d(FOCUS_LOG, "sheet ditutup, kembali ke " + focusName(target) + " (pembuka=" + focusName(sheetOpener) + ")");
         sheetOpener = null;
         if (target == null) return;
-        // Langsung minta fokus, lalu jaga: kontrol yang tampil ulang bisa memindahkannya lagi.
-        target.requestFocus();
-        guardFocus(target, 2500);
+        boolean ok = target.requestFocus();
+        pendingFocusRestore = hasWindowFocus() && ok ? null : target;
+    }
+
+    /**
+     * TV: tahan kontrol tetap tampil selama sheet terbuka. show_timeout player hanya 3 dtk, jadi tanpa
+     * ini kontrol menghilang di belakang sheet (PlayerControlView jadi GONE), pil kehilangan fokus, dan
+     * saat tampil lagi ExoPlayer memindahkan fokus ke tombol putar/jeda.
+     */
+    private void pinControllerForSheet() {
+        if (playerView == null || pinnedControllerTimeoutMs >= 0) return;
+        pinnedControllerTimeoutMs = playerView.getControllerShowTimeoutMs();
+        playerView.setControllerShowTimeoutMs(0);
+    }
+
+    private void unpinControllerAfterSheet() {
+        if (playerView == null || pinnedControllerTimeoutMs < 0) return;
+        playerView.setControllerShowTimeoutMs(pinnedControllerTimeoutMs);
+        pinnedControllerTimeoutMs = -1;
     }
 
     private void restoreSubPickerTvFocus() {
@@ -5964,7 +5997,7 @@ public class PlayerActivity extends Activity {
         isVideoPlaying = false;
         recordWatchProgress(true);
         if (player != null) player.pause();
-        if (hapticGenerator instanceof HapticGenerator && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && hapticGenerator instanceof HapticGenerator) {
             HapticGeneratorHelper.setEnabled((HapticGenerator) hapticGenerator, false);
         }
         handler.removeCallbacks(subtitleSyncRunnable);
@@ -5984,7 +6017,7 @@ public class PlayerActivity extends Activity {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode()) {
             finish();
         }
-        if (hapticGenerator instanceof HapticGenerator && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && hapticGenerator instanceof HapticGenerator) {
             HapticGeneratorHelper.setEnabled((HapticGenerator) hapticGenerator, false);
         }
         handler.removeCallbacks(subtitleSyncRunnable);
@@ -6979,14 +7012,13 @@ public class PlayerActivity extends Activity {
         TvSheet() {
             super(PlayerActivity.this);
             hasParent = !tvSheetStack.isEmpty();
-            restore = getCurrentFocus();
-            if (!hasParent) {
-                if (restore != null && restore != playerView && playerView != null && isChildOf(restore, playerView)) {
-                    sheetOpener = restore;
-                } else if (lastOkControl != null && SystemClock.uptimeMillis() - lastOkControlAt < 1500) {
-                    sheetOpener = lastOkControl;
-                }
-                android.util.Log.d("KitsuneTVFocus", "sheet dibuka dari " + focusName(restore) + ", pembuka=" + focusName(sheetOpener));
+            // Harus fokus milik Activity: di dalam Dialog, getCurrentFocus() polos membaca fokus jendela sheet (null).
+            restore = PlayerActivity.this.getCurrentFocus();
+            // Pembuka hanya dicatat untuk sheet pertama; sheet lanjutan (anak, hasil pilihan) memakai pembuka yang sama.
+            if (!hasParent && tvSheetsShowing == 0) {
+                sheetOpener = restore != null && restore != playerView && playerView != null && isChildOf(restore, playerView)
+                        ? restore : null;
+                android.util.Log.d(FOCUS_LOG, "sheet dibuka dari " + focusName(restore) + ", pembuka=" + focusName(sheetOpener));
             }
             requestWindowFeature(Window.FEATURE_NO_TITLE);
             setOnKeyListener((dlg, code, ev) -> {
@@ -6994,19 +7026,35 @@ public class PlayerActivity extends Activity {
                 if (ev.getAction() == KeyEvent.ACTION_UP) back();
                 return true;
             });
+            // Listener ini dikirim lewat Handler, jadi jalan SETELAH aksi baris yang mungkin sudah
+            // membuka sheet berikutnya. Fokus hanya dipulihkan saat tidak ada sheet lain yang tampil.
             setOnDismissListener(x -> {
+                tvSheetsShowing = Math.max(0, tvSheetsShowing - 1);
                 if (onClose != null) onClose.run();
                 if (leaving) return;
-                lastSheetDismissAt = SystemClock.uptimeMillis();
                 tvSheetStack.clear();
+                if (tvSheetsShowing > 0) {
+                    android.util.Log.d(FOCUS_LOG, "sheet ditutup, " + tvSheetsShowing + " sheet lain masih tampil");
+                    return;
+                }
+                unpinControllerAfterSheet();
                 if (sheetLight) {
                     sheetLight = false;
                     Palette.restyle(PlayerActivity.this, false);
                 }
-                if (!restoreControls || playerView == null) return;
+                if (!restoreControls || playerView == null) { sheetOpener = null; return; }
                 playerView.showController();
                 restoreSheetOpenerFocus();
             });
+        }
+
+        @Override
+        public void show() {
+            if (!isShowing()) {
+                if (tvSheetsShowing == 0) pinControllerForSheet();
+                tvSheetsShowing++;
+            }
+            super.show();
         }
 
         /** Buka sheet anak; Back di sana membuka self lagi. */
