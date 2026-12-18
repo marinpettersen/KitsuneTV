@@ -91,8 +91,8 @@ def test_sync_readme_version_utility(tmp_path, monkeypatch):
 
     test_readme = tmp_path / "README.md"
     test_readme.write_text(
-        "Download https://github.com/asfaraguest/tatap/releases/latest/download/kitsune-release-v2.8.3.apk\n"
-        "TV https://github.com/asfaraguest/tatap/releases/latest/download/kitsune-tv-release-v2.8.3.apk"
+        "Download https://github.com/marinpettersen/KitsuneTV/releases/latest/download/kitsune-release-v2.8.3.apk\n"
+        "TV https://github.com/marinpettersen/KitsuneTV/releases/latest/download/kitsune-tv-release-v2.8.3.apk"
     )
     monkeypatch.setattr(bv, "README_FILE", str(test_readme))
     sync_readme_version("2.9.0")

@@ -68,11 +68,15 @@ android {
             if (ksFile && !ksFile.exists()) {
                 ksFile = rootProject.file(envPath)
             }
-            if (ksFile && ksFile.exists()) {
+            // Password tidak pernah ditulis di repo: ambil dari env (CI) atau properti Gradle
+            // (~/.gradle/gradle.properties). Tanpa password, signing release tidak dipasang.
+            def ksPassword = System.getenv("KEYSTORE_PASSWORD") ?: (project.hasProperty('RELEASE_STORE_PASSWORD') ? project.property('RELEASE_STORE_PASSWORD') : null)
+            def keyPass = System.getenv("KEY_PASSWORD") ?: (project.hasProperty('RELEASE_KEY_PASSWORD') ? project.property('RELEASE_KEY_PASSWORD') : ksPassword)
+            if (ksFile && ksFile.exists() && ksPassword) {
                 storeFile ksFile
-                storePassword System.getenv("KEYSTORE_PASSWORD") ?: (project.hasProperty('RELEASE_STORE_PASSWORD') ? project.property('RELEASE_STORE_PASSWORD') : "tatapsecret2026")
-                keyAlias System.getenv("KEY_ALIAS") ?: (project.hasProperty('RELEASE_KEY_ALIAS') ? project.property('RELEASE_KEY_ALIAS') : "tatap_release")
-                keyPassword System.getenv("KEY_PASSWORD") ?: (project.hasProperty('RELEASE_KEY_PASSWORD') ? project.property('RELEASE_KEY_PASSWORD') : "tatapsecret2026")
+                storePassword ksPassword
+                keyAlias System.getenv("KEY_ALIAS") ?: (project.hasProperty('RELEASE_KEY_ALIAS') ? project.property('RELEASE_KEY_ALIAS') : "kitsune")
+                keyPassword keyPass
                 v1SigningEnabled true
                 v2SigningEnabled true
             }
