@@ -1,7 +1,7 @@
 # Rencana redesign UI Android TV + mode terang
 
 Acuan: Figma `KitsuneTV` (fileKey `Dqq4fhv6q0l5Zssg8VhJ2P`), halaman Screens `0:1`, dan `docs/figma-ui-brief.md`.
-Status (diperbarui 2026-12-17): **langkah 1–4 sudah diimplementasikan untuk TV** (tema Gelap/Terang/AMOLED, menu atas, Beranda Modern/Klasik, Jelajah, Detail, Menu bergrup, sheet pemutar, bar bawah player, kartu Berikutnya; lihat `CHANGELOG.md` 2.12.8). Yang belum: Beranda Grid gaya bento (lihat keputusan 4) dan verifikasi tangkapan layar per layar di TV (langkah 5). Bagian 1–3 di bawah adalah pemetaan awal sebelum implementasi.
+Status (diperbarui 2026-12-19): **redesign sudah diimplementasikan di web, desktop, TV, dan HP; tablet belum.** Web mengikuti frame Figma sejak 2.12.8 (termasuk mode terang), dan desktop memakai frontend web yang sama lewat launcher Windows portable, AppImage, dan aplikasi Tauri. TV menyelesaikan langkah 1–4 (tema Gelap/Terang/AMOLED, menu atas, Beranda Modern/Klasik, Jelajah, Detail, Menu bergrup, sheet pemutar, bar bawah player, kartu Berikutnya; lihat `CHANGELOG.md` 2.12.8); sisa TV: Beranda Grid gaya bento (lihat keputusan 4) dan verifikasi tangkapan layar per layar (langkah 5). HP mengikuti frame "Phone" sejak 3.1.0, dan sisa "Belum ikut" (dialog pembaruan, player landscape, segmen Koleksi "Ditonton") selesai di [Unreleased]. Tablet belum punya tata letak khusus; baru ada penyesuaian kolom lama di `values-sw600dp` dan `values-sw720dp`. Bagian 1–3 di bawah adalah pemetaan awal sebelum implementasi.
 
 ## 1. Cara warna dan tema diterapkan sekarang
 
