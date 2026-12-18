@@ -61,7 +61,12 @@ def test_round2_watched_only_near_end():
 def test_round2_style_sheet_matches_figma():
     assert '"Sangat bawah · 10dp", "Bawah · 22dp", "Sedang · 40dp", "Tinggi · 58dp"' in PLAYER
     assert '"Tipis · 15%", "Transparan sedang · 30%", "Gelap · 70%", "Tanpa kotak · 0%"' in PLAYER
-    assert '"Kecil · 14sp", "Sedang · 16sp", "Besar · 19sp", "Sangat besar · 22sp"' in PLAYER
+    # Ukuran huruf TV sengaja lebih besar daripada Figma (14–22sp terlalu kecil dari sofa).
+    assert '"Kecil · 18sp", "Sedang · 22sp", "Besar · 26sp", "Sangat besar · 30sp",' in PLAYER
+    assert '"Ekstra besar · 34sp", "Jumbo · 38sp", "Maksimal · 42sp"};' in PLAYER
+    assert '"Ukuran huruf", "Dilihat dari jarak sofa", "sub_size", "large"' in PLAYER
+    for sp in (18, 22, 26, 30, 34, 38, 42):
+        assert f"sizeSp = {sp}f;" in PLAYER
     assert 'it.header("Lebar maksimal")' in PLAYER and 'it.header("Jumlah baris")' in PLAYER
     assert "pendingSheetFocusLabel" in PLAYER
 
