@@ -431,6 +431,7 @@ public class PlayerActivity extends Activity {
         if (ivUpNextThumb != null && poster != null && !poster.isEmpty()) ImageLoader.load(poster, ivUpNextThumb, 192, 108);
         renderUpNextCountdown();
         if (btnSkipOpEd != null) btnSkipOpEd.setVisibility(View.GONE);
+        hideEpisodeStrip();
         layoutUpNext.setAlpha(0f);
         layoutUpNext.setVisibility(View.VISIBLE);
         layoutUpNext.animate().alpha(1f).setDuration(250).start();
@@ -585,6 +586,8 @@ public class PlayerActivity extends Activity {
 
         // Kartu Berikutnya sedang tampil: tombol lewati ending tidak perlu muncul.
         if (upNextSecondsLeft >= 0) return;
+        // Strip episode tampil: tombol lewati muncul lagi setelah strip ditutup.
+        if (isEpisodeStripShown()) return;
         boolean isTv = TvFocusHelper.isTv(this);
         if (inIntro) {
             currentSkipTargetMs = introEndMs + 500;
@@ -1730,7 +1733,7 @@ public class PlayerActivity extends Activity {
             boolean isVisible = (visibility == View.VISIBLE);
             boolean isLandscape = TvFocusHelper.isTv(this) || getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
             // Naikkan subtitle saat kontrol tampil supaya tidak menimpa seek bar & tombol bawah.
-            if (tvSubtitles != null) {
+            if (tvSubtitles != null && !isEpisodeStripShown()) {
                 float lift = isVisible ? -96f * getResources().getDisplayMetrics().density : 0f;
                 tvSubtitles.animate().cancel();
                 tvSubtitles.animate().translationY(lift).setDuration(150).start();
@@ -2107,6 +2110,7 @@ public class PlayerActivity extends Activity {
         if (layoutPauseOverlay == null || player == null) return;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode()) return;
         if (player.getPlayWhenReady() || player.getPlaybackState() != Player.STATE_READY) return;
+        if (isEpisodeStripShown()) return;
         if (playerView != null && playerView.isControllerFullyVisible()) return;
         if (tvPauseTitle != null) tvPauseTitle.setText(title != null ? title : "");
         if (tvPauseMeta != null) {
@@ -2290,6 +2294,7 @@ public class PlayerActivity extends Activity {
         int keyCode = event.getKeyCode();
         // Tombol remote mengakhiri penjagaan fokus, kecuali Back (yang baru saja menutup sheet).
         if (event.getAction() == KeyEvent.ACTION_DOWN && keyCode != KeyEvent.KEYCODE_BACK) focusGuardView = null;
+        if (handleEpisodeStripKey(event)) return true;
         if (event.getAction() == KeyEvent.ACTION_DOWN && (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER)) {
             View f = getCurrentFocus();
             if (f != null && f != playerView && playerView != null && isChildOf(f, playerView)) {
@@ -2725,6 +2730,15 @@ public class PlayerActivity extends Activity {
 
                 case KeyEvent.KEYCODE_DPAD_DOWN:
                     if (TvFocusHelper.isTv(this)) {
+                        // Kontrol tersembunyi (sedang menonton): Bawah memunculkan strip daftar episode.
+                        View cfDown = getCurrentFocus();
+                        boolean hudHidden = !isTopBarActive
+                                && (playerView == null || !playerView.isControllerFullyVisible())
+                                && (cfDown == null || cfDown == playerView || !cfDown.isShown());
+                        if (hudHidden) {
+                            if (event.getRepeatCount() == 0) showEpisodeStrip();
+                            return true;
+                        }
                         showTopBarBriefly();
                         if (playerView != null) {
                             playerView.showController();
@@ -2765,9 +2779,10 @@ public class PlayerActivity extends Activity {
                             return true;
                         }
 
-                        // Sudah di baris tombol paling bawah: tidak ada apa-apa di bawahnya,
-                        // jadi fokus tetap di tempat (jangan ditarik balik ke Play/Pause).
+                        // Sudah di baris tombol paling bawah: fokus tetap di tempat (jangan ditarik
+                        // balik ke Play/Pause); Bawah sekali lagi memunculkan strip daftar episode.
                         if (isBottomBarFocused()) {
+                            if (event.getRepeatCount() == 0) showEpisodeStrip();
                             return true;
                         }
 
@@ -7342,6 +7357,302 @@ public class PlayerActivity extends Activity {
                 items, this::showQualitySelectorDialog);
     }
 
+    // ----- Strip daftar episode TV (Bawah di player) -----
+
+    /** Strip hilang sendiri bila remote tidak ditekan selama ini. */
+    private static final long EP_STRIP_HIDE_MS = 6000;
+    private static final int EP_CARD_W_DP = 148;
+    private LinearLayout epStrip;
+    private RecyclerView rvEpStrip;
+    private TextView tvEpStripMeta;
+    private EpStripAdapter epStripAdapter;
+    /** Tombol yang DOWN-nya menutup strip: UP-nya ditelan agar tidak memunculkan kontrol. */
+    private int epStripSwallowUpKey = -1;
+    private int epText, epMuted, epSurface, epElevated, epBorder, epAccent;
+    private final Runnable hideEpStripRunnable = this::hideEpisodeStrip;
+
+    /** Indeks episode yang sedang diputar di episodeList (atau episode berikutnya yang terdekat). */
+    private int currentEpisodeIndex() {
+        int idx = episodeList.indexOf(ep);
+        if (idx >= 0) return idx;
+        for (int i = 0; i < episodeList.size(); i++) {
+            if (episodeList.get(i) >= ep) return i;
+        }
+        return Math.max(0, episodeList.size() - 1);
+    }
+
+    private boolean isEpisodeStripShown() {
+        return epStrip != null && epStrip.getVisibility() == View.VISIBLE;
+    }
+
+    /** Munculkan strip episode horizontal di bawah player; episode aktif ditandai dan difokus. */
+    private void showEpisodeStrip() {
+        if (episodeList.isEmpty()) {
+            ensureEpisodeListLoaded();
+            Toast.makeText(this, "Daftar episode masih dimuat", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (epStrip == null) buildEpisodeStrip();
+        if (epStrip == null) return;
+        loadEpStripColors();
+        hideTopBar();
+        if (playerView != null) playerView.hideController();
+        // Overlay Dijeda dan tombol Lewati menutupi strip: sembunyikan selama strip tampil.
+        hidePauseOverlay();
+        if (btnSkipOpEd != null) btnSkipOpEd.setVisibility(View.GONE);
+        if (tvEpStripMeta != null) tvEpStripMeta.setText("Ep " + ep + " · " + episodeList.size() + " episode");
+        epStripAdapter.notifyDataSetChanged();
+        epStrip.setVisibility(View.VISIBLE);
+        final int idx = currentEpisodeIndex();
+        int w = rvEpStrip.getWidth() > 0 ? rvEpStrip.getWidth() : getResources().getDisplayMetrics().widthPixels;
+        ((LinearLayoutManager) rvEpStrip.getLayoutManager())
+                .scrollToPositionWithOffset(idx, Math.max(0, w / 2 - dpToPx(EP_CARD_W_DP) / 2 - rvEpStrip.getPaddingLeft()));
+        rvEpStrip.post(() -> focusEpStripPosition(idx));
+        // Figma "Player · Daftar episode": subtitle naik ke atas strip agar tetap terbaca.
+        epStrip.post(() -> {
+            if (tvSubtitles != null && isEpisodeStripShown()) {
+                tvSubtitles.animate().cancel();
+                tvSubtitles.animate().translationY(-epStrip.getHeight() + dpToPx(24)).setDuration(150).start();
+            }
+        });
+        bumpEpStripHide();
+    }
+
+    private void hideEpisodeStrip() {
+        if (epStrip == null) return;
+        handler.removeCallbacks(hideEpStripRunnable);
+        if (epStrip.getVisibility() != View.VISIBLE) return;
+        epStrip.setVisibility(View.GONE);
+        if (tvSubtitles != null) {
+            tvSubtitles.animate().cancel();
+            tvSubtitles.animate().translationY(0f).setDuration(150).start();
+        }
+        if (playerView != null) playerView.requestFocus();
+    }
+
+    private void bumpEpStripHide() {
+        handler.removeCallbacks(hideEpStripRunnable);
+        handler.postDelayed(hideEpStripRunnable, EP_STRIP_HIDE_MS);
+    }
+
+    private void focusEpStripPosition(int pos) {
+        if (rvEpStrip == null || pos < 0 || pos >= episodeList.size()) return;
+        RecyclerView.ViewHolder vh = rvEpStrip.findViewHolderForAdapterPosition(pos);
+        if (vh != null) {
+            vh.itemView.requestFocus();
+            // Figma "geser": kartu fokus tetap di tengah, daftar yang bergeser.
+            int dx = (vh.itemView.getLeft() + vh.itemView.getRight()) / 2 - rvEpStrip.getWidth() / 2;
+            if (dx != 0) rvEpStrip.smoothScrollBy(dx, 0);
+            return;
+        }
+        rvEpStrip.scrollToPosition(pos);
+        rvEpStrip.post(() -> {
+            RecyclerView.ViewHolder v2 = rvEpStrip.findViewHolderForAdapterPosition(pos);
+            if (v2 != null) v2.itemView.requestFocus();
+        });
+    }
+
+    /** Tombol remote saat strip tampil: Kiri/Kanan pindah, OK putar, Atas/Back tutup. */
+    private boolean handleEpisodeStripKey(KeyEvent event) {
+        int k = event.getKeyCode();
+        boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
+        if (!isEpisodeStripShown()) {
+            if (!down && k == epStripSwallowUpKey) {
+                epStripSwallowUpKey = -1;
+                return true;
+            }
+            return false;
+        }
+        switch (k) {
+            case KeyEvent.KEYCODE_BACK:
+                // Tutup saat UP agar UP tidak sampai ke player lalu keluar dari layar putar.
+                if (!down) hideEpisodeStrip();
+                return true;
+            case KeyEvent.KEYCODE_DPAD_UP:
+                if (down) {
+                    epStripSwallowUpKey = k;
+                    hideEpisodeStrip();
+                }
+                return true;
+            case KeyEvent.KEYCODE_DPAD_DOWN:
+                if (down) bumpEpStripHide();
+                return true;
+            case KeyEvent.KEYCODE_DPAD_LEFT:
+            case KeyEvent.KEYCODE_DPAD_RIGHT:
+                if (down) {
+                    View f = rvEpStrip.getFocusedChild();
+                    int pos = f != null ? rvEpStrip.getChildAdapterPosition(f) : RecyclerView.NO_POSITION;
+                    if (pos == RecyclerView.NO_POSITION) pos = currentEpisodeIndex();
+                    int next = Math.max(0, Math.min(episodeList.size() - 1, pos + (k == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : -1)));
+                    focusEpStripPosition(next);
+                    bumpEpStripHide();
+                }
+                return true;
+            case KeyEvent.KEYCODE_DPAD_CENTER:
+            case KeyEvent.KEYCODE_ENTER:
+            case KeyEvent.KEYCODE_NUMPAD_ENTER:
+                if (down && event.getRepeatCount() == 0) {
+                    View f = rvEpStrip.getFocusedChild();
+                    int pos = f != null ? rvEpStrip.getChildAdapterPosition(f) : RecyclerView.NO_POSITION;
+                    epStripSwallowUpKey = k;
+                    if (pos == RecyclerView.NO_POSITION) {
+                        hideEpisodeStrip();
+                    } else {
+                        // switchEpisode menutup strip; episode aktif cukup menutup strip.
+                        switchEpisode(episodeList.get(pos));
+                    }
+                }
+                return true;
+            default:
+                bumpEpStripHide();
+                return false;
+        }
+    }
+
+    /** Warna kartu: palet Terang bila tema Terang (sama dengan sheet), selain itu palet aktif. */
+    private void loadEpStripColors() {
+        boolean light = !sheetLight
+                && "terang".equals(Palette.themeKey(getSharedPreferences(Palette.PREFS, MODE_PRIVATE)));
+        if (light) Palette.restyle(this, true);
+        epText = Palette.text;
+        epMuted = Palette.textMuted;
+        epSurface = Palette.surface;
+        epElevated = Palette.surfaceElevated;
+        epBorder = Palette.border;
+        epAccent = Palette.accent;
+        if (light) Palette.restyle(this, false);
+    }
+
+    private void buildEpisodeStrip() {
+        ViewGroup wrap = findViewById(R.id.fl_player_wrapper);
+        if (wrap == null) return;
+        LinearLayout strip = new LinearLayout(this);
+        strip.setOrientation(LinearLayout.VERTICAL);
+        // Scrim gelap dari bawah agar kartu terbaca di atas video apa pun.
+        strip.setBackground(new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP,
+                new int[]{0xE6000000, 0x99000000, 0x00000000}));
+        // Margin aman overscan TV (dimen tv_overscan_horizontal bernilai 0, jadi tidak dipakai).
+        int padH = dpToPx(48);
+        // Header tetap di dalam margin aman; kartu digulir sampai tepi layar (Figma: kartu terpotong di kiri dan kanan).
+        strip.setPadding(0, dpToPx(56), 0, dpToPx(24));
+
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = tvDialogText("Daftar episode", 17, 0xFFF2F0EC, true);
+        header.addView(title);
+        tvEpStripMeta = tvDialogText("", 12, 0xB3FFFFFF, false);
+        tvEpStripMeta.setTypeface(Typeface.MONOSPACE);
+        tvEpStripMeta.setPadding(dpToPx(12), 0, 0, 0);
+        header.addView(tvEpStripMeta, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        String[] hints = {"OK", "Putar", "Back", "Tutup"};
+        for (int i = 0; i + 1 < hints.length; i += 2) {
+            TextView key = new TextView(this);
+            key.setText(hints[i]);
+            key.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+            key.setTextSize(11);
+            key.setTextColor(0xFFD6D3CD);
+            GradientDrawable kb = new GradientDrawable();
+            kb.setColor(0x33FFFFFF);
+            kb.setCornerRadius(dpToPx(4));
+            key.setBackground(kb);
+            key.setPadding(dpToPx(6), dpToPx(2), dpToPx(6), dpToPx(2));
+            header.addView(key);
+            TextView lbl = tvDialogText(hints[i + 1], 13, 0xB3FFFFFF, false);
+            lbl.setPadding(dpToPx(6), 0, i + 2 < hints.length ? dpToPx(16) : 0, 0);
+            header.addView(lbl);
+        }
+        LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        hlp.bottomMargin = dpToPx(12);
+        hlp.leftMargin = padH;
+        hlp.rightMargin = padH;
+        strip.addView(header, hlp);
+
+        RecyclerView rv = new RecyclerView(this);
+        rv.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
+        rv.setItemAnimator(null);
+        rv.setClipToPadding(false);
+        rv.setClipChildren(false);
+        rv.setPadding(padH, dpToPx(4), padH, dpToPx(4));
+        epStripAdapter = new EpStripAdapter();
+        rv.setAdapter(epStripAdapter);
+        strip.addView(rv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(72)));
+        rvEpStrip = rv;
+
+        strip.setVisibility(View.GONE);
+        wrap.addView(strip, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+        epStrip = strip;
+    }
+
+    private static final class EpStripHolder extends RecyclerView.ViewHolder {
+        final TextView label, sub;
+        EpStripHolder(View v, TextView label, TextView sub) {
+            super(v);
+            this.label = label;
+            this.sub = sub;
+        }
+    }
+
+    /** Kartu episode: label, keterangan (Sedang diputar / Sudah ditonton), fokus = garis aksen. */
+    private final class EpStripAdapter extends RecyclerView.Adapter<EpStripHolder> {
+        @Override
+        public int getItemCount() {
+            return episodeList.size();
+        }
+
+        @Override
+        public EpStripHolder onCreateViewHolder(ViewGroup parent, int viewType) {
+            LinearLayout card = new LinearLayout(PlayerActivity.this);
+            card.setOrientation(LinearLayout.VERTICAL);
+            card.setGravity(Gravity.CENTER_VERTICAL);
+            card.setPadding(dpToPx(14), 0, dpToPx(14), 0);
+            card.setFocusable(true);
+            card.setClickable(true);
+            TextView l = new TextView(PlayerActivity.this);
+            l.setTextSize(15);
+            l.setSingleLine(true);
+            TextView s = new TextView(PlayerActivity.this);
+            s.setTextSize(12);
+            s.setSingleLine(true);
+            s.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            card.addView(l);
+            card.addView(s);
+            RecyclerView.LayoutParams lp = new RecyclerView.LayoutParams(dpToPx(EP_CARD_W_DP), ViewGroup.LayoutParams.MATCH_PARENT);
+            lp.rightMargin = dpToPx(10);
+            card.setLayoutParams(lp);
+            return new EpStripHolder(card, l, s);
+        }
+
+        @Override
+        public void onBindViewHolder(EpStripHolder h, int position) {
+            final int e = episodeList.get(position);
+            boolean cur = e == ep;
+            boolean watched = !cur && slug != null && getSharedPreferences("kitsunetv_history", Context.MODE_PRIVATE)
+                    .getBoolean("watched_" + slug + "_" + e, false);
+            h.label.setText("Episode " + e);
+            h.label.setTextColor(epText);
+            h.label.setTypeface(cur ? Typeface.create("sans-serif-medium", Typeface.NORMAL) : Typeface.DEFAULT);
+            h.sub.setText(cur ? "Sedang diputar" : watched ? "Sudah ditonton" : "");
+            h.sub.setTextColor(cur ? epAccent : epMuted);
+            h.sub.setVisibility(cur || watched ? View.VISIBLE : View.GONE);
+            GradientDrawable on = new GradientDrawable();
+            on.setCornerRadius(dpToPx(10));
+            on.setColor(epElevated);
+            on.setStroke(dpToPx(2), epAccent);
+            GradientDrawable off = new GradientDrawable();
+            off.setCornerRadius(dpToPx(10));
+            off.setColor(epSurface);
+            off.setStroke(Math.max(1, dpToPx(1)), cur ? epAccent : epBorder);
+            android.graphics.drawable.StateListDrawable bg = new android.graphics.drawable.StateListDrawable();
+            bg.addState(new int[]{android.R.attr.state_focused}, on);
+            bg.addState(new int[]{}, off);
+            h.itemView.setBackground(bg);
+            h.itemView.setContentDescription("Episode " + e + (cur ? ", sedang diputar" : watched ? ", sudah ditonton" : ""));
+            h.itemView.setOnClickListener(v -> switchEpisode(e));
+        }
+    }
+
     /** Simpan pilihan subtitle lalu muat ulang (sama dengan daftar lama). */
     private void commitSubChoice() {
         getSharedPreferences("kitsunetv_player_prefs", MODE_PRIVATE).edit()
@@ -8137,6 +8448,7 @@ public class PlayerActivity extends Activity {
     }
 
     private void switchEpisode(int targetEp) {
+        hideEpisodeStrip();
         if (ep == targetEp) return;
         performHapticClick();
         recordWatchProgress(true);
