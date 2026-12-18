@@ -3542,26 +3542,27 @@ public class PlayerActivity extends Activity {
                     idNativeSubUrl = foundIdSub;
 
                     // Pilihan "ID Asli / Bawaan" disimpan per pengguna, bukan per episode. Kalau episode ini
-                    // tidak punya track Indonesia bawaan, jangan putar track Inggris dengan label "Asli / Resmi":
-                    // terjemahkan dengan Smart Fansub untuk episode ini saja (preferensi tidak diubah, jadi
-                    // episode berikutnya yang punya track Indonesia kembali memakai track bawaan).
+                    // tidak punya track Indonesia bawaan, track Inggris yang diputar harus berlabel EN, bukan
+                    // "ID · Asli / Resmi". Hanya untuk episode ini: preferensi tidak diubah, jadi episode yang
+                    // punya track Indonesia kembali memakai track bawaan. Smart Fansub dipilih manual.
                     android.content.SharedPreferences subPrefs = getSharedPreferences("kitsunetv_player_prefs", MODE_PRIVATE);
                     boolean prefersNativeId = "id".equals(subPrefs.getString("pref_sub_lang", "id"))
                             && "raw".equals(subPrefs.getString("pref_sub_engine", "os_merge"));
                     boolean nativeIdMissing = false;
-                    if (prefersNativeId && "id".equals(activeSubLang)) {
+                    if (prefersNativeId) {
+                        activeEngine = "raw";
                         if (idNativeSubUrl.isEmpty() && !enSourceSubUrl.isEmpty()) {
                             nativeIdMissing = true;
-                            activeEngine = "os_merge";
+                            activeSubLang = "en";
                         } else if (!idNativeSubUrl.isEmpty()) {
-                            activeEngine = "raw";
+                            activeSubLang = "id";
                         }
                     }
                     if (nativeIdMissing) {
                         runOnUiThread(() -> {
                             if (resolveId != currentResolveLoadId) return;
                             Toast.makeText(PlayerActivity.this,
-                                    "Episode ini tidak punya subtitle Indonesia bawaan, memakai Smart Fansub",
+                                    "Episode ini tidak punya subtitle Indonesia bawaan, menampilkan subtitle Inggris",
                                     Toast.LENGTH_LONG).show();
                         });
                     }
