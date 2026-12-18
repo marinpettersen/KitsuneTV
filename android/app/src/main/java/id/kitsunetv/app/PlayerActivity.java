@@ -5191,13 +5191,15 @@ public class PlayerActivity extends Activity {
         // 3. Ukuran Font & Spasi Baris Dinamis (Adaptif Android TV vs Mobile)
         float sizeSp;
         if (isTv) {
-            // Figma TV "Tinggi teks subtitle": Kecil 14, Sedang 16, Besar 19, Sangat besar 22.
-            // Pilihan lama yang lebih besar (xxlarge/jumbo/max) ikut "Sangat besar".
-            if ("small".equals(size)) sizeSp = 14f;
-            else if ("medium".equals(size)) sizeSp = 16f;
-            else if ("large".equals(size)) sizeSp = 19f; // Standar TV
-            else if ("xlarge".equals(size) || "xxlarge".equals(size) || "jumbo".equals(size) || "max".equals(size)) sizeSp = 22f;
-            else sizeSp = 19f;
+            // Ukuran dibaca dari jarak sofa: sengaja lebih besar daripada Figma (14–22sp terlalu kecil di TV).
+            if ("small".equals(size)) sizeSp = 18f;
+            else if ("medium".equals(size)) sizeSp = 22f;
+            else if ("large".equals(size)) sizeSp = 26f; // Standar TV
+            else if ("xlarge".equals(size)) sizeSp = 30f;
+            else if ("xxlarge".equals(size)) sizeSp = 34f;
+            else if ("jumbo".equals(size)) sizeSp = 38f;
+            else if ("max".equals(size)) sizeSp = 42f;
+            else sizeSp = 26f;
         } else {
             if ("small".equals(size)) sizeSp = 14f;
             else if ("medium".equals(size)) sizeSp = 17f; // Standar HP
@@ -7837,7 +7839,7 @@ public class PlayerActivity extends Activity {
         items.add(new SheetItem("Latar").sub("Kotak di belakang teks").value(pick(STYLE_BG_V, STYLE_BG_L, bg)).chevron()
                 .action(() -> showStyleOptionSheetTv("Latar", "Kotak di belakang teks", "sub_bg", "subtle", STYLE_BG_V, STYLE_BG_L)));
         items.add(new SheetItem("Ukuran huruf").value(pick(STYLE_SIZE_V, STYLE_SIZE_L, size)).chevron()
-                .action(() -> showStyleOptionSheetTv("Ukuran huruf", "Tinggi teks subtitle", "sub_size", "large", STYLE_SIZE_V, STYLE_SIZE_L)));
+                .action(() -> showStyleOptionSheetTv("Ukuran huruf", "Dilihat dari jarak sofa", "sub_size", "large", STYLE_SIZE_V, STYLE_SIZE_L)));
         items.add(new SheetItem("Lebar & tumpukan").sub("Lebar baris dan cara teks ditumpuk")
                 .value(Math.round(tvSubWidthFraction(subWidthKey(sp)) * 100) + "% · " + subLinesValue(sp)).chevron()
                 .action(this::showSubtitleWidthSheetTv));
@@ -7893,8 +7895,9 @@ public class PlayerActivity extends Activity {
 
     private static String normTvBg(String bg) { return "medium".equals(bg) ? "dark" : bg; }
 
+    /** Nilai tersimpan yang tidak dikenal dibaca sebagai bawaan, sama seperti applySubtitleStyle(). */
     private static String normTvSize(String size) {
-        return "xxlarge".equals(size) || "jumbo".equals(size) || "max".equals(size) ? "xlarge" : size;
+        return java.util.Arrays.asList(STYLE_SIZE_V).contains(size) ? size : "large";
     }
 
     /** Selama sheet gaya terbuka: teks contoh di video (bila tidak ada cue) + chip "Pratinjau langsung". */
@@ -7939,13 +7942,14 @@ public class PlayerActivity extends Activity {
 
     private TvSheet subPreviewOwner;
 
-    // Pilihan gaya subtitle TV sesuai Figma KitsuneTV.
+    // Pilihan gaya subtitle TV sesuai Figma KitsuneTV, kecuali ukuran huruf (lebih besar untuk jarak sofa).
     private static final String[] STYLE_POS_V = {"lowest", "low", "mid", "high"};
     private static final String[] STYLE_POS_L = {"Sangat bawah · 10dp", "Bawah · 22dp", "Sedang · 40dp", "Tinggi · 58dp"};
     private static final String[] STYLE_BG_V = {"thin", "subtle", "dark", "transparent"};
     private static final String[] STYLE_BG_L = {"Tipis · 15%", "Transparan sedang · 30%", "Gelap · 70%", "Tanpa kotak · 0%"};
-    private static final String[] STYLE_SIZE_V = {"small", "medium", "large", "xlarge"};
-    private static final String[] STYLE_SIZE_L = {"Kecil · 14sp", "Sedang · 16sp", "Besar · 19sp", "Sangat besar · 22sp"};
+    private static final String[] STYLE_SIZE_V = {"small", "medium", "large", "xlarge", "xxlarge", "jumbo", "max"};
+    private static final String[] STYLE_SIZE_L = {"Kecil · 18sp", "Sedang · 22sp", "Besar · 26sp", "Sangat besar · 30sp",
+            "Ekstra besar · 34sp", "Jumbo · 38sp", "Maksimal · 42sp"};
 
     private static String pick(String[] values, String[] labels, String cur) {
         for (int i = 0; i < values.length; i++) if (values[i].equals(cur)) return labels[i].replaceAll("^.* · ", "");
