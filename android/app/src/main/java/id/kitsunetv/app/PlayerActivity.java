@@ -5887,7 +5887,7 @@ public class PlayerActivity extends Activity {
         isVideoPlaying = false;
         recordWatchProgress(true);
         if (player != null) player.pause();
-        if (hapticGenerator instanceof HapticGenerator && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && hapticGenerator instanceof HapticGenerator) {
             HapticGeneratorHelper.setEnabled((HapticGenerator) hapticGenerator, false);
         }
         handler.removeCallbacks(subtitleSyncRunnable);
@@ -5907,7 +5907,7 @@ public class PlayerActivity extends Activity {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode()) {
             finish();
         }
-        if (hapticGenerator instanceof HapticGenerator && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && hapticGenerator instanceof HapticGenerator) {
             HapticGeneratorHelper.setEnabled((HapticGenerator) hapticGenerator, false);
         }
         handler.removeCallbacks(subtitleSyncRunnable);
