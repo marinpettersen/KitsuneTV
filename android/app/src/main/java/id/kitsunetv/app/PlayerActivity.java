@@ -2094,11 +2094,15 @@ public class PlayerActivity extends Activity {
 
     private void hideTopBar() {
         if (layoutTopBar != null) {
+            // Fokus hanya dipindah bila sedang di bilah atas yang akan hilang. Dulu selalu ke playerView,
+            // sehingga ~5 dtk setelah tombol terakhir (video dijeda) fokus lompat dari pil/rasio ke pil pertama.
+            View cur = getCurrentFocus();
+            boolean focusInTopBar = cur != null && isChildOf(cur, layoutTopBar);
             layoutTopBar.setVisibility(View.GONE);
             if (btnScreenLock != null) {
                 btnScreenLock.setVisibility(View.GONE);
             }
-            if (playerView != null) {
+            if (playerView != null && (focusInTopBar || getCurrentFocus() == null)) {
                 playerView.requestFocus();
             }
             applySystemUiVisibility();
