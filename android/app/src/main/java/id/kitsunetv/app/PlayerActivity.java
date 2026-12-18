@@ -2782,7 +2782,7 @@ public class PlayerActivity extends Activity {
                         View curFocusDown = getCurrentFocus();
                         View timeBarDown = playerView != null ? playerView.findViewById(androidx.media3.ui.R.id.exo_progress) : null;
 
-                        // Urutan vertikal di layar: bilah atas -> tombol tengah -> seek bar -> baris bawah.
+                        // Urutan vertikal di layar: bilah atas -> tombol tengah -> seek bar -> tombol putar/jeda -> baris bawah.
                         boolean timeBarShown = timeBarDown != null && timeBarDown.getVisibility() == View.VISIBLE;
                         if (curFocusDown != null && (isSkipFocused || hasFocusOnTopBar || curFocusDown == btnPlayerBack)) {
                             if (btnExoPlayPause != null && btnExoPlayPause.getVisibility() == View.VISIBLE) {
@@ -2796,16 +2796,20 @@ public class PlayerActivity extends Activity {
                         }
 
                         if (isCenterRowFocused()) {
-                            if (timeBarShown) {
-                                timeBarDown.requestFocus();
-                                return true;
-                            }
+                            // Dari tombol putar/jeda, Bawah melangkah ke baris bawah (pil nilai, CC, pengaturan).
+                            // Tidak balik ke seek bar di atasnya agar tidak memutar fokus ke atas.
                             View bottom = firstBottomRowItem();
                             if (bottom != null) bottom.requestFocus();
                             return true;
                         }
 
                         if (curFocusDown != null && timeBarDown != null && (curFocusDown == timeBarDown || curFocusDown.getId() == androidx.media3.ui.R.id.exo_progress)) {
+                            // Bawah dari bar waktu mendarat di tombol putar/jeda (sesuai nextFocusDown
+                            // di setupBottomBarFocusChain), bukan di pil kualitas di ujung baris bawah.
+                            if (btnExoPlayPause != null && btnExoPlayPause.getVisibility() == View.VISIBLE && btnExoPlayPause.isEnabled()) {
+                                btnExoPlayPause.requestFocus();
+                                return true;
+                            }
                             View bottom = firstBottomRowItem();
                             if (bottom != null) {
                                 bottom.requestFocus();
