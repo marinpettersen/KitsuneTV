@@ -162,7 +162,8 @@ public class PlayerActivity extends Activity {
     private int upNextSecondsLeft = -1;
     /** Pengguna menekan Batal: jangan lanjut otomatis untuk episode ini. */
     private boolean upNextCancelled = false;
-    private boolean upNextOkArmed = false;
+    private int upNextSel = 0;
+    private int upNextSwallowUpKey = -1;
     private View layoutPauseOverlay;
     private TextView tvPauseTitle, tvPauseMeta, tvPauseSynopsis;
     private String synopsis;
@@ -437,6 +438,7 @@ public class PlayerActivity extends Activity {
             // Kontrol yang sedang tampil akan merebut fokus; tutup dulu supaya fokus jatuh ke kartu.
             if (playerView != null && playerView.isControllerFullyVisible()) playerView.hideController();
             hideTopBar();
+            upNextSel = 0;
             btnUpNextPlay.requestFocus();
         }
         handler.removeCallbacks(upNextTick);
@@ -452,61 +454,63 @@ public class PlayerActivity extends Activity {
     /**
      * Remote TV saat kartu Berikutnya tampil. Tanpa ini OK jatuh ke jeda/putar dan kiri/kanan
      * ke seek di dispatchKeyEvent, jadi tombol kartu tidak bisa dipilih maupun ditekan.
-     * Kiri/kanan pindah antara Putar sekarang dan Batal, OK menekan tombol (saat dilepas, supaya
-     * KEY_UP tidak bocor ke episode berikutnya), Back = Batal.
+     * Selama kartu tampil, kartu memegang D-pad sepenuhnya (kontrol player tidak ikut):
+     * kiri/kanan pindah antara Putar sekarang dan Batal, OK langsung menekan tombol terpilih
+     * saat ditekan (KEY_UP-nya ditelan supaya tidak bocor ke episode berikutnya), Back = Batal.
+     * Pilihan disimpan sendiri (upNextSel), jadi tetap jalan walau fokus Android direbut view lain.
      */
     private boolean handleUpNextKey(KeyEvent event) {
-        if (layoutUpNext == null || layoutUpNext.getVisibility() != View.VISIBLE || btnUpNextPlay == null) return false;
         int code = event.getKeyCode();
         boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
+        boolean isOk = code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER
+                || code == KeyEvent.KEYCODE_NUMPAD_ENTER || code == KeyEvent.KEYCODE_BUTTON_A;
+        // KEY_UP dari tombol yang sudah dipakai kartu (kartu mungkin sudah tertutup).
+        if (!down && upNextSwallowUpKey == code) {
+            upNextSwallowUpKey = -1;
+            return true;
+        }
+        if (layoutUpNext == null || layoutUpNext.getVisibility() != View.VISIBLE || btnUpNextPlay == null) return false;
         View cancel = layoutUpNext.findViewById(R.id.btn_up_next_cancel);
-        View f = getCurrentFocus();
-        boolean inCard = f != null && isChildOf(f, layoutUpNext);
         switch (code) {
-            case KeyEvent.KEYCODE_DPAD_CENTER:
-            case KeyEvent.KEYCODE_ENTER:
-            case KeyEvent.KEYCODE_NUMPAD_ENTER:
-            case KeyEvent.KEYCODE_BUTTON_A:
+            case KeyEvent.KEYCODE_BACK:
+                if (down) {
+                    if (event.getRepeatCount() == 0) {
+                        upNextSwallowUpKey = code;
+                        upNextCancelled = true;
+                        hideUpNext();
+                    }
+                }
+                return true;
             case KeyEvent.KEYCODE_DPAD_LEFT:
             case KeyEvent.KEYCODE_DPAD_RIGHT:
+                if (down) {
+                    upNextSel = (code == KeyEvent.KEYCODE_DPAD_RIGHT && cancel != null) ? 1 : 0;
+                    focusUpNextSel();
+                }
+                return true;
             case KeyEvent.KEYCODE_DPAD_UP:
             case KeyEvent.KEYCODE_DPAD_DOWN:
-                break;
-            case KeyEvent.KEYCODE_BACK:
-                if (!inCard) return false;
-                if (!down) { upNextCancelled = true; hideUpNext(); }
+                if (down) focusUpNextSel();
                 return true;
             default:
-                return false;
+                if (!isOk) return false;
+                if (down && event.getRepeatCount() == 0) {
+                    upNextSwallowUpKey = code;
+                    View f = getCurrentFocus();
+                    // Hormati fokus Android bila memang ada di salah satu tombol kartu.
+                    if (f == btnUpNextPlay) upNextSel = 0;
+                    else if (f != null && f == cancel) upNextSel = 1;
+                    android.util.Log.d("TatapFocus", "Kartu Berikutnya: OK pada " + (upNextSel == 1 ? "Batal" : "Putar sekarang"));
+                    if (upNextSel == 1 && cancel != null) cancel.performClick();
+                    else btnUpNextPlay.performClick();
+                }
+                return true;
         }
-        if (!inCard) {
-            // Kontrol bawah/bilah atas sedang dipakai: biarkan navigasi biasa.
-            boolean hud = (playerView != null && playerView.isControllerFullyVisible()) || isBottomBarFocused()
-                    || (layoutTopBar != null && layoutTopBar.getVisibility() == View.VISIBLE && isViewOrChildFocused(layoutTopBar));
-            if (hud) return false;
-            // Fokus lepas dari kartu (misal direbut view lain): tombol pertama hanya membawanya kembali.
-            if (down) btnUpNextPlay.requestFocus();
-            upNextOkArmed = false;
-            android.util.Log.d("TatapFocus", "Kartu Berikutnya: fokus dikembalikan ke Putar sekarang");
-            return true;
-        }
-        if (code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT) {
-            if (down) {
-                View target = code == KeyEvent.KEYCODE_DPAD_LEFT ? btnUpNextPlay : cancel;
-                if (target != null && target.getVisibility() == View.VISIBLE) target.requestFocus();
-            }
-            return true;
-        }
-        if (code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN) return true;
-        // OK: tekan saat dilepas, hanya bila tekanannya juga dimulai di kartu.
-        if (down) {
-            if (event.getRepeatCount() == 0) upNextOkArmed = true;
-        } else {
-            boolean armed = upNextOkArmed;
-            upNextOkArmed = false;
-            if (armed && !event.isCanceled()) f.performClick();
-        }
-        return true;
+    }
+
+    private void focusUpNextSel() {
+        View target = upNextSel == 1 && layoutUpNext != null ? layoutUpNext.findViewById(R.id.btn_up_next_cancel) : btnUpNextPlay;
+        if (target != null && target.getVisibility() == View.VISIBLE && !target.isFocused()) target.requestFocus();
     }
 
     private void hideUpNext() {
