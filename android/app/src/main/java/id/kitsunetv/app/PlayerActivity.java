@@ -3541,6 +3541,31 @@ public class PlayerActivity extends Activity {
                     enSourceSubUrl = foundEnSub;
                     idNativeSubUrl = foundIdSub;
 
+                    // Pilihan "ID Asli / Bawaan" disimpan per pengguna, bukan per episode. Kalau episode ini
+                    // tidak punya track Indonesia bawaan, jangan putar track Inggris dengan label "Asli / Resmi":
+                    // terjemahkan dengan Smart Fansub untuk episode ini saja (preferensi tidak diubah, jadi
+                    // episode berikutnya yang punya track Indonesia kembali memakai track bawaan).
+                    android.content.SharedPreferences subPrefs = getSharedPreferences("kitsunetv_player_prefs", MODE_PRIVATE);
+                    boolean prefersNativeId = "id".equals(subPrefs.getString("pref_sub_lang", "id"))
+                            && "raw".equals(subPrefs.getString("pref_sub_engine", "os_merge"));
+                    boolean nativeIdMissing = false;
+                    if (prefersNativeId && "id".equals(activeSubLang)) {
+                        if (idNativeSubUrl.isEmpty() && !enSourceSubUrl.isEmpty()) {
+                            nativeIdMissing = true;
+                            activeEngine = "os_merge";
+                        } else if (!idNativeSubUrl.isEmpty()) {
+                            activeEngine = "raw";
+                        }
+                    }
+                    if (nativeIdMissing) {
+                        runOnUiThread(() -> {
+                            if (resolveId != currentResolveLoadId) return;
+                            Toast.makeText(PlayerActivity.this,
+                                    "Episode ini tidak punya subtitle Indonesia bawaan, memakai Smart Fansub",
+                                    Toast.LENGTH_LONG).show();
+                        });
+                    }
+
                     // Tentukan activeSubUrl berdasarkan preferensi engine saat ini
                     if ("id".equals(activeSubLang) && "raw".equals(activeEngine) && !idNativeSubUrl.isEmpty()) {
                         activeSubUrl = idNativeSubUrl;
