@@ -7334,7 +7334,7 @@ public class PlayerActivity extends Activity {
         final int idx = currentEpisodeIndex();
         int w = rvEpStrip.getWidth() > 0 ? rvEpStrip.getWidth() : getResources().getDisplayMetrics().widthPixels;
         ((LinearLayoutManager) rvEpStrip.getLayoutManager())
-                .scrollToPositionWithOffset(idx, Math.max(0, w / 2 - dpToPx(EP_CARD_W_DP) / 2));
+                .scrollToPositionWithOffset(idx, Math.max(0, w / 2 - dpToPx(EP_CARD_W_DP) / 2 - rvEpStrip.getPaddingLeft()));
         rvEpStrip.post(() -> focusEpStripPosition(idx));
         // Figma "Player · Daftar episode": subtitle naik ke atas strip agar tetap terbaca.
         epStrip.post(() -> {
@@ -7368,6 +7368,9 @@ public class PlayerActivity extends Activity {
         RecyclerView.ViewHolder vh = rvEpStrip.findViewHolderForAdapterPosition(pos);
         if (vh != null) {
             vh.itemView.requestFocus();
+            // Figma "geser": kartu fokus tetap di tengah, daftar yang bergeser.
+            int dx = (vh.itemView.getLeft() + vh.itemView.getRight()) / 2 - rvEpStrip.getWidth() / 2;
+            if (dx != 0) rvEpStrip.smoothScrollBy(dx, 0);
             return;
         }
         rvEpStrip.scrollToPosition(pos);
@@ -7458,7 +7461,8 @@ public class PlayerActivity extends Activity {
                 new int[]{0xE6000000, 0x99000000, 0x00000000}));
         // Margin aman overscan TV (dimen tv_overscan_horizontal bernilai 0, jadi tidak dipakai).
         int padH = dpToPx(48);
-        strip.setPadding(padH, dpToPx(56), padH, dpToPx(24));
+        // Header tetap di dalam margin aman; kartu digulir sampai tepi layar (Figma: kartu terpotong di kiri dan kanan).
+        strip.setPadding(0, dpToPx(56), 0, dpToPx(24));
 
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
@@ -7488,6 +7492,8 @@ public class PlayerActivity extends Activity {
         }
         LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         hlp.bottomMargin = dpToPx(12);
+        hlp.leftMargin = padH;
+        hlp.rightMargin = padH;
         strip.addView(header, hlp);
 
         RecyclerView rv = new RecyclerView(this);
@@ -7495,7 +7501,7 @@ public class PlayerActivity extends Activity {
         rv.setItemAnimator(null);
         rv.setClipToPadding(false);
         rv.setClipChildren(false);
-        rv.setPadding(0, dpToPx(4), 0, dpToPx(4));
+        rv.setPadding(padH, dpToPx(4), padH, dpToPx(4));
         epStripAdapter = new EpStripAdapter();
         rv.setAdapter(epStripAdapter);
         strip.addView(rv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(72)));
