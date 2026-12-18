@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse, FileResponse, Response, StreamingRes
 from fastapi.staticfiles import StaticFiles
 from contextlib import asynccontextmanager
 from config import APP_PORT, APP_HOST, HI_BASE, HI_UA
-from database import init_db, get_search_cache, set_search_cache, get_episode_cache, get_episode_cache_modes, set_episode_cache, update_episode_cache_skip_times, delete_episode_cache, clear_episode_cache_for_slug, get_cached_episode, cache_episode, add_history, get_history, remove_history, clear_history, save_progress, get_progress, clear_progress, get_watched_episodes, set_episodes_watched, get_progress_map, _is_watched_row, add_bookmark, remove_bookmark, get_bookmarks, is_bookmarked, clear_bookmarks, get_setting, get_settings_bulk, set_setting, get_browse_cache, set_browse_cache, get_slug_map, set_slug_map, get_mal_map, set_mal_map, get_subtitle_cache, set_subtitle_cache, delete_subtitle_cache, clear_os_merge_subtitle_cache, get_today_char_count, add_today_char_count
+from database import init_db, get_search_cache, set_search_cache, get_episode_cache, get_episode_cache_modes, set_episode_cache, update_episode_cache_skip_times, delete_episode_cache, clear_episode_cache_for_slug, get_cached_episode, cache_episode, add_history, get_history, remove_history, clear_history, save_progress, get_progress, clear_progress, get_watched_episodes, get_watched_titles, set_episodes_watched, get_progress_map, _is_watched_row, add_bookmark, remove_bookmark, get_bookmarks, is_bookmarked, clear_bookmarks, get_setting, get_settings_bulk, set_setting, get_browse_cache, set_browse_cache, get_slug_map, set_slug_map, get_mal_map, set_mal_map, get_subtitle_cache, set_subtitle_cache, delete_subtitle_cache, clear_os_merge_subtitle_cache, get_today_char_count, add_today_char_count
 from api import hianime as hi
 from api import anilist as al
 from api import otakudesu as otaku
@@ -126,8 +126,8 @@ def _spawn_background(coro):
     task.add_done_callback(_BACKGROUND_TASKS.discard)
     return task
 
-# KITSUNETV_FRONTEND_DIR (atau TATAP_FRONTEND_DIR lama) dipakai bundel desktop (Tauri + PyInstaller), yang tidak punya folder ../frontend.
-frontend_dir = os.getenv("KITSUNETV_FRONTEND_DIR") or os.getenv("TATAP_FRONTEND_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "frontend")
+# KITSUNETV_FRONTEND_DIR dipakai bundel desktop (Tauri + PyInstaller), yang tidak punya folder ../frontend.
+frontend_dir = os.getenv("KITSUNETV_FRONTEND_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "frontend")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -256,7 +256,7 @@ async def get_version():
 @app.get("/api/update/check")
 async def check_update(force: bool = False):
     """Pemeriksaan pembaruan versi KitsuneTV secara on-demand via GitHub Releases API & Multi-Tier Fallback.
-    Memfilter 4 berkas resmi sesuai aturan paten agent.md:
+    Memfilter 4 berkas resmi sesuai aturan paten AGENTS.md:
     1. kitsune-release-v<VER>.apk (Official Signed Mobile APK)
     2. kitsune-tv-release-v<VER>.apk (Official Signed Android/Google TV APK)
     3. kitsune-windows-x64-portable.zip (Windows Portable)
@@ -4348,6 +4348,11 @@ async def save_watch_progress(body: dict = None):
     await save_progress(slug, int(ep_val), progress, duration)
     _sync_poke()
     return ok(True)
+
+@app.get("/api/watched")
+async def list_watched_titles():
+    """Segmen Koleksi "Ditonton": judul yang punya episode selesai, dengan jumlah episodenya."""
+    return ok(await get_watched_titles())
 
 @app.get("/api/progress/watched")
 async def list_watched_episodes(slug: str = Query("")):

@@ -155,8 +155,8 @@ public class MainActivity extends Activity {
     private static final String[] KOLEKSI_LABELS = {"Riwayat", "Favorit"};
     // HP (Figma Phone): Jelajah sama dengan TV, label pendek; Koleksi berupa kontrol segmen Favorit | Riwayat.
     private static final String[] PHONE_JELAJAH_LABELS = {"Musim ini", "Masih tayang", "Genre", "Tahun", "Filter"};
-    private static final String[] PHONE_KOLEKSI_KEYS = {"favorit", "riwayat"};
-    private static final String[] PHONE_KOLEKSI_LABELS = {"Favorit", "Riwayat"};
+    private static final String[] PHONE_KOLEKSI_KEYS = {"favorit", "riwayat", "ditonton"};
+    private static final String[] PHONE_KOLEKSI_LABELS = {"Favorit", "Riwayat", "Ditonton"};
     /** true di HP dengan layout baru (ada tab Beranda): tampilan Figma Phone. */
     private boolean phoneKit = false;
     /** Grup chip HP yang terakhir tampil, untuk mengembalikan posisi geser saat grup berganti. */
@@ -1791,7 +1791,7 @@ public class MainActivity extends Activity {
     }
 
     private boolean isKoleksiView() {
-        return "riwayat".equals(currentView) || "favorit".equals(currentView);
+        return "riwayat".equals(currentView) || "favorit".equals(currentView) || "ditonton".equals(currentView);
     }
 
     private void onSubTabChipClick(int idx) {
@@ -1867,7 +1867,7 @@ public class MainActivity extends Activity {
     private TextView getActiveTabButton() {
         if ("beranda".equals(currentView) && btnTabBeranda != null) return btnTabBeranda;
         if ("jadwal".equals(currentView)) return btnTabJadwal;
-        if ("riwayat".equals(currentView) || "favorit".equals(currentView)) return btnTabRiwayat;
+        if (isKoleksiView()) return btnTabRiwayat;
         return btnTabMusim;
     }
 
@@ -2257,6 +2257,10 @@ public class MainActivity extends Activity {
         } else if ("favorit".equals(currentView)) {
             layoutActiveFilter.setVisibility(View.VISIBLE);
             tvActiveFilterLabel.setText("ANIME FAVORIT");
+            if (btnClearHistoryAll != null) btnClearHistoryAll.setVisibility(View.GONE);
+        } else if ("ditonton".equals(currentView)) {
+            layoutActiveFilter.setVisibility(View.VISIBLE);
+            tvActiveFilterLabel.setText("SUDAH DITONTON");
             if (btnClearHistoryAll != null) btnClearHistoryAll.setVisibility(View.GONE);
         } else {
             layoutActiveFilter.setVisibility(View.GONE);
@@ -4327,7 +4331,7 @@ public class MainActivity extends Activity {
         setTabAppearance(btnTabMusim, isMusim || isAiring || isKatalog || isGenre);
         setTabAppearance(btnTabAiring, isAiring);
         setTabAppearance(btnTabJadwal, isJadwal);
-        setTabAppearance(btnTabRiwayat, isRiwayat || isFavorit);
+        setTabAppearance(btnTabRiwayat, isKoleksiView());
         setTabAppearance(btnTabFavorit, isFavorit);
         setTabAppearance(btnTabKatalog, isKatalog);
         setTabAppearance(btnTabGenre, isGenre);
@@ -4565,11 +4569,11 @@ public class MainActivity extends Activity {
             renderTvPageNumbers(currentPage < totalPages || hasNextPage);
         }
         if (layoutPagination != null) {
-            layoutPagination.setVisibility("riwayat".equals(currentView) || "jadwal".equals(currentView) || "favorit".equals(currentView) ? View.GONE : View.VISIBLE);
+            layoutPagination.setVisibility("riwayat".equals(currentView) || "jadwal".equals(currentView) || "favorit".equals(currentView) || "ditonton".equals(currentView) ? View.GONE : View.VISIBLE);
         }
 
         final String cacheKey = cacheKeyFor(currentPage, safeModeActive);
-        final boolean canCache = !"cari".equals(currentView) && !"riwayat".equals(currentView) && !"favorit".equals(currentView);
+        final boolean canCache = !"cari".equals(currentView) && !"riwayat".equals(currentView) && !"favorit".equals(currentView) && !"ditonton".equals(currentView);
 
         // 1. Cek In-Memory Cache untuk peralihan instan (<1ms)
         if (canCache && (swipeRefreshLayout == null || !swipeRefreshLayout.isRefreshing())) {
@@ -4755,6 +4759,9 @@ public class MainActivity extends Activity {
         } else if ("favorit".equals(currentView)) {
             title = "Anime Favorit";
             endpoint = "/api/bookmarks";
+        } else if ("ditonton".equals(currentView)) {
+            title = "Sudah Ditonton";
+            endpoint = "/api/watched";
         } else {
             title = "Hasil Pencarian: " + currentSearchQuery + (page > 1 ? " (Hal " + page + ")" : "");
             endpoint = "/api/search?q=" + URLEncoder.encode(currentSearchQuery) + "&page=" + page + "&limit=24";
@@ -4775,7 +4782,7 @@ public class MainActivity extends Activity {
     private final java.util.Set<String> prefetchInFlight = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
 
     private void maybePrefetchNextPage() {
-        if ("cari".equals(currentView) || "riwayat".equals(currentView) || "favorit".equals(currentView) || "jadwal".equals(currentView)) return;
+        if ("cari".equals(currentView) || isKoleksiView() || "jadwal".equals(currentView)) return;
         boolean canNext = hasPagingInfo ? (hasNextPage || totalPages > currentPage) : (adapter != null && adapter.getItemCount() > 0);
         if (!canNext) return;
         final int nextPage = currentPage + 1;
@@ -4851,13 +4858,14 @@ public class MainActivity extends Activity {
         if (pbLoading != null) pbLoading.setVisibility(View.GONE);
         if (swipeRefreshLayout != null) swipeRefreshLayout.setRefreshing(false);
         if (rvGrid != null) rvGrid.setAlpha(1.0f);
-        boolean koleksi = "riwayat".equals(currentView) || "favorit".equals(currentView);
+        boolean koleksi = isKoleksiView();
+        boolean koleksiEdit = "riwayat".equals(currentView) || "favorit".equals(currentView);
         String ctx = tvBrowseChrome || phoneKit ? tvBrowseContext() : "";
-        if (phoneKit && koleksi) ctx = "riwayat".equals(currentView) ? "riwayat tontonan" : "favorit";
+        if (phoneKit && koleksi) ctx = "riwayat".equals(currentView) ? "riwayat tontonan" : "ditonton".equals(currentView) ? "sudah ditonton" : "favorit";
         if (phoneKit && "jadwal".equals(currentView)) ctx = "tayang " + getScheduleDayLabel(currentScheduleDay).toLowerCase(java.util.Locale.ROOT);
-        tvItemCount.setText(count + " judul" + (koleksi && count > 0 && TvFocusHelper.isTv(this) ? " · tahan OK untuk opsi" : "")
+        tvItemCount.setText(count + " judul" + (koleksiEdit && count > 0 && TvFocusHelper.isTv(this) ? " · tahan OK untuk opsi" : "")
                 + (ctx.isEmpty() ? "" : (phoneKit && koleksi ? " " : " · ") + ctx));
-        adapter.setOptionsEnabled(koleksi);
+        adapter.setOptionsEnabled(koleksiEdit);
         adapter.setData(list);
         boolean canNext;
         if (hasPagingInfo) {
@@ -4911,6 +4919,9 @@ public class MainActivity extends Activity {
                 } else if ("favorit".equals(currentView)) {
                     tvEmptyTitle.setText("Belum Ada Anime Favorit");
                     tvEmptyDesc.setText("Tandai anime favorit Anda dengan menekan tombol + Favorit pada halaman detail.");
+                } else if ("ditonton".equals(currentView)) {
+                    tvEmptyTitle.setText("Belum ada yang selesai ditonton");
+                    tvEmptyDesc.setText("Episode yang kamu tonton sampai habis akan tercatat di sini.");
                 } else if ("jadwal".equals(currentView)) {
                     String dayLabel = getScheduleDayLabel(currentScheduleDay);
                     tvEmptyTitle.setText("Tidak Ada Jadwal Rilis");
@@ -4922,7 +4933,7 @@ public class MainActivity extends Activity {
             }
             if (rvGrid != null) rvGrid.setVisibility(View.GONE);
         } else {
-            if (layoutPagination != null && !"riwayat".equals(currentView) && !"jadwal".equals(currentView) && !"favorit".equals(currentView)) {
+            if (layoutPagination != null && !"riwayat".equals(currentView) && !"jadwal".equals(currentView) && !"favorit".equals(currentView) && !"ditonton".equals(currentView)) {
                 layoutPagination.setVisibility(View.VISIBLE);
             }
             if (layoutEmptyState != null) layoutEmptyState.setVisibility(View.GONE);
@@ -5193,7 +5204,8 @@ public class MainActivity extends Activity {
         tabDataCache.remove("riwayat_1");
         if (tvHome != null && "beranda".equals(currentView)) {
             tvHome.load(true);
-        } else if ("favorit".equals(currentView) || "riwayat".equals(currentView)) {
+        } else if (isKoleksiView()) {
+            tabDataCache.remove("ditonton_1");
             fetchData();
         } else if (adapter != null) {
             adapter.notifyDataSetChanged();
