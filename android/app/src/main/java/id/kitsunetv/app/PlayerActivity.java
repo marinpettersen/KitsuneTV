@@ -1663,7 +1663,7 @@ public class PlayerActivity extends Activity {
             boolean isVisible = (visibility == View.VISIBLE);
             boolean isLandscape = TvFocusHelper.isTv(this) || getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
             // Naikkan subtitle saat kontrol tampil supaya tidak menimpa seek bar & tombol bawah.
-            if (tvSubtitles != null) {
+            if (tvSubtitles != null && !isEpisodeStripShown()) {
                 float lift = isVisible ? -96f * getResources().getDisplayMetrics().density : 0f;
                 tvSubtitles.animate().cancel();
                 tvSubtitles.animate().translationY(lift).setDuration(150).start();
@@ -7336,6 +7336,13 @@ public class PlayerActivity extends Activity {
         ((LinearLayoutManager) rvEpStrip.getLayoutManager())
                 .scrollToPositionWithOffset(idx, Math.max(0, w / 2 - dpToPx(EP_CARD_W_DP) / 2));
         rvEpStrip.post(() -> focusEpStripPosition(idx));
+        // Figma "Player · Daftar episode": subtitle naik ke atas strip agar tetap terbaca.
+        epStrip.post(() -> {
+            if (tvSubtitles != null && isEpisodeStripShown()) {
+                tvSubtitles.animate().cancel();
+                tvSubtitles.animate().translationY(-epStrip.getHeight() + dpToPx(24)).setDuration(150).start();
+            }
+        });
         bumpEpStripHide();
     }
 
@@ -7344,6 +7351,10 @@ public class PlayerActivity extends Activity {
         handler.removeCallbacks(hideEpStripRunnable);
         if (epStrip.getVisibility() != View.VISIBLE) return;
         epStrip.setVisibility(View.GONE);
+        if (tvSubtitles != null) {
+            tvSubtitles.animate().cancel();
+            tvSubtitles.animate().translationY(0f).setDuration(150).start();
+        }
         if (playerView != null) playerView.requestFocus();
     }
 
@@ -7447,7 +7458,7 @@ public class PlayerActivity extends Activity {
                 new int[]{0xE6000000, 0x99000000, 0x00000000}));
         // Margin aman overscan TV (dimen tv_overscan_horizontal bernilai 0, jadi tidak dipakai).
         int padH = dpToPx(48);
-        strip.setPadding(padH, dpToPx(56), padH, dpToPx(32));
+        strip.setPadding(padH, dpToPx(56), padH, dpToPx(24));
 
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
