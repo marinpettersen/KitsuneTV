@@ -1,7 +1,7 @@
 # Rencana redesign UI Android TV + mode terang
 
 Acuan: Figma `KitsuneTV` (fileKey `Dqq4fhv6q0l5Zssg8VhJ2P`), halaman Screens `0:1`, dan `docs/figma-ui-brief.md`.
-Status: **langkah 1 (pemetaan) selesai; kode belum diubah.**
+Status (diperbarui 2026-12-17): **langkah 1–4 sudah diimplementasikan untuk TV** (tema Gelap/Terang/AMOLED, menu atas, Beranda Modern/Klasik, Jelajah, Detail, Menu bergrup, sheet pemutar, bar bawah player, kartu Berikutnya; lihat `CHANGELOG.md` 2.12.8). Yang belum: Beranda Grid gaya bento (lihat keputusan 4) dan verifikasi tangkapan layar per layar di TV (langkah 5). Bagian 1–3 di bawah adalah pemetaan awal sebelum implementasi.
 
 ## 1. Cara warna dan tema diterapkan sekarang
 
@@ -87,3 +87,9 @@ Catatan: selisih di bawah ini dari pembacaan kode dan pengamatan app di sesi seb
 2. **"Putar via ani.pm" di sheet pemutar:** toggle (= Sumber ani.pm) sesuai desain, atau aksi "pindah sekarang" seperti sekarang, atau keduanya?
 3. **Item Menu yang tidak ada di desain** (Filter, Genre, Musim, Ping, Riwayat, Perintah): pindahkan ke grup "Lainnya", atau sembunyikan karena sudah ada di chip Jelajah?
 4. **Grid bento** menggantikan Grid poster yang sekarang, atau ditambahkan sebagai pilihan keempat?
+
+### Keputusan yang diambil saat implementasi
+1. **Font:** tetap font sistem + monospace sistem, tanpa file font tambahan.
+2. **"Putar via ani.pm":** berupa toggle di sheet Pengaturan pemutar (= Menu → Sumber ani.pm, berlaku untuk pemutaran berikutnya). Aksi "putar via ani.pm (cadangan)" tetap ada di menu server.
+3. **Item Menu di luar desain:** dipindah ke grup "Lainnya" di Menu TV.
+4. **Grid bento:** belum dibuat. Pilihan "Grid" di Tampilan Beranda saat ini berupa hero + kisi poster vertikal per kategori, bukan bento dengan kartu lanskap.

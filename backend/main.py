@@ -126,8 +126,8 @@ def _spawn_background(coro):
     task.add_done_callback(_BACKGROUND_TASKS.discard)
     return task
 
-# KITSUNETV_FRONTEND_DIR (atau TATAP_FRONTEND_DIR lama) dipakai bundel desktop (Tauri + PyInstaller), yang tidak punya folder ../frontend.
-frontend_dir = os.getenv("KITSUNETV_FRONTEND_DIR") or os.getenv("TATAP_FRONTEND_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "frontend")
+# KITSUNETV_FRONTEND_DIR dipakai bundel desktop (Tauri + PyInstaller), yang tidak punya folder ../frontend.
+frontend_dir = os.getenv("KITSUNETV_FRONTEND_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "frontend")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -256,7 +256,7 @@ async def get_version():
 @app.get("/api/update/check")
 async def check_update(force: bool = False):
     """Pemeriksaan pembaruan versi KitsuneTV secara on-demand via GitHub Releases API & Multi-Tier Fallback.
-    Memfilter 4 berkas resmi sesuai aturan paten agent.md:
+    Memfilter 4 berkas resmi sesuai aturan paten AGENTS.md:
     1. kitsune-release-v<VER>.apk (Official Signed Mobile APK)
     2. kitsune-tv-release-v<VER>.apk (Official Signed Android/Google TV APK)
     3. kitsune-windows-x64-portable.zip (Windows Portable)
