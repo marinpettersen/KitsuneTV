@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/bg_dialog_card"
+    android:padding="18dp">
+
+    <!-- Header -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:src="@drawable/ic_update"
+            app:tint="@color/text_accent"
+            android:contentDescription="Update Icon" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="10dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tv_update_title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Pembaruan KitsuneTV tersedia"
+                android:textColor="@color/text_primary"
+                android:textSize="@dimen/text_title_large"
+                android:fontFamily="sans-serif-medium" />
+
+            <TextView
+                android:id="@+id/tv_update_version_badge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="v2.9.1 ➔ v2.9.2"
+                android:textColor="@color/text_accent"
+                android:textSize="@dimen/text_body_medium"
+                android:fontFamily="sans-serif-medium" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/btn_close_update_dialog"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_close"
+            app:tint="@color/text_muted"
+            android:contentDescription="Tutup" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/border_soft"
+        android:layout_marginVertical="12dp" />
+
+    <!-- Notes Section Header -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="CATATAN RILIS"
+        android:textColor="@color/text_muted"
+        android:textSize="@dimen/text_badge"
+        android:fontFamily="sans-serif-medium"
+        android:letterSpacing="0.08"
+        android:layout_marginBottom="6dp" />
+
+    <!-- Scrollable Release Notes -->
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:maxHeight="200dp"
+        android:background="@drawable/bg_detail_synopsis"
+        android:padding="12dp"
+        android:overScrollMode="never"
+        android:fadeScrollbars="false">
+
+        <TextView
+            android:id="@+id/tv_update_notes"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Memuat catatan rilis..."
+            android:textColor="@color/text_secondary"
+            android:textSize="@dimen/text_body_medium"
+            android:fontFamily="sans-serif"
+            android:lineSpacingExtra="3dp" />
+    </androidx.core.widget.NestedScrollView>
+
+    <!-- Action Buttons -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="end"
+        android:layout_marginTop="16dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_update_later"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:text="Nanti"
+            android:textColor="@color/text_muted"
+            android:textSize="@dimen/text_subhead"
+            android:fontFamily="sans-serif-medium"
+            android:textAllCaps="false"
+            android:backgroundTint="@color/bg_surface_elevated"
+            app:strokeColor="@color/border_soft"
+            app:strokeWidth="1.2dp"
+            app:cornerRadius="4dp"
+            android:paddingHorizontal="16dp"
+            android:focusable="true" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_update_now"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginStart="10dp"
+            android:text="Perbarui sekarang"
+            android:textColor="@color/bg_root"
+            android:textSize="@dimen/text_subhead"
+            android:fontFamily="sans-serif-medium"
+            android:textAllCaps="false"
+            android:backgroundTint="@color/accent_cyan"
+            app:strokeColor="@color/accent_cyan"
+            app:strokeWidth="1.2dp"
+            app:cornerRadius="4dp"
+            android:paddingHorizontal="18dp"
+            android:focusable="true" />
+    </LinearLayout>
+
+    <!-- Fallback Browser Link -->
+    <TextView
+        android:id="@+id/tv_update_fallback_browser"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="10dp"
+        android:text="Atau buka tautan rilis di browser"
+        android:textColor="@color/text_dim"
+        android:textSize="@dimen/text_caption"
+        android:fontFamily="sans-serif"
+        android:padding="4dp"
+        android:background="?attr/selectableItemBackground"
+        android:focusable="true" />
+</LinearLayout>

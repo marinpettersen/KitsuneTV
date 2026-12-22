@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ubin episode TV: nomor mono di tengah, ✓ kecil di pojok bila sudah ditonton,
+     garis progres aksen di bawah untuk episode yang sedang ditonton. -->
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/card_episode"
+    android:layout_width="140dp"
+    android:layout_height="80dp"
+    android:layout_marginStart="6dp"
+    android:layout_marginEnd="6dp"
+    android:layout_marginTop="8dp"
+    android:clickable="true"
+    android:focusable="true"
+    app:cardCornerRadius="10dp"
+    app:cardElevation="0dp"
+    app:cardBackgroundColor="@color/bg_surface_elevated"
+    app:strokeColor="@color/border_soft"
+    app:strokeWidth="1dp">
+
+    <FrameLayout
+        android:id="@+id/layout_ep_body"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <TextView
+            android:id="@+id/tv_ep_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:fontFamily="monospace"
+            android:includeFontPadding="false"
+            android:text="01"
+            android:textColor="@color/text_primary"
+            android:textSize="24sp" />
+
+        <ImageView
+            android:id="@+id/iv_ep_check"
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:layout_gravity="top|end"
+            android:layout_margin="8dp"
+            android:src="@drawable/ic_check"
+            android:contentDescription="Sudah ditonton"
+            android:visibility="gone"
+            app:tint="?attr/kitTextMuted" />
+
+        <!-- Garis progres: isi aksen (bobot = posisi), sisa = trek tipis. -->
+        <LinearLayout
+            android:id="@+id/layout_ep_progress"
+            android:layout_width="match_parent"
+            android:layout_height="3dp"
+            android:layout_gravity="bottom"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <View
+                android:id="@+id/v_ep_progress_fill"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="0.5"
+                android:background="@color/text_accent" />
+
+            <View
+                android:id="@+id/v_ep_progress_rest"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="0.5"
+                android:background="?attr/kitBorder" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tv_ep_status_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textSize="11sp"
+            android:visibility="gone" />
+    </FrameLayout>
+</com.google.android.material.card.MaterialCardView>

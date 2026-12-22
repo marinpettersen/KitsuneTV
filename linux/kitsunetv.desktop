@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=KitsuneTV
+Comment=Pemutar anime lokal ringan tanpa akun
+Exec=AppRun
+Icon=kitsunetv
+Categories=AudioVideo;Player;Video;
+Terminal=false
+StartupWMClass=KitsuneTV

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KitsuneTV: tanda rubah (geometri sama dengan ikon launcher, dipotong ke area kepala 30..78) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="26dp"
+    android:viewportWidth="48"
+    android:viewportHeight="52">
+    <group android:translateX="-30" android:translateY="-30">
+        <path android:fillColor="#E8A25C" android:pathData="M34,30 L46,42 L62,42 L74,30 L78,56 L54,82 L30,56 Z" />
+        <path android:fillColor="#B87A3E" android:pathData="M36,35 L44,43 L38,47 Z M72,35 L64,43 L70,47 Z" />
+        <path android:fillColor="#F2F0EC" android:pathData="M30,56 L44,60 L54,70 L64,60 L78,56 L54,82 Z" />
+        <path android:fillColor="#17171A" android:pathData="M40,54 L48,57 L42,59 Z M68,54 L60,57 L66,59 Z M50,77 L58,77 L54,82 Z" />
+    </group>
+</vector>

@@ -1,0 +1,131 @@
+plugins {
+    id 'com.android.application'
+    id 'com.chaquo.python'
+}
+
+def versionFile = rootProject.file('../VERSION')
+def currentVersionName = versionFile.exists() ? versionFile.text.trim() : "2.3.0"
+
+def parseVersionCode(String vName) {
+    def parts = vName.tokenize('.').collect { it.isInteger() ? it.toInteger() : 0 }
+    int major = parts.size() > 0 ? parts[0] : 0
+    int minor = parts.size() > 1 ? parts[1] : 0
+    int patch = parts.size() > 2 ? parts[2] : 0
+    // Offset 100000: versi direset ke 0.1.0, tetapi APK harus tetap bisa dipasang di atas 4.0.0 (40000).
+    return 100000 + major * 10000 + minor * 100 + patch
+}
+
+android {
+    namespace 'id.kitsunetv.app'
+    compileSdk 34
+
+    defaultConfig {
+        // ID aplikasi KitsuneTV; namespace dan paket Java diselaraskan dengan applicationId.
+        applicationId "id.kitsunetv.app"
+        minSdk 24
+        targetSdk 34
+        versionCode parseVersionCode(currentVersionName)
+        versionName currentVersionName
+
+        ndk {
+            abiFilters "arm64-v8a", "armeabi-v7a", "x86_64"
+        }
+
+        python {
+            version "3.11"
+            pip {
+                install "pydantic<2"
+                install "fastapi==0.95.2"
+                install "starlette<0.28.0"
+                install "uvicorn"
+                install "httpx"
+                install "aiosqlite"
+                install "python-dotenv"
+                install "cryptography"
+            }
+        }
+    }
+
+    flavorDimensions "device"
+    productFlavors {
+        mobile {
+            dimension "device"
+        }
+        tv {
+            dimension "device"
+            applicationIdSuffix ".tv"
+            versionNameSuffix "-tv"
+            ndk {
+                abiFilters "armeabi-v7a", "arm64-v8a"
+            }
+        }
+    }
+
+    signingConfigs {
+        release {
+            def defaultKs = rootProject.file("keystore/release.jks")
+            def envPath = System.getenv("KEYSTORE_FILE") ?: (project.hasProperty('RELEASE_STORE_FILE') ? project.property('RELEASE_STORE_FILE') : "")
+            def ksFile = envPath ? file(envPath) : (defaultKs.exists() ? defaultKs : null)
+            if (ksFile && !ksFile.exists()) {
+                ksFile = rootProject.file(envPath)
+            }
+            // Password tidak pernah ditulis di repo: ambil dari env (CI) atau properti Gradle
+            // (~/.gradle/gradle.properties). Tanpa password, signing release tidak dipasang.
+            def ksPassword = System.getenv("KEYSTORE_PASSWORD") ?: (project.hasProperty('RELEASE_STORE_PASSWORD') ? project.property('RELEASE_STORE_PASSWORD') : null)
+            def keyPass = System.getenv("KEY_PASSWORD") ?: (project.hasProperty('RELEASE_KEY_PASSWORD') ? project.property('RELEASE_KEY_PASSWORD') : ksPassword)
+            if (ksFile && ksFile.exists() && ksPassword) {
+                storeFile ksFile
+                storePassword ksPassword
+                keyAlias System.getenv("KEY_ALIAS") ?: (project.hasProperty('RELEASE_KEY_ALIAS') ? project.property('RELEASE_KEY_ALIAS') : "kitsune")
+                keyPassword keyPass
+                v1SigningEnabled true
+                v2SigningEnabled true
+            }
+        }
+    }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig signingConfigs.release
+        }
+    }
+
+    applicationVariants.all { variant ->
+        variant.outputs.all { output ->
+            if (variant.buildType.name == "release") {
+                if (variant.flavorName == "mobile") {
+                    outputFileName = "kitsune-release-v${defaultConfig.versionName}.apk"
+                } else if (variant.flavorName == "tv") {
+                    outputFileName = "kitsune-tv-release-v${defaultConfig.versionName}.apk"
+                }
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'com.google.android.material:material:1.11.0'
+    implementation 'androidx.recyclerview:recyclerview:1.3.2'
+    implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
+    implementation 'androidx.cardview:cardview:1.0.0'
+    implementation 'androidx.media3:media3-exoplayer:1.2.1'
+    implementation 'androidx.media3:media3-exoplayer-hls:1.2.1'
+    implementation 'androidx.media3:media3-ui:1.2.1'
+    // QR untuk "Atur dari HP" (tempel API key dari HP ke TV). Java murni, tanpa native lib.
+    implementation 'com.google.zxing:core:3.5.3'
+}
+

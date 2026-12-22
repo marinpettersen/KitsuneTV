@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tombol utama dialog TV: aksen solid; fokus = warna teks (terbalik), radius 10. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true"><shape><solid android:color="?attr/kitText" /><corners android:radius="10dp" /></shape></item>
+    <item><shape><solid android:color="?attr/kitAccent" /><corners android:radius="10dp" /></shape></item>
+</selector>

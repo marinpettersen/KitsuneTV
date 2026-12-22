@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KitsuneTV: siluet kepala rubah untuk ikon bertema (Android 13+) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,30 L46,42 L62,42 L74,30 L78,56 L54,82 L30,56 Z" />
+    <path
+        android:fillColor="#000000"
+        android:pathData="M40,54 L48,57 L42,59 Z M68,54 L60,57 L66,59 Z" />
+</vector>

@@ -1,0 +1,161 @@
+name: Build Android APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+    branches:
+      - main
+    paths-ignore:
+      - '**.md'
+      - 'frontend/**'
+      - 'tools/**'
+      - 'launcher/**'
+      - 'desktop/**'
+      - 'linux/**'
+      - 'tests/**'
+      - 'LICENSE'
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'gradle'
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Make gradlew executable
+        run: chmod +x android/gradlew
+
+      - name: Bundle backend into Android app
+        run: |
+          mkdir -p android/app/src/main/python
+          rm -rf android/app/src/main/python/backend
+          cp -r backend android/app/src/main/python/
+          rm -f android/app/src/main/python/backend/*.db android/app/src/main/python/backend/*.env
+          rm -rf android/app/src/main/python/backend/__pycache__ android/app/src/main/python/backend/*/__pycache__
+
+      - name: Decode Keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name secret is not configured"
+              exit 1
+            fi
+          done
+          mkdir -p android/keystore
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/keystore/release.jks
+          test -s android/keystore/release.jks
+          echo "Production keystore decoded"
+
+      - name: Build Release APK
+        working-directory: ./android
+        env:
+          KEYSTORE_FILE: keystore/release.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew assembleRelease --stacktrace
+
+      - name: Build Debug APK
+        working-directory: ./android
+        run: ./gradlew assembleDebug --stacktrace
+
+      - name: Verify & prepare official APKs
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          set -euo pipefail
+          TAG_NAME="${GITHUB_REF#refs/tags/}"
+          MOBILE_APK="android/app/build/outputs/apk/mobile/release/kitsune-release-${TAG_NAME}.apk"
+          TV_APK="android/app/build/outputs/apk/tv/release/kitsune-tv-release-${TAG_NAME}.apk"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          APKSIGNER="$(command -v apksigner || true)"
+          if [ -z "$APKSIGNER" ]; then
+            for candidate in "$SDK_ROOT"/build-tools/*/apksigner; do
+              if [ -x "$candidate" ]; then
+                APKSIGNER="$candidate"
+              fi
+            done
+          fi
+          if [ -z "$APKSIGNER" ] || [ ! -x "$APKSIGNER" ]; then
+            echo "::error::apksigner was not found in the Android SDK"
+            exit 1
+          fi
+
+          verify_signatures() {
+            local apk="$1"
+            local v1_verification
+            local supported_verification
+            test -s "$apk"
+            # minSdkVersion is 24; use API 23 only to inspect the v1 signature.
+            v1_verification="$("$APKSIGNER" verify --min-sdk-version 23 --verbose --print-certs "$apk")"
+            grep -Fq 'Verified using v1 scheme (JAR signing): true' <<< "$v1_verification" || {
+              echo "::error::APK does not verify with signature scheme v1 at API 23: $apk"
+              return 1
+            }
+            supported_verification="$("$APKSIGNER" verify --verbose --print-certs "$apk")"
+            grep -Fq 'Verified using v2 scheme (APK Signature Scheme v2): true' <<< "$supported_verification" || {
+              echo "::error::APK does not verify with signature scheme v2 for its supported API range: $apk"
+              return 1
+            }
+            grep -Fq 'CN=Kitsune, OU=KitsuneApp, O=Kitsune' <<< "$supported_verification" || {
+              echo "::error::APK does not use the official Kitsune release certificate: $apk"
+              return 1
+            }
+            echo "Verified v1/v2 and production certificate: $apk"
+          }
+
+          verify_signatures "$MOBILE_APK"
+          verify_signatures "$TV_APK"
+
+          mkdir -p dist/android
+          cp "$MOBILE_APK" "dist/android/$(basename "$MOBILE_APK")"
+          cp "$TV_APK" "dist/android/$(basename "$TV_APK")"
+          echo "Verified release APKs prepared in dist/android/:"
+          ls -lh dist/android/
+
+      - name: Upload Release APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KitsuneTV-Android-Release
+          path: android/app/build/outputs/apk/**/release/*.apk
+
+      - name: Upload Debug APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KitsuneTV-Android-Debug
+          path: android/app/build/outputs/apk/**/debug/*.apk
+
+      - name: Attach ONLY Official Signed APK to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          overwrite_files: true
+          files: |
+            dist/android/kitsune-release-*.apk
+            dist/android/kitsune-tv-release-*.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+

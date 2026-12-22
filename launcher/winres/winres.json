@@ -1,0 +1,33 @@
+{
+  "RT_GROUP_ICON": {
+    "#1": {
+      "0000": "icon.ico"
+    }
+  },
+  "RT_MANIFEST": {
+    "#1": {
+      "0409": "kitsunetv.manifest"
+    }
+  },
+  "RT_VERSION": {
+    "#1": {
+      "0000": {
+        "fixed": {
+          "file_version": "0.1.0.0",
+          "product_version": "0.1.0.0"
+        },
+        "info": {
+          "0409": {
+            "CompanyName": "KitsuneTV",
+            "FileDescription": "KitsuneTV - Nonton Santai di Lokal",
+            "FileVersion": "0.1.0.0",
+            "InternalName": "Kitsune.exe",
+            "OriginalFilename": "Kitsune.exe",
+            "ProductName": "KitsuneTV",
+            "ProductVersion": "0.1.0.0"
+          }
+        }
+      }
+    }
+  }
+}
