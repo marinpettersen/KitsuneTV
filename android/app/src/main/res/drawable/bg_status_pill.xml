@@ -9,7 +9,7 @@
                     <solid android:color="#2416231B" />
                     <stroke
                         android:width="1.5dp"
-                        android:color="#6FBF8A" />
+                        android:color="?attr/kitSuccess" />
                 </shape>
             </item>
             <item android:state_pressed="true">
@@ -18,7 +18,7 @@
                     <solid android:color="#336FBF8A" />
                     <stroke
                         android:width="1.5dp"
-                        android:color="#6FBF8A" />
+                        android:color="?attr/kitSuccess" />
                 </shape>
             </item>
             <item>
@@ -27,7 +27,7 @@
                     <solid android:color="@color/bg_surface_elevated" />
                     <stroke
                         android:width="1.2dp"
-                        android:color="#6FBF8A" />
+                        android:color="?attr/kitSuccess" />
                 </shape>
             </item>
         </selector>

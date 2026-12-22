@@ -28,7 +28,7 @@
             android:src="@android:drawable/ic_menu_revert"
             android:focusable="true"
             android:nextFocusDown="@+id/btn_quick_play"
-            app:tint="#F1F5F9"
+            app:tint="@color/text_primary"
             android:contentDescription="Kembali" />
 
         <TextView
@@ -145,12 +145,12 @@
                             android:background="@drawable/bg_detail_score"
                             android:paddingHorizontal="6dp"
                             android:paddingVertical="3dp"
-                            android:textColor="#D9B25C"
+                            android:textColor="@color/text_warning"
                             android:textSize="@dimen/text_badge"
                             android:fontFamily="sans-serif-medium"
                             android:letterSpacing="0.02"
                             app:drawableStartCompat="@drawable/ic_star_filled"
-                            app:drawableTint="#D9B25C"
+                            app:drawableTint="@color/text_warning"
                             android:drawablePadding="3dp"
                             android:gravity="center_vertical"
                             android:visibility="gone"
@@ -277,7 +277,7 @@
                     android:textAllCaps="false"
                     android:focusable="true"
                     android:visibility="gone"
-                    app:strokeColor="#33FFFFFF"
+                    app:strokeColor="?attr/kitGlassStroke"
                     app:strokeWidth="1dp"
                     app:cornerRadius="10dp"
                     android:paddingHorizontal="14dp" />
@@ -315,7 +315,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Sinopsis"
-                    android:textColor="#86868B"
+                    android:textColor="@color/text_muted"
                     android:textSize="@dimen/text_badge"
                     android:fontFamily="sans-serif-medium"
                     android:letterSpacing="0.08"
