@@ -15,6 +15,11 @@ Format versi menggunakan skema `MAJOR.MINOR.PATCH`:
 
 ## [Unreleased]
 
+### Changed
+- Tautan unduhan APK di README diarahkan ke rilis publik 0.1.0. Tanpa kenaikan versi: hanya dokumentasi.
+
+## [0.1.0] - 2026-12-23
+
 ### Penomoran versi diulang dari 0.1.0
 Branding KitsuneTV memakai penomoran baru: rilis berikutnya `0.1.0`, menggantikan rencana `4.0.0` yang masih draft dan tidak diterbitkan. Ini keputusan pemilik proyek dan menjadi pengecualian sekali terhadap aturan SemVer serta larangan menaikkan versi saat draft belum terbit. Catatan "rilis 4.0.0 masih draft" di bawah merujuk ke isi yang sekarang keluar sebagai `0.1.0`.
 
