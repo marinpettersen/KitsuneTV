@@ -1,0 +1,1 @@
+package com.chaquo.python; public class Python { public static boolean isStarted() { return true; } public static void start(Platform p) {} public static Python getInstance() { return new Python(); } public PyObject getModule(String n) { return new PyObject(); } }

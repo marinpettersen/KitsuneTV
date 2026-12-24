@@ -47,6 +47,13 @@ final class SplashOverlay {
         root.setBackgroundColor(Palette.bgRoot);
         brand = root.findViewById(R.id.layout_splash_brand);
         status = root.findViewById(R.id.tv_splash_status);
+        if (Palette.light) {
+            // Bagian krem rubah menyatu dengan latar terang; beri ubin grafit seperti ikon aplikasi.
+            View logo = root.findViewById(R.id.iv_splash_logo);
+            int pad = activity.getResources().getDimensionPixelSize(R.dimen.splash_logo) / 6;
+            logo.setBackgroundResource(R.drawable.bg_splash_tile);
+            logo.setPadding(pad, pad, pad, pad);
+        }
         slowHint = () -> status.setText(R.string.splash_slow);
 
         SpannableString name = new SpannableString(activity.getString(R.string.app_name));
