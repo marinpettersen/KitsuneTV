@@ -16,6 +16,7 @@ Format versi menggunakan skema `MAJOR.MINOR.PATCH`:
 ## [Unreleased]
 
 ### Fixed
+- Episode yang baru tayang tidak lagi gagal diputar dengan galat 502 saat server video menyimpan jawaban 404 basi untuk sebagian resolusi (contoh: Sasaki and Peeps season 2 episode 12). Proxy playlist mencoba ulang tanpa header `Origin` bila server menolak, di desktop, web, dan Android. Kenaikan PATCH dilakukan saat rilis berikutnya.
 - Mode terang di HP: pilihan aktif di Filter Katalog kini terbaca, dan kolom serta tombol di Pengaturan AI dan Log Translasi mengikuti tema. Warna tetap di XML diganti token tema; di mode gelap nuansa kebiruan lama menjadi grafit netral. Kenaikan PATCH dilakukan saat rilis berikutnya.
 
 ### Changed
