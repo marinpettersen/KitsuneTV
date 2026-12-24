@@ -69,7 +69,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
                     android:text="Model   : gemini-3.1-flash-lite"
-                    android:textColor="#E1E7EF"
+                    android:textColor="@color/text_primary"
                     android:textSize="11.5sp" />
 
                 <TextView
@@ -78,7 +78,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
                     android:text="API URL : https://generativelanguage.googleapis.com..."
-                    android:textColor="#8E8B86"
+                    android:textColor="@color/text_muted"
                     android:textSize="10.5sp"
                     android:singleLine="true"
                     android:ellipsize="middle" />
@@ -88,7 +88,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Preset Provider AI Cepat:"
-                android:textColor="#8E8B86"
+                android:textColor="@color/text_muted"
                 android:textSize="11.5sp"
                 android:layout_marginBottom="6dp" />
 
@@ -107,8 +107,8 @@
                     android:layout_weight="1"
                     android:layout_marginEnd="3dp"
                     android:text="Google Gemini"
-                    android:textColor="#FFFFFF"
-                    android:backgroundTint="#161922"
+                    android:textColor="@color/text_primary"
+                    android:backgroundTint="@color/bg_surface_elevated"
                     android:textSize="10.5sp" />
 
                 <Button
@@ -118,8 +118,8 @@
                     android:layout_weight="1"
                     android:layout_marginStart="3dp"
                     android:text="Groq (Llama 3)"
-                    android:textColor="#FFFFFF"
-                    android:backgroundTint="#161922"
+                    android:textColor="@color/text_primary"
+                    android:backgroundTint="@color/bg_surface_elevated"
                     android:textSize="10.5sp" />
             </LinearLayout>
 
@@ -137,8 +137,8 @@
                     android:layout_weight="1"
                     android:layout_marginEnd="3dp"
                     android:text="OpenRouter (Free)"
-                    android:textColor="#FFFFFF"
-                    android:backgroundTint="#161922"
+                    android:textColor="@color/text_primary"
+                    android:backgroundTint="@color/bg_surface_elevated"
                     android:textSize="10.5sp" />
 
                 <Button
@@ -148,8 +148,8 @@
                     android:layout_weight="1"
                     android:layout_marginStart="3dp"
                     android:text="Cerebras (Fast)"
-                    android:textColor="#FFFFFF"
-                    android:backgroundTint="#161922"
+                    android:textColor="@color/text_primary"
+                    android:backgroundTint="@color/bg_surface_elevated"
                     android:textSize="10.5sp" />
             </LinearLayout>
 
@@ -158,7 +158,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="API Key:"
-                android:textColor="#8E8B86"
+                android:textColor="@color/text_muted"
                 android:textSize="11.5sp"
                 android:layout_marginBottom="3dp" />
 
@@ -168,8 +168,8 @@
                 android:layout_height="40dp"
                 android:background="@drawable/bg_input_field"
                 android:hint="Tempel API key (AQ..., gsk_..., sk-or-..., csk-...)"
-                android:textColorHint="#5A6578"
-                android:textColor="#F1F5F9"
+                android:textColorHint="@color/text_dim"
+                android:textColor="@color/text_primary"
                 android:textSize="12sp"
                 android:paddingHorizontal="10dp"
                 android:inputType="textPassword"
@@ -193,7 +193,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Model LLM (Opsional):"
-                android:textColor="#8E8B86"
+                android:textColor="@color/text_muted"
                 android:textSize="11.5sp"
                 android:layout_marginBottom="3dp" />
 
@@ -203,8 +203,8 @@
                 android:layout_height="40dp"
                 android:background="@drawable/bg_input_field"
                 android:hint="gemini-3.1-flash-lite"
-                android:textColorHint="#5A6578"
-                android:textColor="#F1F5F9"
+                android:textColorHint="@color/text_dim"
+                android:textColor="@color/text_primary"
                 android:textSize="12sp"
                 android:paddingHorizontal="10dp"
                 android:singleLine="true"
@@ -227,7 +227,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Endpoint API URL (Opsional):"
-                android:textColor="#8E8B86"
+                android:textColor="@color/text_muted"
                 android:textSize="11.5sp"
                 android:layout_marginBottom="3dp" />
 
@@ -237,8 +237,8 @@
                 android:layout_height="40dp"
                 android:background="@drawable/bg_input_field"
                 android:hint="https://generativelanguage.googleapis.com/v1beta/openai"
-                android:textColorHint="#5A6578"
-                android:textColor="#F1F5F9"
+                android:textColorHint="@color/text_dim"
+                android:textColor="@color/text_primary"
                 android:textSize="12sp"
                 android:paddingHorizontal="10dp"
                 android:singleLine="true"
@@ -249,7 +249,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Custom Prompt AI Fansub (Gaya &amp; Persona):"
-                android:textColor="#8E8B86"
+                android:textColor="@color/text_muted"
                 android:textSize="11.5sp"
                 android:layout_marginBottom="2dp" />
 
@@ -257,7 +257,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="Arahkan persona penerjemah, gaya bahasa (santai/baku), atau istilah anime khusus:"
-                android:textColor="#5A6578"
+                android:textColor="@color/text_dim"
                 android:textSize="10sp"
                 android:layout_marginBottom="4dp" />
 
@@ -270,8 +270,8 @@
                 android:gravity="top|start"
                 android:background="@drawable/bg_input_field"
                 android:hint="Contoh: Terjemahkan dengan gaya santai &amp; gaul. Gunakan 'aku-kamu'. Jangan terjemahkan istilah jurus..."
-                android:textColorHint="#5A6578"
-                android:textColor="#F1F5F9"
+                android:textColorHint="@color/text_dim"
+                android:textColor="@color/text_primary"
                 android:textSize="11.5sp"
                 android:padding="8dp"
                 android:inputType="textMultiLine"
@@ -295,8 +295,8 @@
                     android:layout_weight="1"
                     android:layout_marginEnd="3dp"
                     android:text="Santai"
-                    android:textColor="#FFFFFF"
-                    android:backgroundTint="#161922"
+                    android:textColor="@color/text_primary"
+                    android:backgroundTint="@color/bg_surface_elevated"
                     android:textSize="10sp" />
 
                 <Button
@@ -306,8 +306,8 @@
                     android:layout_weight="1"
                     android:layout_marginEnd="3dp"
                     android:text="Baku"
-                    android:textColor="#FFFFFF"
-                    android:backgroundTint="#161922"
+                    android:textColor="@color/text_primary"
+                    android:backgroundTint="@color/bg_surface_elevated"
                     android:textSize="10sp" />
 
                 <Button
@@ -317,8 +317,8 @@
                     android:layout_weight="1"
                     android:layout_marginEnd="3dp"
                     android:text="Jurus"
-                    android:textColor="#FFFFFF"
-                    android:backgroundTint="#161922"
+                    android:textColor="@color/text_primary"
+                    android:backgroundTint="@color/bg_surface_elevated"
                     android:textSize="10sp" />
 
                 <Button
@@ -327,8 +327,8 @@
                     android:layout_height="30dp"
                     android:layout_weight="1"
                     android:text="Reset"
-                    android:textColor="#E0645C"
-                    android:backgroundTint="#161922"
+                    android:textColor="@color/text_danger"
+                    android:backgroundTint="@color/bg_surface_elevated"
                     android:textSize="10sp" />
             </LinearLayout>
 
@@ -344,7 +344,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="34dp"
                     android:text="Log"
-                    android:textColor="#8E8B86"
+                    android:textColor="@color/text_muted"
                     android:background="@drawable/bg_menu_toggle"
                     android:textSize="11sp"
                     android:layout_marginEnd="6dp" />
