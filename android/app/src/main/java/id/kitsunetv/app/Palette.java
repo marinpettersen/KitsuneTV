@@ -88,6 +88,13 @@ final class Palette {
         load(a);
     }
 
+    /** Konteks bertema gelap dengan aksen pengguna, untuk tampilan yang tetap gelap di tema Terang. */
+    static Context darkContext(Activity a) {
+        Context c = new android.view.ContextThemeWrapper(a, R.style.Theme_KitsuneTV);
+        c.getTheme().applyStyle(ACCENT_STYLES[accentIndex(a.getSharedPreferences(PREFS, Context.MODE_PRIVATE))], true);
+        return c;
+    }
+
     /** Baca ulang nilai Java dari tema Activity ini (tanpa setTheme). */
     static void load(Activity a) {
         TypedArray t = a.getTheme().obtainStyledAttributes(new int[]{

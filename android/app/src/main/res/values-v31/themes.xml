@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ menampilkan ikon aplikasi sendiri; cukup beri warna latarnya. -->
+    <style name="Theme.KitsuneTV.Launch">
+        <item name="android:windowSplashScreenBackground">@color/launch_background</item>
+    </style>
+</resources>

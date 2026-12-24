@@ -39,5 +39,9 @@
     <!-- Layar pembuka -->
     <dimen name="splash_logo">104dp</dimen>
     <dimen name="splash_name">32sp</dimen>
+    <dimen name="splash_logo_width">96dp</dimen>
+    <dimen name="splash_name_height">38dp</dimen>
+    <!-- 16dp + splash_name_height + 2 × 24dp: menyamakan posisi logo bg_launch dengan view_splash -->
+    <dimen name="splash_logo_inset">102dp</dimen>
     <dimen name="splash_bottom">72dp</dimen>
 </resources>
