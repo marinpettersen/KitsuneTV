@@ -177,11 +177,12 @@ public class DetailActivity extends Activity {
         }
         if (phone) {
             // HP: banner AniList di atas, poster menumpang di kiri bawahnya.
-            android.widget.ImageView banner = findViewById(R.id.iv_detail_banner);
+            BackdropView banner = findViewById(R.id.iv_detail_banner);
+            banner.asStrip();
             String b = getIntent().getStringExtra("banner");
             String hd = getIntent().getStringExtra("poster_hd");
             String art = b != null && !b.isEmpty() ? b : (hd != null && !hd.isEmpty() ? hd : poster);
-            if (banner != null && art != null && !art.isEmpty()) ImageLoader.load(art, banner, 720, 440);
+            if (art != null && !art.isEmpty()) ImageLoader.load(art, banner, 720, 440);
             View posterBox = findViewById(R.id.layout_detail_poster);
             if (posterBox != null) posterBox.setClipToOutline(true);
             ivPoster.setClipToOutline(true);
@@ -289,32 +290,16 @@ public class DetailActivity extends Activity {
         loadEpisodes();
         loadRelations();
         loadSimilar();
-        if (newTvLayout) loadBackdrop();
+        if (newTvLayout) loadBackdrop(ivPoster);
+        else if (phone) loadBackdrop(findViewById(R.id.iv_detail_banner));
     }
 
-    /** TV: ganti banner dengan gambar latar HD 16:9 bila judul ini punya. */
-    private void loadBackdrop() {
-        if (slug == null || slug.isEmpty()) return;
-        new Thread(() -> {
-            try {
-                String u = "http://127.0.0.1:8767/api/anime/" + URLEncoder.encode(slug, "UTF-8") + "/backdrop"
-                        + "?title=" + URLEncoder.encode(title != null ? title : "", "UTF-8");
-                HttpURLConnection conn = (HttpURLConnection) new URL(u).openConnection();
-                conn.setConnectTimeout(10000);
-                conn.setReadTimeout(30000);
-                java.io.InputStream in = conn.getInputStream();
-                String body = new String(readAllBytesCompat(in), java.nio.charset.StandardCharsets.UTF_8);
-                in.close();
-                conn.disconnect();
-                JSONObject data = new JSONObject(body).optJSONObject("data");
-                String url = data != null ? data.optString("backdrop", "") : "";
-                if (url.isEmpty()) return;
-                android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
-                runOnUiThread(() -> {
-                    if (!isFinishing()) ImageLoader.load(url, ivPoster, dm.widthPixels, dm.heightPixels);
-                });
-            } catch (Exception ignored) {}
-        }).start();
+    /** Ganti banner dengan gambar latar HD 16:9 bila judul ini punya. */
+    private void loadBackdrop(android.widget.ImageView into) {
+        BackdropView.findHd(slug, title, url -> {
+            android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+            if (!isFinishing()) ImageLoader.load(url, into, dm.widthPixels, dm.widthPixels * 9 / 16);
+        });
     }
 
     private String trailerUrl;

@@ -352,16 +352,15 @@
                     android:background="@drawable/bg_ph_hero_card"
                     android:foreground="?attr/selectableItemBackground">
 
-                    <ImageView
+                    <id.kitsunetv.app.BackdropView
                         android:id="@+id/iv_hero_backdrop"
                         android:layout_width="match_parent"
-                        android:layout_height="184dp"
-                        android:scaleType="centerCrop"
+                        android:layout_height="match_parent"
                         android:contentDescription="@null" />
 
                     <View
                         android:layout_width="match_parent"
-                        android:layout_height="184dp"
+                        android:layout_height="match_parent"
                         android:background="@drawable/bg_ph_hero_shade" />
 
                     <LinearLayout

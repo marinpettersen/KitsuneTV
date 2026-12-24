@@ -38,6 +38,7 @@ browse:function(params,page){
 },
 episodes:function(slug,title){return jget("/api/anime/"+encodeURIComponent(slug)+"/episodes"+(title?"?title="+encodeURIComponent(title):""));},
 animeDetail:function(slug,title){return jget("/api/anime/"+encodeURIComponent(slug)+"/detail"+(title?"?title="+encodeURIComponent(title):""));},
+backdrop:function(slug,title){return jget("/api/anime/"+encodeURIComponent(slug)+"/backdrop?title="+encodeURIComponent(title||""));},
 relations:function(slug,title){return jget("/api/anime/"+encodeURIComponent(slug)+"/relations?title="+encodeURIComponent(title||""));},
 resolve:function(slug,ep,mode,q,source,force,title){return jget("/api/stream/resolve?slug="+encodeURIComponent(slug)+"&ep="+ep+"&mode="+(mode||"sub")+"&q="+(q||"best")+(source?"&source="+encodeURIComponent(source):"")+(force?"&force=true":"")+(title?"&title="+encodeURIComponent(title):""));},
 skipTimes:function(slug,ep,title,malId,duration){return jget("/api/episode/skip_times?slug="+encodeURIComponent(slug||"")+"&ep="+(ep||1)+(title?"&title="+encodeURIComponent(title):"")+(malId?"&mal_id="+encodeURIComponent(malId):"")+(duration?"&duration="+encodeURIComponent(duration):""));},

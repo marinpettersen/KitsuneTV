@@ -220,7 +220,8 @@ public class MainActivity extends Activity {
         // Latar root diset langsung: setelah recreate() (ganti tema/menu) drawable warna bertema
         // dari cache bisa kosong, sehingga tepi konten tampil hitam.
         View tvRoot = findViewById(R.id.layout_tv_root);
-        if (tvRoot != null) tvRoot.setBackgroundColor(Palette.bgRoot);
+        // Di induknya, karena gambar hero Beranda tampil di antara latar dan layout_tv_root.
+        if (tvRoot != null) ((View) tvRoot.getParent()).setBackgroundColor(Palette.bgRoot);
 
         layoutHeaderRoot = findViewById(R.id.layout_header_root);
         layoutSearchBox = findViewById(R.id.layout_search_box);

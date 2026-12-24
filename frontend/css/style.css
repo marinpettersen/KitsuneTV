@@ -1082,10 +1082,13 @@ body.in-detail-view .bottom-bar{display:none !important}
 #detail-page .detail-hero-actions{flex-wrap:wrap}
 #detail-page .tm-src-lbl{display:none}
 }
-#detail-page .detail-page-bg{position:absolute !important;inset:0 0 auto 0 !important;width:100% !important;height:280px !important;z-index:0 !important}
+/* Gambar selebar modal dengan rasio 16:9 (tidak terpotong), memudar lewat mask sehingga tidak ada batas dengan latar apa pun */
+#detail-page .detail-page-bg{position:absolute !important;inset:0 0 auto 0 !important;width:100% !important;height:auto !important;aspect-ratio:16/9;min-height:280px;z-index:0 !important;-webkit-mask-image:linear-gradient(180deg,#000 35%,transparent 100%);mask-image:linear-gradient(180deg,#000 35%,transparent 100%)}
 #detail-page .detail-page-bg .detail-banner-img{opacity:1 !important;filter:none !important;transform:none !important;object-position:center 25% !important}
 #detail-page .detail-page-bg .detail-banner-ambient{display:none !important}
-#detail-page .detail-page-bg .detail-banner-overlay{background:linear-gradient(180deg,rgba(0,0,0,0.55) 0%,rgba(23,23,26,0.8) 55%,var(--surface) 100%) !important}
+#detail-page .detail-hd-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 25%;opacity:0;transition:opacity .2s ease-out}
+#detail-page .detail-hd-img.show{opacity:1}
+#detail-page .detail-page-bg .detail-banner-overlay{background:linear-gradient(180deg,transparent 0%,color-mix(in srgb,var(--surface) 55%,transparent) 32%,color-mix(in srgb,var(--surface) 82%,transparent) 60%,var(--surface) 100%) !important}
 #detail-page .detail-poster-card{aspect-ratio:3/4;border:0;border-radius:10px;box-shadow:none}
 #detail-page .detail-poster-card:hover{transform:none}
 #detail-page .detail-sub-title{order:1;font-size:13px;font-weight:400;color:var(--text-muted)}
@@ -4207,8 +4210,6 @@ body.spotlight-open {
   [data-theme="light"] #player-modal .player-head-btns #pm-close { color: var(--text); }
   [data-theme="light"] #player-modal .player-head-btns #pm-close:hover { background: var(--surface-hover); }
 }
-/* Mode terang Detail: banner memudar ke putih, bukan ke gelap */
-[data-theme="light"] #detail-page .detail-page-bg .detail-banner-overlay { background: linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.72) 55%, var(--surface) 100%) !important; }
 
 .ai-input-wrap .ai-input{width:100%;box-sizing:border-box}
 

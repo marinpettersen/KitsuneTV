@@ -330,6 +330,7 @@
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:paddingHorizontal="12dp"
+                android:paddingVertical="0dp"
                 android:text="Urut 1 – N"
                 android:textAllCaps="false"
                 android:letterSpacing="0"

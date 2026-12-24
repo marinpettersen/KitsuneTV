@@ -83,7 +83,7 @@ final class TvHomeRows {
 
     // Hero: anime yang sedang disorot (gambar besar, judul, info, tombol aksi).
     private final View home;
-    private final ImageView heroImage;
+    private final BackdropView heroImage;
     private final TextView heroKicker, heroTitle, heroSynopsis, heroPlay;
     private final ViewGroup heroChips;
     private final ImageView heroFav, heroInfo;
@@ -110,7 +110,9 @@ final class TvHomeRows {
         View parent = (View) rv.getParent();
         home = parent != null && parent.getId() == R.id.layout_tv_home ? parent : rv;
         heroDots = home.findViewById(R.id.layout_hero_dots);
-        heroImage = home.findViewById(R.id.iv_hero_backdrop);
+        heroImage = activity.findViewById(R.id.iv_hero_backdrop);
+        if (heroImage != null && phone) heroImage.asStrip();
+        else if (heroImage != null) heroImage.setFloor(0.38f, 0.6f); // baris kartu mulai di sekitar separuh layar
         heroKicker = home.findViewById(R.id.tv_hero_kicker);
         heroTitle = home.findViewById(R.id.tv_hero_title);
         heroChips = home.findViewById(R.id.layout_hero_chips);
@@ -179,6 +181,7 @@ final class TvHomeRows {
     void setVisible(boolean visible) {
         home.setVisibility(visible ? View.VISIBLE : View.GONE);
         if (home != rv) rv.setVisibility(View.VISIBLE);
+        showBackdrop();
         // HP: beranda dibungkus NestedScrollView agar hero ikut tergulir bersama baris.
         View outer = (View) home.getParent();
         if (outer != null && outer.getId() == R.id.sv_phone_home) outer.setVisibility(visible ? View.VISIBLE : View.GONE);
@@ -299,7 +302,21 @@ final class TvHomeRows {
             if (!o.optString("sub", "").isEmpty()) parts.add("SUB");
             if (!parts.isEmpty()) bentoCards[0].tvMeta.setText(android.text.TextUtils.join(" · ", parts));
             bentoCards[0].itemView.findViewById(R.id.tv_wide_kicker).setVisibility(View.VISIBLE);
+            loadBentoHd(o, bentoCards[0].ivPoster);
         }
+    }
+
+    /** Kartu besar: gambar HD dimuat di luar layar dulu, baru menggantikan banner tanpa kedip abu-abu. */
+    private void loadBentoHd(JSONObject item, ImageView card) {
+        String banner = AnimeAdapter.wideImage(item);
+        BackdropView.findHd(slugOf(item), item.optString("title", ""), url -> ImageLoader.load(url, new ImageView(activity) {
+            @Override
+            public void setImageBitmap(android.graphics.Bitmap bm) {
+                if (!banner.equals(card.getTag())) return; // kartu sudah berganti judul
+                card.setTag(url);
+                card.setImageBitmap(bm);
+            }
+        }, 2 * wideW, 2 * wideH));
     }
 
     private void bindBentoCard(int slot, AnimeAdapter a, List<JSONObject> data, int position) {
@@ -408,6 +425,14 @@ final class TvHomeRows {
         if (rowsTopMargin < 0) rowsTopMargin = lp.topMargin;
         lp.topMargin = heroCollapsed ? 0 : grid ? 2 * (wideH + px(12)) : heroEnabled ? rowsTopMargin : 0;
         rv.setLayoutParams(lp);
+        showBackdrop();
+    }
+
+    /** TV: gambar hero berada di belakang seluruh layar, jadi hanya tampil bersama hero di Beranda. */
+    private void showBackdrop() {
+        if (phone || heroImage == null) return;
+        heroImage.setVisibility(home.getVisibility() == View.VISIBLE && heroEnabled && !heroCollapsed
+                ? View.VISIBLE : View.GONE);
     }
 
     /** Sembunyikan hero/bento dan naikkan baris ke atas (true), atau kembalikan (false). */
@@ -474,12 +499,23 @@ final class TvHomeRows {
         }
         if (heroImage != null && !img.equals(heroImageUrl)) {
             heroImageUrl = img;
-            heroImage.setAlpha(banner.isEmpty() ? 0.55f : 0.9f);
-            ImageLoader.load(img, heroImage, 640, 360);
+            loadHeroImage(img, item, 640, 360);
         }
         heroFavOn = "Favorit".equals(row.title);
         renderHeroFav();
         if (!heroFavOn) checkHeroFav(slug);
+    }
+
+    /** Banner dulu, lalu gambar HD 16:9 bila judul yang disorot masih sama. */
+    private void loadHeroImage(String img, JSONObject item, int w, int h) {
+        heroImage.markStale();
+        ImageLoader.load(img, heroImage, w, h);
+        int sw = activity.getResources().getDisplayMetrics().widthPixels;
+        String slug = slugOf(item);
+        BackdropView.findHd(slug, item.optString("title", ""), url -> {
+            // Bandingkan slug: data beranda bisa dimuat ulang sehingga objeknya berganti untuk judul yang sama.
+            if (heroItem != null && slug.equals(slugOf(heroItem)) && !activity.isFinishing()) ImageLoader.load(url, heroImage, sw, sw * 9 / 16);
+        });
     }
 
     private static String slugOf(JSONObject o) {
@@ -548,8 +584,7 @@ final class TvHomeRows {
         }
         if (heroImage != null && !img.equals(heroImageUrl)) {
             heroImageUrl = img;
-            heroImage.setAlpha(1f);
-            ImageLoader.load(img, heroImage, 720, 400);
+            loadHeroImage(img, item, 720, 400);
         }
         heroFavOn = "Favorit".equals(row.title);
         renderHeroFav();
