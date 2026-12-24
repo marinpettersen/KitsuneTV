@@ -1242,17 +1242,17 @@ public class MainActivity extends Activity {
         }
 
         // Pasang respon fokus D-Pad TV pada seluruh elemen interaktif
-        TvFocusHelper.attachFocusScale(btnToggleMenu, 1.1f, 6f);
+        TvFocusHelper.attachFocusScale(btnToggleMenu, 1.1f, 0f);
         if (btnStatusPower != null) TvFocusHelper.attachFocusScale(btnStatusPower, 1.15f, 6f);
         if (layoutSearchBox != null) TvFocusHelper.attachFocusScale(layoutSearchBox, 1.03f, 4f);
-        if (btnTabBeranda != null) TvFocusHelper.attachFocusScale(btnTabBeranda, 1.06f, 6f);
-        TvFocusHelper.attachFocusScale(btnTabMusim, 1.06f, 6f);
-        TvFocusHelper.attachFocusScale(btnTabAiring, 1.06f, 6f);
-        if (btnTabJadwal != null) TvFocusHelper.attachFocusScale(btnTabJadwal, 1.06f, 6f);
-        if (btnTabRiwayat != null) TvFocusHelper.attachFocusScale(btnTabRiwayat, 1.06f, 6f);
-        if (btnTabFavorit != null) TvFocusHelper.attachFocusScale(btnTabFavorit, 1.06f, 6f);
-        TvFocusHelper.attachFocusScale(btnTabKatalog, 1.06f, 6f);
-        if (btnTabGenre != null) TvFocusHelper.attachFocusScale(btnTabGenre, 1.06f, 6f);
+        if (btnTabBeranda != null) TvFocusHelper.attachFocusScale(btnTabBeranda, 1.06f, 0f);
+        TvFocusHelper.attachFocusScale(btnTabMusim, 1.06f, 0f);
+        TvFocusHelper.attachFocusScale(btnTabAiring, 1.06f, 0f);
+        if (btnTabJadwal != null) TvFocusHelper.attachFocusScale(btnTabJadwal, 1.06f, 0f);
+        if (btnTabRiwayat != null) TvFocusHelper.attachFocusScale(btnTabRiwayat, 1.06f, 0f);
+        if (btnTabFavorit != null) TvFocusHelper.attachFocusScale(btnTabFavorit, 1.06f, 0f);
+        TvFocusHelper.attachFocusScale(btnTabKatalog, 1.06f, 0f);
+        if (btnTabGenre != null) TvFocusHelper.attachFocusScale(btnTabGenre, 1.06f, 0f);
         TvFocusHelper.attachFocusScale(btnPrevPage, 1.1f, 6f);
         TvFocusHelper.attachFocusScale(btnNextPage, 1.1f, 6f);
         if (TvFocusHelper.isTv(this)) {

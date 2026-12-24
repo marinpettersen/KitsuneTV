@@ -18,7 +18,9 @@
         android:gravity="center_vertical"
         android:background="@color/bg_root"
         android:paddingStart="28dp"
-        android:paddingEnd="28dp">
+        android:paddingEnd="28dp"
+        android:clipChildren="false"
+        android:clipToPadding="false">
 
         <!-- App Brand Logo (Apple Flat Logotype) -->
         <LinearLayout
@@ -27,7 +29,7 @@
             android:layout_height="wrap_content"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:layout_marginEnd="28dp">
+            android:layout_marginEnd="24dp">
 
             <TextView
                 android:id="@+id/tv_app_logo"
@@ -74,7 +76,10 @@
                 android:layout_width="wrap_content"
                 android:layout_height="match_parent"
                 android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:paddingHorizontal="4dp"
+                android:clipChildren="false"
+                android:clipToPadding="false">
 
                 <!-- 0. Beranda (baris ala Netflix) -->
                 <TextView
@@ -295,7 +300,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:gravity="center_vertical">
+            android:gravity="center_vertical"
+            android:clipChildren="false">
 
             <!-- Status backend + latensi ping, mis. "● lokal · 12 ms" (hanya di menu atas). -->
             <TextView
@@ -316,7 +322,7 @@
                 android:background="@drawable/bg_status_pill"
                 android:clickable="true"
                 android:focusable="true"
-                android:foreground="?attr/selectableItemBackgroundBorderless"
+                android:defaultFocusHighlightEnabled="false"
                 android:nextFocusUp="@+id/btn_tab_genre"
                 android:nextFocusRight="@+id/btn_toggle_menu"
                 android:padding="8dp"
@@ -333,7 +339,7 @@
                 android:background="@drawable/bg_menu_toggle"
                 android:clickable="true"
                 android:focusable="true"
-                android:foreground="?attr/selectableItemBackground"
+                android:defaultFocusHighlightEnabled="false"
                 android:nextFocusUp="@+id/btn_tab_genre"
                 android:nextFocusLeft="@+id/btn_status_power"
                 android:nextFocusRight="@+id/rv_anime_grid"
@@ -658,7 +664,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:paddingHorizontal="6dp"
-                        android:paddingTop="2dp"
+                        android:paddingTop="6dp"
                         android:paddingBottom="56dp"
                         android:clipToPadding="false"
                         android:clipChildren="false"

@@ -20,6 +20,7 @@
 
         <!-- Poster Container with Soft Badges -->
         <FrameLayout
+            android:id="@+id/card_poster_box"
             android:layout_width="match_parent"
             android:layout_height="@dimen/tv_card_poster_height"
             android:background="@android:color/transparent">
@@ -32,6 +33,7 @@
 
             <!-- Bottom Gradient Scrim -->
             <View
+                android:id="@+id/v_poster_scrim"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:layout_gravity="bottom"

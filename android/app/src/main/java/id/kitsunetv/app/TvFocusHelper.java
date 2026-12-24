@@ -81,22 +81,23 @@ public class TvFocusHelper {
                     .setInterpolator(new android.view.animation.DecelerateInterpolator())
                     .start();
 
+            // Kartu tanpa bingkai (Jelajah TV) tidak punya latar, jadi tidak diberi bayangan.
+            boolean frameless = Boolean.TRUE.equals(v.getTag(R.id.tag_frameless));
             if (elevationPx > 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                v.setElevation(hasFocus ? elevationPx : 0f);
-                v.setTranslationZ(hasFocus ? elevationPx / 2f : 0f);
+                v.setElevation(hasFocus && !frameless ? elevationPx : 0f);
+                v.setTranslationZ(hasFocus && !frameless ? elevationPx / 2f : 0f);
             }
 
             // Sorot border secara dinamis tanpa mengubah strokeWidth (mencegah requestLayout & outline thrashing)
             if (v instanceof MaterialCardView) {
                 MaterialCardView card = (MaterialCardView) v;
-                // Kartu tanpa bingkai (Jelajah TV): garis tepi hanya saat fokus.
-                boolean frameless = Boolean.TRUE.equals(card.getTag(R.id.tag_frameless));
-                card.setStrokeColor(hasFocus ? Palette.accent : frameless ? android.graphics.Color.TRANSPARENT : Palette.border);
+                // Kartu tanpa bingkai tidak pernah bergaris tepi: cincinnya ada di poster.
+                card.setStrokeColor(frameless ? android.graphics.Color.TRANSPARENT : hasFocus ? Palette.accent : Palette.border);
                 // Cincin tebal sebagai foreground: hanya invalidate, tidak memicu layout ulang.
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && isTv(card.getContext())) {
-                    if (card.getTag(R.id.tag_orig_foreground) == null) {
-                        card.setTag(R.id.tag_orig_foreground, card.getForeground() != null ? card.getForeground() : NO_FOREGROUND);
-                    }
+                if (frameless) {
+                    applyPosterRing(card, hasFocus);
+                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && isTv(card.getContext())) {
+                    rememberForeground(card);
                     Object orig = card.getTag(R.id.tag_orig_foreground);
                     // Kartu lanskap (Grid bento): cincin bersudut 8dp, dan garis progres dinaikkan
                     // dengan celah dari cincin supaya tetap terbaca saat kartunya dipilih.
@@ -135,6 +136,35 @@ public class TvFocusHelper {
     }
 
     private static final Object NO_FOREGROUND = new Object();
+
+    private static void rememberForeground(MaterialCardView card) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && card.getTag(R.id.tag_orig_foreground) == null) {
+            card.setTag(R.id.tag_orig_foreground, card.getForeground() != null ? card.getForeground() : NO_FOREGROUND);
+        }
+    }
+
+    /**
+     * Kartu tanpa bingkai (Jelajah TV): cincin fokus hanya mengelilingi poster, judul di luarnya.
+     * Sorotan bawaan di seluruh kartu dimatikan supaya tidak muncul kotak abu-abu di area judul.
+     */
+    public static void applyPosterRing(MaterialCardView card, boolean focused) {
+        View poster = card.findViewById(R.id.card_poster_box);
+        if (poster == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return;
+        rememberForeground(card);
+        card.setForeground(null);
+        poster.setForeground(focused
+                ? androidx.core.content.ContextCompat.getDrawable(card.getContext(), R.drawable.bg_wide_focus_ring)
+                : null);
+    }
+
+    /** Kebalikan applyPosterRing, untuk kartu daur ulang yang kembali berbingkai. */
+    public static void clearPosterRing(MaterialCardView card) {
+        View poster = card.findViewById(R.id.card_poster_box);
+        if (poster == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return;
+        poster.setForeground(null);
+        Object orig = card.getTag(R.id.tag_orig_foreground);
+        if (orig instanceof Drawable && !card.hasFocus()) card.setForeground((Drawable) orig);
+    }
 
     public static void attachCardFocus(final MaterialCardView card) {
         attachFocusScale(card, 1.07f, 6f);

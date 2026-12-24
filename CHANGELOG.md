@@ -19,6 +19,8 @@ Format versi menggunakan skema `MAJOR.MINOR.PATCH`:
 - `android/render-harness`: merender layar HP dan TV ke PNG tanpa perangkat, sekaligus memeriksa fokus D-pad di Beranda Grid TV. Tanpa kenaikan versi: hanya alat uji, tidak ikut ke APK.
 
 ### Fixed
+- TV, Jelajah: kartu yang dipilih kini hanya dibingkai di posternya, sesuai desain. Kotak abu-abu di area judul, bayangan, dan gradasi putih di dasar poster mode terang sudah hilang.
+- TV, menu atas: bingkai fokus tab Beranda dan tombol Menu tidak lagi terpotong, dan tidak tertutup kotak abu-abu.
 - Mode terang di HP: pilihan aktif di Filter Katalog kini terbaca, dan kolom serta tombol di Pengaturan AI dan Log Translasi mengikuti tema. Warna tetap di XML diganti token tema; di mode gelap nuansa kebiruan lama menjadi grafit netral. Kenaikan PATCH dilakukan saat rilis berikutnya.
 
 ### Changed

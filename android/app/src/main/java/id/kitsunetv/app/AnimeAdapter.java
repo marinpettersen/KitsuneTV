@@ -659,6 +659,16 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             c.setCardBackgroundColor(on ? android.content.res.ColorStateList.valueOf(android.graphics.Color.TRANSPARENT)
                     : androidx.core.content.ContextCompat.getColorStateList(context, R.color.bg_surface));
             if (!c.hasFocus()) c.setStrokeColor(on ? android.graphics.Color.TRANSPARENT : Palette.border);
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) c.setDefaultFocusHighlightEnabled(!on);
+            View posterBox = c.findViewById(R.id.card_poster_box);
+            if (posterBox != null) {
+                // Poster bersih bersudut bulat: tanpa gradasi bawah yang memutih di tema terang.
+                posterBox.setBackgroundResource(on ? R.drawable.bg_wide_clip : android.R.color.transparent);
+                posterBox.setClipToOutline(on);
+                c.findViewById(R.id.v_poster_scrim).setVisibility(on ? View.GONE : View.VISIBLE);
+                if (on) TvFocusHelper.applyPosterRing(c, c.hasFocus());
+                else TvFocusHelper.clearPosterRing(c);
+            }
         }
         h.tvTitle.setMaxLines(on ? 1 : 2);
         ViewGroup.LayoutParams lp = h.tvTitle.getLayoutParams();
