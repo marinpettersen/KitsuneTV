@@ -600,8 +600,8 @@ var Tui = (function () {
   function homeFocus(card){
     if(!card) return;
     card.focus({preventScroll: true});
-    card.closest(".home-row").scrollIntoView({block: "center", behavior: "smooth"});
-    card.scrollIntoView({block: "nearest", inline: "nearest", behavior: "smooth"});
+    card.closest(".home-row").scrollIntoView({block: "center", behavior: scrollMotion()});
+    card.scrollIntoView({block: "nearest", inline: "nearest", behavior: scrollMotion()});
   }
 
   function renderRecents(){
@@ -1984,15 +1984,7 @@ var Tui = (function () {
   function onKey(e){
     var t=(e.target.tagName||"");
     var typing = t==="INPUT"||t==="SELECT"||t==="TEXTAREA";
-    if((e.metaKey || e.ctrlKey) && (e.key === "k" || e.key === "K")){
-      e.preventDefault();
-      if(typeof App !== "undefined"){
-        var sm = $("spotlight-modal");
-        if(sm && !sm.classList.contains("hidden")) App.closeSpotlight();
-        else App.openSpotlight();
-      }
-      return;
-    }
+    if((e.metaKey || e.ctrlKey) && (e.key === "k" || e.key === "K")) return; // ditangani app.js
     if(e.key==="Escape"){
       var sm = $("spotlight-modal");
       if(sm && !sm.classList.contains("hidden")){
@@ -2254,7 +2246,7 @@ var Tui = (function () {
         S.page--;
         S.sel = -1;
         doSearch(S.searchQuery, S.page);
-        try{window.scrollTo({top:0,behavior:"smooth"});}catch(_){}
+        try{window.scrollTo({top:0,behavior: scrollMotion()});}catch(_){}
       }
       return;
     }
@@ -2266,7 +2258,7 @@ var Tui = (function () {
         var start=(S.page-1)*pageSize;
         S.items=S.rawBookmarks.slice(start,start+pageSize);
         renderResults();renderPager();
-        try{window.scrollTo({top:0,behavior:"smooth"});}catch(_){}
+        try{window.scrollTo({top:0,behavior: scrollMotion()});}catch(_){}
       }
       return;
     }
@@ -2278,7 +2270,7 @@ var Tui = (function () {
         var start=(S.page-1)*pageSize;
         S.items=S.rawHistory.slice(start,start+pageSize);
         renderResults();renderPager();
-        try{window.scrollTo({top:0,behavior:"smooth"});}catch(_){}
+        try{window.scrollTo({top:0,behavior: scrollMotion()});}catch(_){}
       }
       return;
     }
@@ -2286,7 +2278,7 @@ var Tui = (function () {
       S.page--;
       S.sel = -1;
       loadView();
-      try{window.scrollTo({top:0,behavior:"smooth"});}catch(_){}
+      try{window.scrollTo({top:0,behavior: scrollMotion()});}catch(_){}
     }
   }
 
@@ -2307,7 +2299,7 @@ var Tui = (function () {
         S.page++;
         S.sel = -1;
         doSearch(S.searchQuery, S.page);
-        try{window.scrollTo({top:0,behavior:"smooth"});}catch(_){}
+        try{window.scrollTo({top:0,behavior: scrollMotion()});}catch(_){}
       }
       return;
     }
@@ -2319,7 +2311,7 @@ var Tui = (function () {
         var start=(S.page-1)*pageSize;
         S.items=S.rawBookmarks.slice(start,start+pageSize);
         renderResults();renderPager();
-        try{window.scrollTo({top:0,behavior:"smooth"});}catch(_){}
+        try{window.scrollTo({top:0,behavior: scrollMotion()});}catch(_){}
       }
       return;
     }
@@ -2331,7 +2323,7 @@ var Tui = (function () {
         var start=(S.page-1)*pageSize;
         S.items=S.rawHistory.slice(start,start+pageSize);
         renderResults();renderPager();
-        try{window.scrollTo({top:0,behavior:"smooth"});}catch(_){}
+        try{window.scrollTo({top:0,behavior: scrollMotion()});}catch(_){}
       }
       return;
     }
@@ -2339,7 +2331,7 @@ var Tui = (function () {
       S.page++;
       S.sel = -1;
       loadView();
-      try{window.scrollTo({top:0,behavior:"smooth"});}catch(_){}
+      try{window.scrollTo({top:0,behavior: scrollMotion()});}catch(_){}
     }
   }
 

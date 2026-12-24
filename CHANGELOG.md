@@ -20,6 +20,8 @@ Format versi menggunakan skema `MAJOR.MINOR.PATCH`:
 
 ### Fixed
 - Mode terang di HP: pilihan aktif di Filter Katalog kini terbaca, dan kolom serta tombol di Pengaturan AI dan Log Translasi mengikuti tema. Warna tetap di XML diganti token tema; di mode gelap nuansa kebiruan lama menjadi grafit netral. Kenaikan PATCH dilakukan saat rilis berikutnya.
+- Web dan desktop: Ctrl+K kini membuka palet perintah. Sebelumnya palet terbuka lalu langsung tertutup karena pintasan ditangani di beberapa tempat. Palet juga tampil seketika tanpa animasi. Kenaikan PATCH dilakukan saat rilis berikutnya.
+- Web dan desktop: setelan "kurangi gerakan" di sistem operasi kini berlaku untuk kartu, laci menu, dialog, toast, dan guliran otomatis (sebelumnya hanya untuk pemutar dan indikator memuat). Kenaikan PATCH dilakukan saat rilis berikutnya.
 
 ### Changed
 - Tautan unduhan APK di README diarahkan ke rilis publik 0.1.0. Tanpa kenaikan versi: hanya dokumentasi.
