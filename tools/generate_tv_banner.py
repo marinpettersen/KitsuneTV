@@ -17,6 +17,8 @@ ROOT = Path(__file__).resolve().parent.parent
 TV_RES = ROOT / "android" / "app" / "src" / "tv" / "res"
 DEFAULT_FONT = "/usr/share/fonts/opentype/inter/Inter-ExtraBold.otf"
 
+# Lebih terang dari GRAPHITE supaya tepi kartu terlihat di dok launcher yang gelap.
+BACKGROUND = "#3A3A42"
 GRAPHITE = "#17171A"
 CREAM = "#F2F0EC"
 AMBER = "#E8A25C"
@@ -42,7 +44,7 @@ TEXT_BASELINE = 312
 
 def render_banner(font_path):
     s = SUPERSAMPLE
-    banner = Image.new("RGB", (WIDTH * s, HEIGHT * s), GRAPHITE)
+    banner = Image.new("RGB", (WIDTH * s, HEIGHT * s), BACKGROUND)
     draw = ImageDraw.Draw(banner)
 
     k = FOX_HEIGHT * s / 52
