@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Manifest render: tanpa Chaquopy (PyApplication) -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application android:theme="@style/Theme.KitsuneTV" android:label="KitsuneTV">
+        <activity android:name="id.kitsunetv.app.MainActivity" android:exported="true" />
+        <activity android:name="id.kitsunetv.app.DetailActivity" android:exported="false" />
+        <activity android:name="id.kitsunetv.app.PlayerActivity" android:exported="false" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" />
+    </application>
+</manifest>

@@ -1,0 +1,54 @@
+// Harness render Robolectric (bukan APK). Kode dan resource diambil langsung dari ../app/src,
+// atau dari checkout lain lewat -Psumber=<folder android/app/src>.
+plugins { id 'com.android.application' }
+def SRC = file(findProperty("sumber") ?: "${rootDir}/../app/src")
+android {
+  namespace 'id.kitsunetv.app'
+  compileSdk 34
+  defaultConfig { applicationId 'id.kitsunetv.app'; minSdk 24; targetSdk 34 }
+  flavorDimensions 'layar'
+  productFlavors {
+    mobile { dimension 'layar' }
+    tv { dimension 'layar'; applicationIdSuffix '.tv' }
+  }
+  sourceSets {
+    tv { res.srcDirs = ["${SRC}/tv/res"] }
+    main {
+      manifest.srcFile 'src/harness/AndroidManifest.xml'
+      java.srcDirs = ["${SRC}/main/java"]
+      res.srcDirs = ["${SRC}/main/res"]
+      assets.srcDirs = []
+      // PyApplication (Chaquopy) tidak ada di harness
+      java.exclude "**/KitsuneTVApplication.java"
+    }
+  }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+  testOptions {
+    unitTests {
+      includeAndroidResources = true
+      all {
+        systemProperty 'robolectric.graphicsMode', 'NATIVE'
+        systemProperty 'shotdir', project.findProperty("hasil") ?: "${buildDir}/shots"
+        maxHeapSize = '2g'
+        maxParallelForks = 2
+        systemProperty 'robolectric.pixelCopyRenderMode', 'hardware'
+        testLogging { events 'passed', 'failed', 'skipped'; exceptionFormat 'full'; showStandardStreams true }
+      }
+    }
+  }
+  lint { abortOnError false; checkReleaseBuilds false }
+}
+dependencies {
+  implementation 'androidx.appcompat:appcompat:1.6.1'
+  implementation 'com.google.android.material:material:1.11.0'
+  implementation 'androidx.recyclerview:recyclerview:1.3.2'
+  implementation 'androidx.swiperefreshlayout:swiperefreshlayout:1.1.0'
+  implementation 'androidx.cardview:cardview:1.0.0'
+  implementation 'androidx.media3:media3-exoplayer:1.2.1'
+  implementation 'androidx.media3:media3-exoplayer-hls:1.2.1'
+  implementation 'androidx.media3:media3-ui:1.2.1'
+  implementation 'com.google.zxing:core:3.5.3'
+  testImplementation 'junit:junit:4.13.2'
+  testImplementation 'org.robolectric:robolectric:4.14.1'
+  testImplementation 'androidx.test:core:1.6.1'
+}
