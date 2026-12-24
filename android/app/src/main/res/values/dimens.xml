@@ -36,4 +36,8 @@
     <dimen name="detail_synopsis_text_size">13.5sp</dimen>
     <dimen name="detail_meta_text_size">11sp</dimen>
     <dimen name="player_title_text_size">17sp</dimen>
+    <!-- Layar pembuka -->
+    <dimen name="splash_logo">104dp</dimen>
+    <dimen name="splash_name">32sp</dimen>
+    <dimen name="splash_bottom">72dp</dimen>
 </resources>

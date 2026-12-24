@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.TypedArray;
+import android.os.Build;
 
 /**
  * Palet tema aplikasi: Tema (Gelap / Terang / AMOLED) dan warna aksen.
@@ -64,8 +65,11 @@ final class Palette {
         SharedPreferences sp = a.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         String theme = themeKey(sp);
         boolean isLight = "terang".equals(theme) && !forceDark;
-        a.setTheme(isLight ? R.style.Theme_KitsuneTV_Light
-                : "amoled".equals(theme) ? R.style.Theme_KitsuneTV_Amoled : R.style.Theme_KitsuneTV);
+        int style = isLight ? R.style.Theme_KitsuneTV_Light
+                : "amoled".equals(theme) ? R.style.Theme_KitsuneTV_Amoled : R.style.Theme_KitsuneTV;
+        a.setTheme(style);
+        // Splash bawaan Android 12+ di peluncuran berikutnya ikut tema, jadi mode terang tidak diawali layar gelap.
+        if (Build.VERSION.SDK_INT >= 31 && !forceDark) a.getSplashScreen().setSplashScreenTheme(style);
         int idx = accentIndex(sp);
         a.getTheme().applyStyle(isLight ? ACCENT_STYLES_LIGHT[idx] : ACCENT_STYLES[idx], true);
         load(a);

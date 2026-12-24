@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">KitsuneTV</string>
+    <string name="splash_starting">Menyiapkan aplikasi</string>
+    <string name="splash_loading_home">Memuat beranda</string>
+    <string name="splash_slow">Masih menyiapkan. Saat pertama kali dibuka memang lebih lama.</string>
 </resources>

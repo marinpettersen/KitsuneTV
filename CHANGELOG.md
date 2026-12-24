@@ -17,6 +17,7 @@ Format versi menggunakan skema `MAJOR.MINOR.PATCH`:
 
 ### Added
 - `android/render-harness`: merender layar HP dan TV ke PNG tanpa perangkat, sekaligus memeriksa fokus D-pad di Beranda Grid TV. Tanpa kenaikan versi: hanya alat uji, tidak ikut ke APK.
+- Layar pembuka saat aplikasi pertama dibuka di HP dan TV: logo KitsuneTV tampil selama backend lokal dinyalakan dan isi awal beranda diambil, lalu memudar ke beranda. Mengikuti tema dan warna aksen, tidak muncul lagi saat ganti tema, dan tombol remote tidak menggerakkan fokus di baliknya. Halaman pembuka desktop (Tauri, Windows portable, AppImage) memakai tampilan yang sama. Fitur baru (MINOR); nomor versi dinaikkan saat rilis berikutnya.
 
 ### Fixed
 - Mode terang di HP: pilihan aktif di Filter Katalog kini terbaca, dan kolom serta tombol di Pengaturan AI dan Log Translasi mengikuti tema. Warna tetap di XML diganti token tema; di mode gelap nuansa kebiruan lama menjadi grafit netral. Kenaikan PATCH dilakukan saat rilis berikutnya.

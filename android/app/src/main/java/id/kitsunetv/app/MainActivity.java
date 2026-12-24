@@ -208,6 +208,10 @@ public class MainActivity extends Activity {
     private long lastBackPressTime = 0L;
     private String currentPreferredSource = "hianime";
     private boolean isFirstResume = true;
+    /** Batas menunggu isi beranda setelah backend siap, misalnya saat jaringan lambat. */
+    private static final long SPLASH_HOME_WAIT_MS = 6000L;
+    /** Layar pembuka saat aplikasi pertama dibuka; null bila tidak tampil. */
+    private SplashOverlay splash;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -395,6 +399,7 @@ public class MainActivity extends Activity {
                 @Override public boolean isAdultAnime(JSONObject anime) { return MainActivity.this.isAdultAnime(anime); }
                 @Override public View sidebarTarget() { return getActiveTabButton(); }
                 @Override public boolean topMenu() { return tvTopMenu; }
+                @Override public void onFirstRowsLoaded() { dismissSplash(); }
             });
             tvHome.setLayoutMode(TvFocusHelper.homeLayout(this));
         }
@@ -408,6 +413,8 @@ public class MainActivity extends Activity {
             final TextView firstTab = getActiveTabButton();
             firstTab.post(() -> firstTab.requestFocus());
         }
+
+        splash = SplashOverlay.showOnColdStart(this);
 
         // 1. Jalankan backend Python lokal
         startEmbeddedBackend();
@@ -1873,6 +1880,8 @@ public class MainActivity extends Activity {
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        // Remote tidak boleh menggerakkan fokus di balik layar pembuka; Back dan volume tetap jalan.
+        if (splash != null && splash.isBlocking()) return !event.isSystem() || super.dispatchKeyEvent(event);
         // Tombol status backend -> Menu. Harus sebelum tvHome, yang membawa semua tombol kanan
         // dari sidebar ke baris anime.
         if (event.getAction() == KeyEvent.ACTION_DOWN && event.getKeyCode() == KeyEvent.KEYCODE_DPAD_RIGHT
@@ -4479,6 +4488,7 @@ public class MainActivity extends Activity {
             } catch (Throwable t) {
                 Log.e(TAG, "Error startEmbeddedBackend: " + t.getMessage(), t);
                 runOnUiThread(() -> {
+                    dismissSplash();
                     showCommandOutput("> kitsunetv$ Gagal start backend: " + t.getMessage(), true);
                 });
             }
@@ -4502,6 +4512,10 @@ public class MainActivity extends Activity {
             if (isReady) {
                 runOnUiThread(() -> {
                     updateBackendStatusUI(1);
+                    if (splash != null) {
+                        if (tvHome != null && "beranda".equals(currentView)) splash.onBackendReady(SPLASH_HOME_WAIT_MS);
+                        else splash.dismiss();
+                    }
                     fetchData();
                 });
             } else if (attempt < 45) { // Coba sampai ~22 detik
@@ -4515,6 +4529,7 @@ public class MainActivity extends Activity {
             } else {
                 runOnUiThread(() -> {
                     updateBackendStatusUI(2);
+                    dismissSplash();
                     showCommandOutput("> kitsunetv$ Server butuh inisialisasi lebih lama. Ketuk badge status untuk mencoba ulang.", true);
                     if (btnStatusPower != null) {
                         btnStatusPower.setOnClickListener(v -> {
@@ -4527,6 +4542,10 @@ public class MainActivity extends Activity {
                 });
             }
         }).start();
+    }
+
+    private void dismissSplash() {
+        if (splash != null) splash.dismiss();
     }
 
     private void fetchData() {
@@ -5214,6 +5233,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (splash != null) splash.release();
         if (tvHome != null) tvHome.release();
         if (tvSidebarAnimator != null) {
             tvSidebarAnimator.cancel();
