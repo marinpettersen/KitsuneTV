@@ -8,32 +8,12 @@
     android:layout_height="match_parent"
     android:background="@color/bg_root">
 
-    <!-- Key art: banner AniList bila ada, poster sebagai cadangan -->
-    <ImageView
+    <!-- Key art selebar layar: banner AniList bila ada, poster sebagai cadangan (lihat BackdropView) -->
+    <id.kitsunetv.app.BackdropView
         android:id="@+id/iv_detail_poster"
         android:layout_width="match_parent"
-        android:layout_height="340dp"
-        android:layout_marginStart="300dp"
-        android:scaleType="centerCrop"
+        android:layout_height="match_parent"
         android:importantForAccessibility="no" />
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="340dp"
-        android:layout_marginStart="120dp"
-        android:background="@drawable/bg_hero_fade_left" />
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="340dp"
-        android:layout_marginStart="300dp"
-        android:background="@drawable/bg_hero_fade_edges" />
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="160dp"
-        android:layout_marginTop="181dp"
-        android:background="@drawable/bg_hero_fade_bottom" />
 
     <LinearLayout
         android:id="@+id/layout_detail_tv_column"
@@ -61,11 +41,11 @@
                 android:layout_height="36dp"
                 android:layout_marginStart="-6dp"
                 android:background="@drawable/bg_hero_round"
-                android:src="@android:drawable/ic_menu_revert"
+                android:src="@drawable/ic_ph_back"
                 android:padding="8dp"
                 android:scaleType="fitCenter"
                 android:focusable="true"
-                app:tint="@color/hero_button_fg"
+                android:tint="@color/hero_button_fg"
                 android:contentDescription="Kembali" />
 
             <!-- Judul kecil tidak dipakai di TV (judul besar ada di bawah) -->
@@ -177,7 +157,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:text="Memuat episode..."
-                    android:textColor="@color/text_muted"
+                    android:textColor="@color/text_secondary"
                     android:textSize="13sp" />
 
                 <HorizontalScrollView
@@ -379,9 +359,6 @@
             <!-- Legenda + ringkasan, mis. "✓ Ditonton  ▬ Sedang ditonton   57 / 170 ditonton" -->
             <TextView
                 android:id="@+id/tv_ep_legend"
-                android:background="@color/bg_root_ac8"
-                android:paddingHorizontal="6dp"
-                android:paddingVertical="2dp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="16dp"
@@ -391,9 +368,6 @@
 
             <TextView
                 android:id="@+id/tv_ep_watched_summary"
-                android:background="@color/bg_root_ac8"
-                android:paddingHorizontal="6dp"
-                android:paddingVertical="2dp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="monospace"

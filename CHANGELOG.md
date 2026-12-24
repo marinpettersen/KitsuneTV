@@ -22,6 +22,7 @@ Format versi menggunakan skema `MAJOR.MINOR.PATCH`:
 - Mode terang di HP: pilihan aktif di Filter Katalog kini terbaca, dan kolom serta tombol di Pengaturan AI dan Log Translasi mengikuti tema. Warna tetap di XML diganti token tema; di mode gelap nuansa kebiruan lama menjadi grafit netral. Kenaikan PATCH dilakukan saat rilis berikutnya.
 
 ### Changed
+- Detail anime di TV: banner kini selebar layar dan memudar ke versi buramnya sendiri, bukan ke kotak hitam atau putih. Bila tersedia, dipakai gambar HD 16:9 dari TheTVDB (endpoint baru `/api/anime/{slug}/backdrop`, lewat ani.zip). Judul tanpa banner menampilkan poster utuh di kanan. Panah tombol Kembali kini mengikuti tema sehingga terbaca di mode terang. Kenaikan PATCH dilakukan saat rilis berikutnya.
 - Tautan unduhan APK di README diarahkan ke rilis publik 0.1.0. Tanpa kenaikan versi: hanya dokumentasi.
 
 ## [0.1.0] - 2026-12-23

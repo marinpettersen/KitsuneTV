@@ -1837,6 +1837,34 @@ async def anime_similar_endpoint(slug: str, title: str = Query("")):
     except Exception as e:
         return fail(str(e))
 
+@app.get("/api/anime/{slug}/backdrop")
+async def anime_backdrop_endpoint(slug: str, title: str = Query("")):
+    """Gambar latar HD 16:9 untuk halaman detail; "" bila judul ini tidak punya."""
+    try:
+        if "hentai" in (slug or "").lower() or "hentai" in (title or "").lower():
+            return fail("Konten genre Hentai diblokir")
+        cache_key = f"backdrop_v1|{slug}"
+        cached = await get_browse_cache(cache_key, ttl=86400 * 30)
+        if cached and not cached.get("backdrop"):
+            cached = await get_browse_cache(cache_key, ttl=86400 * 3)  # judul baru bisa menyusul
+        if cached:
+            return ok(cached)
+        loop = asyncio.get_running_loop()
+        query = title.strip() or slug.rsplit("-", 1)[0].replace("-", " ")
+        id_key = f"anipm_id_v2|{query.lower()}"
+        anilist_id = int((await get_browse_cache(id_key, ttl=86400 * 30) or {}).get("anilist_id") or 0)
+        if not anilist_id:
+            anilist_id = await loop.run_in_executor(None, lambda: anipm.find_anilist_id(query))
+            if not anilist_id:
+                return ok({"slug": slug, "backdrop": ""})
+            await set_browse_cache(id_key, {"anilist_id": anilist_id})
+        url = await loop.run_in_executor(None, lambda: al.hd_backdrop(anilist_id))
+        data = {"slug": slug, "backdrop": url}
+        await set_browse_cache(cache_key, data)
+        return ok(data)
+    except Exception as e:
+        return fail(str(e))
+
 @app.get("/api/anime/{slug}/relations")
 async def anime_relations_endpoint(slug: str, title: str = Query("")):
     """Ambil daftar season/prekuel/sekuel terkait untuk anime yang sedang dibuka."""

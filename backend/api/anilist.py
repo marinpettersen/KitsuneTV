@@ -675,6 +675,23 @@ def get_anime_cover_and_banner(title_or_query: str) -> dict:
     return {"banner": "", "cover": "", "title_romaji": "", "title_english": "", "title_native": ""}
 
 
+ANIZIP_URL = "https://api.ani.zip/mappings"
+
+
+def hd_backdrop(anilist_id: int) -> str:
+    """URL fanart 16:9 (TheTVDB lewat ani.zip) untuk satu id AniList; "" bila tidak ada.
+    Banner AniList hanya 1900x400, terlalu pendek untuk latar satu layar."""
+    r = _get_al_client().get(ANIZIP_URL, params={"anilist_id": int(anilist_id)})
+    if r.status_code == 404:
+        return ""
+    r.raise_for_status()
+    for img in r.json().get("images") or []:
+        url = img.get("url") or ""
+        if img.get("coverType") == "Fanart" and url.startswith("https://"):
+            return url
+    return ""
+
+
 def search_anime_metadata(search_query: str, per_page: int = 12) -> list:
     """Cari metadata anime (season, year, title, idMal) dari AniList untuk memperkaya hasil pencarian."""
     if not search_query or not search_query.strip() or _is_rate_limited():

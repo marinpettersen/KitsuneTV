@@ -4,6 +4,7 @@ import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.view.View;
 
 import androidx.recyclerview.widget.RecyclerView;
@@ -145,5 +146,34 @@ public abstract class TvRenderBase extends RenderBase {
         ActivityController<MainActivity> ctl = open(t, "modern");
         shot(ctl.get(), t + "-08-modern");
         ctl.pause().stop().destroy();
+    }
+
+    /** Detail TV dengan tiga sumber gambar: latar HD 16:9, banner lebar AniList, dan poster saja. */
+    void detail(String t) throws Exception {
+        theme(t);
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false);
+        String img = "http://127.0.0.1:8767/img/";
+        for (String art : new String[]{"hd", "banner", "poster"}) {
+            System.setProperty("backdrop.kini", art.equals("hd") ? System.getProperty("backdrop", img + "bd_detail.png") : "");
+            Intent i = new Intent(ApplicationProvider.getApplicationContext(), DetailActivity.class)
+                    .putExtra("slug", "black-clover").putExtra("title", "Black Clover")
+                    .putExtra("poster", System.getProperty("poster", img + "poster_bc.png"))
+                    .putExtra("type", "TV").putExtra("eps", "170").putExtra("score", 7.9)
+                    .putExtra("studio", "Studio Pierrot").putExtra("season", "Fall 2017").putExtra("status", "finished")
+                    .putExtra("genres", "[\"Action\",\"Fantasy\",\"Comedy\"]")
+                    .putExtra("synopsis", "Asta lahir tanpa sedikit pun kekuatan sihir di dunia tempat sihir adalah segalanya. "
+                            + "Bersama rivalnya, Yuno, ia bertekad menjadi Kaisar Penyihir dan membuktikan bahwa tekad bisa mengalahkan takdir.");
+            if (!art.equals("poster")) i.putExtra("banner", System.getProperty("banner", img + "bl_detail.png"));
+            ActivityController<DetailActivity> ctl = Robolectric.buildActivity(DetailActivity.class, i).setup();
+            settle(5000);
+            shot(ctl.get(), t + "-10-detail-" + art);
+            RecyclerView similar = ctl.get().findViewById(R.id.rv_detail_similar);
+            if (art.equals("hd") && similar.getChildCount() > 0) {
+                similar.getChildAt(0).requestFocus();
+                settle(800);
+                shot(ctl.get(), t + "-11-detail-mirip");
+            }
+            ctl.pause().stop().destroy();
+        }
     }
 }

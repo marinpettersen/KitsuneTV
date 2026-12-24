@@ -29,6 +29,7 @@ android {
       all {
         systemProperty 'robolectric.graphicsMode', 'NATIVE'
         systemProperty 'shotdir', project.findProperty("hasil") ?: "${buildDir}/shots"
+        ['banner', 'poster', 'backdrop'].each { if (project.hasProperty(it)) systemProperty it, project.property(it) }
         maxHeapSize = '2g'
         maxParallelForks = 2
         systemProperty 'robolectric.pixelCopyRenderMode', 'hardware'

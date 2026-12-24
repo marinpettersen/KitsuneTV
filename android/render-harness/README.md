@@ -17,6 +17,7 @@ PNG tersimpan di `render-harness/app/build/shots`.
 
 - `-Phasil=<folder>`: simpan PNG di folder lain.
 - `-Psumber=<folder android/app/src>`: render kode dari checkout lain, untuk membandingkan sebelum dan sesudah.
+- `-Pbanner=`, `-Pposter=`, dan `-Pbackdrop=<url https>`: gambar asli untuk layar detail TV, pengganti gambar contoh.
 
 Di keluaran uji TV, baris `OK` berarti fokus sesuai harapan dan `BEDA` berarti tidak sesuai. `BEDA` tidak menggagalkan uji.
 

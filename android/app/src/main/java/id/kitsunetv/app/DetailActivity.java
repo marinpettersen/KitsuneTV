@@ -167,15 +167,11 @@ public class DetailActivity extends Activity {
         if (phone) updatePhoneStatLine();
 
         if (newTvLayout) {
-            // TV: key art besar di latar. Banner landscape bila ada, poster sebagai cadangan.
+            // TV: key art selebar layar di latar (BackdropView). Banner landscape bila ada, poster sebagai cadangan.
             String banner = getIntent().getStringExtra("banner");
             String posterHd = getIntent().getStringExtra("poster_hd");
-            boolean hasBanner = banner != null && !banner.isEmpty();
-            String art = hasBanner ? banner : (posterHd != null && !posterHd.isEmpty() ? posterHd : poster);
-            if (art != null && !art.isEmpty()) {
-                ivPoster.setAlpha(hasBanner ? 0.9f : 0.5f);
-                ImageLoader.load(art, ivPoster, 640, 360);
-            }
+            String art = banner != null && !banner.isEmpty() ? banner : (posterHd != null && !posterHd.isEmpty() ? posterHd : poster);
+            if (art != null && !art.isEmpty()) ImageLoader.load(art, ivPoster, 640, 360);
         } else if (poster != null && !poster.isEmpty()) {
             ImageLoader.load(poster, ivPoster);
         }
@@ -293,6 +289,32 @@ public class DetailActivity extends Activity {
         loadEpisodes();
         loadRelations();
         loadSimilar();
+        if (newTvLayout) loadBackdrop();
+    }
+
+    /** TV: ganti banner dengan gambar latar HD 16:9 bila judul ini punya. */
+    private void loadBackdrop() {
+        if (slug == null || slug.isEmpty()) return;
+        new Thread(() -> {
+            try {
+                String u = "http://127.0.0.1:8767/api/anime/" + URLEncoder.encode(slug, "UTF-8") + "/backdrop"
+                        + "?title=" + URLEncoder.encode(title != null ? title : "", "UTF-8");
+                HttpURLConnection conn = (HttpURLConnection) new URL(u).openConnection();
+                conn.setConnectTimeout(10000);
+                conn.setReadTimeout(30000);
+                java.io.InputStream in = conn.getInputStream();
+                String body = new String(readAllBytesCompat(in), java.nio.charset.StandardCharsets.UTF_8);
+                in.close();
+                conn.disconnect();
+                JSONObject data = new JSONObject(body).optJSONObject("data");
+                String url = data != null ? data.optString("backdrop", "") : "";
+                if (url.isEmpty()) return;
+                android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+                runOnUiThread(() -> {
+                    if (!isFinishing()) ImageLoader.load(url, ivPoster, dm.widthPixels, dm.heightPixels);
+                });
+            } catch (Exception ignored) {}
+        }).start();
     }
 
     private String trailerUrl;
@@ -395,6 +417,8 @@ public class DetailActivity extends Activity {
             float shift = section.getHeight() + 16 * getResources().getDisplayMetrics().density;
             column.animate().translationY(in ? -shift : 0f).setDuration(220).start();
             section.animate().translationY(in ? 0f : shift).setDuration(220).start();
+            // Baris episode kini berada di atas bagian gambar yang terang: redupkan gambarnya.
+            ivPoster.animate().alpha(in ? 0.2f : 1f).setDuration(220).start();
         });
     }
 
