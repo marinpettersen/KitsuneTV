@@ -518,7 +518,9 @@ public class DetailActivity extends Activity {
         int fg = focused ? Palette.bgRoot : primary ? Palette.onAccent : Palette.text;
         int bg = focused ? Palette.text : primary ? Palette.accent : Palette.surfaceElevated;
         b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(bg));
-        b.setStrokeWidth(0);
+        // Garis tepi tipis: di mode terang warna pil hampir sama dengan selubung gambar latar.
+        b.setStrokeWidth(focused || primary ? 0 : Math.round(b.getResources().getDisplayMetrics().density));
+        b.setStrokeColor(android.content.res.ColorStateList.valueOf(Palette.border));
         b.setTextColor(fg);
         b.setIconTint(android.content.res.ColorStateList.valueOf(fg));
     }

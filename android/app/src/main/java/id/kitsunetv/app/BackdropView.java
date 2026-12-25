@@ -232,30 +232,38 @@ public class BackdropView extends AppCompatImageView {
         canvas.drawRect(art, paint);
 
         if (!strip) {
-            int root = Palette.bgRoot, veil = Palette.light ? 0xD8 : 0xC4;
-            paint.setShader(new LinearGradient(0, 0, w * 0.8f, 0,
-                    new int[]{Palette.alpha(root, veil), Palette.alpha(root, veil - 0x10),
-                            Palette.alpha(root, 0x70), Palette.alpha(root, 0)},
-                    new float[]{0f, 0.45f, 0.72f, 1f}, Shader.TileMode.CLAMP));
+            int root = Palette.bgRoot;
+            boolean light = Palette.light;
+            // Selubung kiri: penuh di belakang judul dan sinopsis, lalu menipis perlahan sampai tepi kanan.
+            paint.setShader(ease(w * 0.3f, 0, w * (light ? 0.92f : 0.95f), 0, root, light ? 0xEE : 0xC4, 0));
             canvas.drawRect(full, paint);
             // Poster setinggi layar melewati baris episode; bagian bawahnya diredam agar teks di sana terbaca.
             if (portrait || floorAlways) {
-                // Mode terang: selubung penuh lebih tinggi supaya hitungan judul di kanan terbaca di atas gambar gelap.
-                float rise = Palette.light && floorAlways ? 0.08f : 0f;
-                paint.setShader(new LinearGradient(0, h * (floorStart - rise), 0, h * (floorEnd - rise),
-                        Palette.alpha(root, 0), Palette.alpha(root, Palette.light ? 0xF0 : 0xE0), Shader.TileMode.CLAMP));
+                // Mode terang: gambar gelap ke latar terang lebih mencolok, jadi jarak pudarnya lebih panjang
+                // dan selesai lebih tinggi supaya hitungan judul di kanan tetap terbaca.
+                float rise = light && floorAlways ? 0.08f : 0f, run = light && floorAlways ? 0.12f : 0f;
+                paint.setShader(ease(0, h * (floorStart - rise - run), 0, h * (floorEnd - rise), root, 0, light ? 0xF4 : 0xE0));
                 canvas.drawRect(full, paint);
             }
             if (floorAlways) {
-                // Mode terang: teks abu-abu di menu atas butuh selubung lebih tebal di atas gambar gelap.
-                paint.setShader(new LinearGradient(0, h * (Palette.light ? 0.09f : 0.05f), 0, h * (Palette.light ? 0.2f : 0.16f),
-                        Palette.alpha(root, Palette.light ? 0xE4 : 0xB8), Palette.alpha(root, 0), Shader.TileMode.CLAMP));
+                // Teks abu-abu di menu atas butuh selubung lebih tebal di mode terang.
+                paint.setShader(ease(0, h * (light ? 0.05f : 0.03f), 0, h * (light ? 0.24f : 0.2f), root, light ? 0xE4 : 0xB8, 0));
                 canvas.drawRect(full, paint);
             }
         }
         out.setHasAlpha(false); // GPU tidak perlu mencampur dengan latar di belakangnya
         out.prepareToDraw();
         return out;
+    }
+
+    /** Gradien alpha dengan awal dan akhir melandai; gradien lurus meninggalkan pita yang terlihat di kedua ujungnya. */
+    private static LinearGradient ease(float x0, float y0, float x1, float y1, int color, int from, int to) {
+        int[] colors = new int[13];
+        for (int i = 0; i < colors.length; i++) {
+            float t = i / (colors.length - 1f);
+            colors[i] = Palette.alpha(color, Math.round(from + (to - from) * t * t * (3 - 2 * t)));
+        }
+        return new LinearGradient(x0, y0, x1, y1, colors, null, Shader.TileMode.CLAMP);
     }
 
     @Override
