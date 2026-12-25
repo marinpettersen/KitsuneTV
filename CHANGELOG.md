@@ -19,6 +19,7 @@ Format versi menggunakan skema `MAJOR.MINOR.PATCH`:
 - `android/render-harness`: merender layar HP dan TV ke PNG tanpa perangkat, sekaligus memeriksa fokus D-pad di Beranda Grid TV. Tanpa kenaikan versi: hanya alat uji, tidak ikut ke APK.
 
 ### Fixed
+- Episode yang baru tayang tidak lagi gagal diputar dengan galat 502 saat server video menyimpan jawaban 404 basi untuk sebagian resolusi (contoh: Sasaki and Peeps season 2 episode 12). Proxy playlist mencoba ulang tanpa header `Origin` bila server menolak, di desktop, web, dan Android. Kenaikan PATCH dilakukan saat rilis berikutnya.
 - TV, Jelajah: kartu yang dipilih kini hanya dibingkai di posternya, sesuai desain. Kotak abu-abu di area judul, bayangan, dan gradasi putih di dasar poster mode terang sudah hilang.
 - TV, kartu yang dipilih: gambar tidak lagi mengintip di luar lengkung bingkai pada keempat sudut.
 - TV, baris Beranda: kartu yang dipilih tidak lagi terpotong di tepi atas dan bawah baris.
