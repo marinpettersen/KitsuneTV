@@ -392,7 +392,14 @@ public class DetailActivity extends Activity {
     private void setupTvSimilarSlide(View section, RecyclerView rv) {
         final View column = findViewById(R.id.layout_detail_tv_column);
         if (column == null) return;
-        section.post(() -> section.setTranslationY(section.getHeight() + 16 * getResources().getDisplayMetrics().density));
+        // Sebagian jarak tepi dijadikan padding: kartu yang membesar saat dipilih tidak terpotong di kiri dan bawah.
+        final int room = Math.round(10 * getResources().getDisplayMetrics().density);
+        final ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) section.getLayoutParams();
+        lp.setMarginStart(lp.getMarginStart() - room);
+        lp.bottomMargin -= room;
+        section.setLayoutParams(lp);
+        section.setPadding(room, section.getPaddingTop(), 0, room);
+        section.post(() -> section.setTranslationY(section.getHeight() + lp.bottomMargin));
         // Turun dari baris episode ke kartu pertama "Mirip dengan ini".
         if (rvEpisodes != null) rvEpisodes.setNextFocusDownId(R.id.rv_detail_similar);
         rv.setNextFocusUpId(R.id.rv_episodes);
@@ -400,7 +407,7 @@ public class DetailActivity extends Activity {
             boolean in = newF != null && isDescendant(section, newF);
             if (in == similarShown) return;
             similarShown = in;
-            float shift = section.getHeight() + 16 * getResources().getDisplayMetrics().density;
+            float shift = section.getHeight() + lp.bottomMargin;
             column.animate().translationY(in ? -shift : 0f).setDuration(220).start();
             section.animate().translationY(in ? 0f : shift).setDuration(220).start();
             // Baris episode kini berada di atas bagian gambar yang terang: redupkan gambarnya.

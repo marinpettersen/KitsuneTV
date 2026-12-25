@@ -760,9 +760,12 @@
 
                 <LinearLayout
                     android:id="@+id/layout_hero_info"
-                    android:layout_width="480dp"
+                    android:clipChildren="false"
+                    android:layout_width="492dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
+                    android:paddingStart="12dp"
+                    android:paddingBottom="6dp"
+                    android:clipToPadding="false"
                     android:layout_marginTop="20dp"
                     android:orientation="vertical">
 
@@ -806,6 +809,7 @@
                         android:textSize="13sp" />
 
                     <LinearLayout
+                        android:clipChildren="false"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="14dp"

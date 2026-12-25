@@ -137,7 +137,8 @@ public class TvFocusHelper {
     private static final Object NO_FOREGROUND = new Object();
 
     public static void attachCardFocus(final MaterialCardView card) {
-        attachFocusScale(card, 1.07f, 6f);
+        // Tanpa bayangan: baris Beranda memotongnya menjadi tepi keras, terutama di tema terang.
+        attachFocusScale(card, 1.07f, 0f);
     }
 
     /**
