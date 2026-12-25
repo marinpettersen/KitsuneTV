@@ -16,7 +16,7 @@ Format versi menggunakan skema `MAJOR.MINOR.PATCH`:
 ## [Unreleased]
 
 ### Added
-- Pilihan sumber streaming di Menu (TV dan HP): daftar HiAnime, Otakudesu, AniChan, dan ani.pm yang terbuka langsung di dalam Menu, dengan tanda pada sumber yang dipakai, menggantikan tombol yang berputar satu per satu.
+- Pilihan sumber streaming di Menu: empat tombol (HiAnime, Otakudesu, AniChan, ani.pm) yang selalu terlihat, sejajar di TV dan dua kolom di HP, menggantikan tombol yang berputar satu per satu.
 - `android/render-harness`: merender layar HP dan TV ke PNG tanpa perangkat, sekaligus memeriksa fokus D-pad di Beranda Grid TV. Tanpa kenaikan versi: hanya alat uji, tidak ikut ke APK.
 
 ### Fixed

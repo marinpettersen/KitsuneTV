@@ -172,36 +172,34 @@ public abstract class TvRenderBase extends RenderBase {
         ctl.pause().stop().destroy();
     }
 
-    /** Pilihan sumber streaming yang terbuka di dalam Menu. */
+    /** Pilihan sumber streaming: tombol sejajar di dalam Menu. */
     void sumber(String t) throws Exception {
         ActivityController<MainActivity> ctl = open(t, "modern");
         MainActivity a = ctl.get();
         a.findViewById(R.id.btn_toggle_menu).performClick();
         settle(1000);
         android.app.Dialog menu = org.robolectric.shadows.ShadowDialog.getLatestDialog();
-        View row = menu.findViewById(R.id.cmd_item_source);
-        row.requestFocus();
-        row.performClick();
-        settle(1000);
         View decor = menu.getWindow().getDecorView();
-        android.view.ViewGroup opts = (android.view.ViewGroup) decor.findViewWithTag("source_options");
-        System.out.println("SUMBER fokus di pilihan aktif " + (decor.findFocus() == opts.getChildAt(0)));
-        System.out.println("SUMBER dialog terakhir masih Menu " + (org.robolectric.shadows.ShadowDialog.getLatestDialog() == menu));
-        shot(a, t + "-20-sumber-terbuka", menu);
-        opts.getChildAt(1).requestFocus();
+        menu.findViewById(R.id.cmd_item_tvmenu).requestFocus();
+        settle(300);
+        View n = decor.findFocus().focusSearch(View.FOCUS_DOWN);
+        n.requestFocus(View.FOCUS_DOWN);
         settle(500);
-        shot(a, t + "-21-sumber-fokus-turun", menu);
-        menu.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_BACK));
-        menu.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_BACK));
+        System.out.println("SUMBER turun mendarat di yang dipakai " + "hianime".equals(decor.findFocus().getTag()));
+        shot(a, t + "-20-sumber-dipakai-fokus", menu);
+        decor.findViewWithTag("otakudesu").requestFocus();
         settle(500);
-        System.out.println("SUMBER Kembali menutup pilihan " + (decor.findViewWithTag("source_options") == null)
-                + ", Menu tetap " + menu.isShowing() + ", fokus baris " + (decor.findFocus() == row));
-        row.performClick();
-        settle(500);
-        ((android.view.ViewGroup) decor.findViewWithTag("source_options")).getChildAt(1).performClick();
+        shot(a, t + "-21-sumber-fokus-geser", menu);
+        decor.findViewWithTag("otakudesu").performClick();
         settle(1000);
-        System.out.println("SUMBER setelah memilih: tertutup " + (decor.findViewWithTag("source_options") == null));
-        shot(a, t + "-22-menu-sumber-diganti", menu);
+        System.out.println("SUMBER dipilih " + decor.findViewWithTag("otakudesu").isSelected()
+                + ", fokus tetap " + (decor.findFocus() == decor.findViewWithTag("otakudesu")));
+        shot(a, t + "-22-sumber-diganti", menu);
+        View down = decor.findFocus().focusSearch(View.FOCUS_DOWN);
+        System.out.println("SUMBER turun ke " + (down != null && down.getId() == R.id.cmd_item_ai));
+        down.requestFocus(View.FOCUS_DOWN);
+        View up = down.focusSearch(View.FOCUS_UP);
+        System.out.println("SUMBER naik kembali ke yang dipakai " + (up != null && "otakudesu".equals(up.getTag())));
         ctl.pause().stop().destroy();
     }
 

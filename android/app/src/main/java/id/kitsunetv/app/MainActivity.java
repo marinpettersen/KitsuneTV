@@ -2908,11 +2908,8 @@ public class MainActivity extends Activity {
             showCommandOutput("> kitsunetv$ Silakan tentukan musim & tahun lalu tekan Enter", false);
         });
 
-        dialog.findViewById(R.id.cmd_item_source).setOnClickListener(v -> toggleSourceOptions(dialog, v));
-        TextView srcDesc = dialog.findViewById(R.id.tv_source_desc);
-        if (srcDesc != null) {
-            srcDesc.setText("Sekarang: " + sourceLabel(isAnipmSourcePreferred() ? "anipm" : currentPreferredSource)
-                    + " · urutan HiAnime → Otakudesu → AniChan → ani.pm");
+        View srcRow = dialog.findViewById(R.id.cmd_item_source);
+        if (srcRow != null) {
             // Sumber tersimpan di backend, agar siklus mulai dari posisi yang benar.
             new Thread(() -> {
                 try {
@@ -2927,13 +2924,7 @@ public class MainActivity extends Activity {
                     String pref = new JSONObject(sb.toString()).optJSONObject("data").optString("preferred_source", "hianime");
                     runOnUiThread(() -> {
                         currentPreferredSource = pref;
-                        View srcBadge = dialog.getWindow() != null
-                                ? dialog.getWindow().getDecorView().findViewWithTag("tv_src_badge") : null;
-                        if (srcBadge instanceof TextView) {
-                            updateMenuSourceValue(dialog);
-                        }
-                        srcDesc.setText("Sekarang: " + sourceLabel(isAnipmSourcePreferred() ? "anipm" : pref)
-                                + " · urutan HiAnime → Otakudesu → AniChan → ani.pm");
+                        refreshSourceChips(dialog);
                     });
                 } catch (Exception ignored) {}
             }).start();
@@ -3130,6 +3121,7 @@ public class MainActivity extends Activity {
             }
         }
         if (TvFocusHelper.isTv(this)) restyleTvMenu(dialog);
+        addSourceChips(dialog);
 
         dialog.show();
     }
@@ -3174,41 +3166,6 @@ public class MainActivity extends Activity {
         list.setPadding(0, 0, dpToPx(8), 0); // batang gulir tidak menimpa cincin fokus
         addTvMenuGroup(list, "Tampilan", tampilan, items, true);
         addTvMenuGroup(list, "Sumber streaming", sumber, items, false);
-
-        // Nilai sumber aktif sebagai pil, lalu rantai urutan fallback.
-        View src = items.get(R.id.cmd_item_source);
-        if (src instanceof ViewGroup && ((ViewGroup) src).getChildAt(0) instanceof ViewGroup) {
-            TextView badge = new TextView(this);
-            badge.setTag("tv_src_badge");
-            badge.setText(sourceLabel(isAnipmSourcePreferred() ? "anipm" : currentPreferredSource) + "  ▾");
-            styleTvMenuPill(badge, Palette.accent);
-            ((ViewGroup) ((ViewGroup) src).getChildAt(0)).addView(badge);
-        }
-        LinearLayout chain = new LinearLayout(this);
-        chain.setOrientation(LinearLayout.HORIZONTAL);
-        chain.setGravity(Gravity.CENTER_VERTICAL);
-        chain.setPadding(dpToPx(12), dpToPx(4), dpToPx(12), dpToPx(8));
-        TextView chainLabel = new TextView(this);
-        chainLabel.setText("Urutan sumber");
-        chainLabel.setTextColor(Palette.textMuted);
-        chainLabel.setTextSize(12);
-        chainLabel.setPadding(0, 0, dpToPx(12), 0);
-        chain.addView(chainLabel);
-        String[] order = {"HiAnime", "Otakudesu", "AniChan", "ani.pm"};
-        for (int i = 0; i < order.length; i++) {
-            if (i > 0) {
-                TextView arrow = new TextView(this);
-                arrow.setText("→");
-                arrow.setTextColor(Palette.textHint);
-                arrow.setPadding(dpToPx(6), 0, dpToPx(6), 0);
-                chain.addView(arrow);
-            }
-            TextView p = new TextView(this);
-            p.setText(order[i]);
-            styleTvMenuPill(p, Palette.textSecondary);
-            chain.addView(p);
-        }
-        list.addView(chain);
 
         addTvMenuGroup(list, "Lainnya", lainnya, items, false);
 
@@ -4129,103 +4086,133 @@ public class MainActivity extends Activity {
             {"hianime", "HiAnime", "Multi-Sub"},
             {"otakudesu", "Otakudesu", "Sub Indo"},
             {"anichan", "AniChan", "Sub Indo"},
-            {"anipm", "ani.pm", "Pemutar embed di perangkat ini"},
+            {"anipm", "ani.pm", "Embed"},
     };
 
-    /** Buka atau tutup pilihan sumber tepat di bawah barisnya, di dalam Menu (tanpa popup). */
-    private void toggleSourceOptions(Dialog menu, View sourceRow) {
+    /**
+     * Sumber streaming sebagai tombol yang selalu terlihat (tanpa popup atau buka tutup):
+     * sejajar di TV, dua kolom di HP. Menggantikan baris perintah di Menu.
+     */
+    private void addSourceChips(Dialog menu) {
+        View sourceRow = menu.findViewById(R.id.cmd_item_source);
+        if (sourceRow == null) return;
         ViewGroup parent = (ViewGroup) sourceRow.getParent();
-        View open = parent.findViewWithTag("source_options");
-        if (open != null) {
-            closeSourceOptions(menu, sourceRow);
-            return;
+        boolean tv = TvFocusHelper.isTv(this);
+        int columns = tv ? SOURCES.length : 2;
+
+        LinearLayout block = new LinearLayout(this);
+        block.setTag("source_chips");
+        block.setOrientation(LinearLayout.VERTICAL);
+        if (!tv) {
+            TextView title = new TextView(this);
+            title.setText("Sumber streaming");
+            title.setTextColor(Palette.textMuted);
+            title.setTextSize(12);
+            title.setPadding(dpToPx(4), dpToPx(8), 0, dpToPx(6));
+            block.addView(title);
         }
-        String current = isAnipmSourcePreferred() ? "anipm" : currentPreferredSource;
-        LinearLayout options = new LinearLayout(this);
-        options.setTag("source_options");
-        options.setOrientation(LinearLayout.VERTICAL);
-        options.setPadding(dpToPx(20), 0, 0, 0);
-
-        View selected = null;
-        for (String[] source : SOURCES) {
-            boolean active = source[0].equals(current);
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setBackgroundResource(R.drawable.bg_command_tag);
-            row.setPadding(dpToPx(12), dpToPx(8), dpToPx(12), dpToPx(8));
-            row.setClickable(true);
-            row.setSelected(active);
-
-            TextView name = new TextView(this);
-            name.setText(source[1]);
-            name.setTextColor(active ? Palette.accent : Palette.text);
-            name.setTextSize(14);
-            name.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
-            row.addView(name);
-            TextView note = new TextView(this);
-            note.setText(source[2]);
-            note.setTextColor(Palette.textMuted);
-            note.setTextSize(12);
-            note.setPadding(dpToPx(10), 0, dpToPx(8), 0);
-            row.addView(note, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-            if (active) {
-                TextView mark = new TextView(this);
-                mark.setText("Dipakai");
-                styleTvMenuPill(mark, Palette.accent);
-                row.addView(mark);
-                selected = row;
+        LinearLayout line = null;
+        for (int i = 0; i < SOURCES.length; i++) {
+            if (i % columns == 0) {
+                line = new SourceLine(this);
+                block.addView(line, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             }
-            TvFocusHelper.attachFocusScale(row, 1f, 0f);
-            row.setOnClickListener(v -> {
-                if (!source[0].equals(current)) switchDefaultSource(source[0]);
-                closeSourceOptions(menu, sourceRow);
+            String key = SOURCES[i][0];
+            LinearLayout chip = new LinearLayout(this);
+            chip.setTag(key);
+            chip.setOrientation(LinearLayout.VERTICAL);
+            chip.setGravity(Gravity.CENTER);
+            chip.setMinimumHeight(dpToPx(48));
+            chip.setPadding(dpToPx(4), dpToPx(8), dpToPx(4), dpToPx(8));
+            for (int k = 0; k < 2; k++) {
+                TextView t = new TextView(this);
+                t.setGravity(Gravity.CENTER);
+                t.setSingleLine(true);
+                t.setTextSize(k == 0 ? 14 : 11);
+                if (k == 0) t.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+                chip.addView(t, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            }
+            chip.setClickable(true);
+            TvFocusHelper.attachFocusScale(chip, 1f, 0f);
+            chip.setOnClickListener(v -> {
+                if (key.equals(activeSource())) return;
+                switchDefaultSource(key);
+                refreshSourceChips(menu);
             });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            lp.bottomMargin = dpToPx(4);
-            options.addView(row, lp);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            if (i % columns < columns - 1) lp.setMarginEnd(dpToPx(6));
+            lp.bottomMargin = dpToPx(6);
+            line.addView(chip, lp);
         }
-        parent.addView(options, parent.indexOfChild(sourceRow) + 1);
-        updateMenuSourceValue(menu);
+        TextView note = new TextView(this);
+        note.setText("Kalau gagal, pindah otomatis ke sumber berikutnya");
+        note.setTextColor(Palette.textMuted);
+        note.setTextSize(12);
+        note.setPadding(dpToPx(4), dpToPx(2), 0, dpToPx(tv ? 0 : 8));
+        block.addView(note);
 
-        // Kembali menutup pilihan dulu, baru Menu.
-        menu.setOnKeyListener((d, keyCode, event) -> {
-            if (keyCode != android.view.KeyEvent.KEYCODE_BACK
-                    || parent.findViewWithTag("source_options") == null) return false;
-            if (event.getAction() == android.view.KeyEvent.ACTION_UP) closeSourceOptions(menu, sourceRow);
-            return true;
-        });
-        final View start = selected;
-        options.post(() -> {
-            if (start != null) start.requestFocus();
-            // Gulir agar barisnya naik ke atas dan keempat pilihan terlihat sekaligus.
-            if (parent.getParent() instanceof android.widget.ScrollView) {
-                ((android.widget.ScrollView) parent.getParent())
-                        .smoothScrollTo(0, Math.max(0, sourceRow.getTop() - dpToPx(8)));
+        sourceRow.setVisibility(View.GONE);
+        parent.addView(block, parent.indexOfChild(sourceRow) + 1);
+        refreshSourceChips(menu);
+    }
+
+    private String activeSource() {
+        return isAnipmSourcePreferred() ? "anipm" : currentPreferredSource;
+    }
+
+    /** Terisi = sedang dipakai, garis tepi tebal = fokus remote. Keduanya tetap terbaca saat bertumpuk. */
+    private void refreshSourceChips(Dialog menu) {
+        String current = activeSource();
+        for (String[] source : SOURCES) {
+            View decor = menu.getWindow() != null ? menu.getWindow().getDecorView() : null;
+            View found = decor != null ? decor.findViewWithTag(source[0]) : null;
+            if (!(found instanceof ViewGroup)) continue;
+            ViewGroup chip = (ViewGroup) found;
+            boolean active = source[0].equals(current);
+            chip.setSelected(active);
+            int fill = active ? Palette.accent : Palette.surface;
+            android.graphics.drawable.StateListDrawable bg = new android.graphics.drawable.StateListDrawable();
+            bg.addState(new int[]{android.R.attr.state_focused},
+                    chipShape(fill, active ? Palette.text : Palette.accent, 3));
+            bg.addState(new int[]{}, chipShape(fill, active ? Palette.accent : Palette.border, 1));
+            chip.setBackground(bg);
+            TextView name = (TextView) chip.getChildAt(0);
+            name.setText(source[1]);
+            name.setTextColor(active ? Palette.onAccent : Palette.text);
+            TextView note = (TextView) chip.getChildAt(1);
+            note.setText(active ? "✓ Dipakai" : source[2]);
+            note.setTextColor(active ? Palette.onAccent : Palette.textMuted);
+        }
+    }
+
+    private android.graphics.drawable.Drawable chipShape(int fill, int stroke, int widthDp) {
+        android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
+        shape.setColor(fill);
+        shape.setCornerRadius(dpToPx(8));
+        shape.setStroke(dpToPx(widthDp), stroke);
+        return shape;
+    }
+
+    /** Baris tombol sumber: fokus dari atas atau bawah selalu mendarat di sumber yang dipakai. */
+    private static final class SourceLine extends LinearLayout {
+        SourceLine(android.content.Context context) {
+            super(context);
+        }
+
+        @Override
+        public void addFocusables(java.util.ArrayList<View> views, int direction, int focusableMode) {
+            if (!hasFocus() && (direction == View.FOCUS_UP || direction == View.FOCUS_DOWN)) {
+                for (int i = 0; i < getChildCount(); i++) {
+                    if (getChildAt(i).isSelected() && getChildAt(i).isFocusable()) {
+                        views.add(getChildAt(i));
+                        return;
+                    }
+                }
             }
-        });
-    }
-
-    private void closeSourceOptions(Dialog menu, View sourceRow) {
-        ViewGroup parent = (ViewGroup) sourceRow.getParent();
-        View open = parent.findViewWithTag("source_options");
-        sourceRow.requestFocus();
-        if (open != null) parent.removeView(open);
-        updateMenuSourceValue(menu);
-    }
-
-    private void updateMenuSourceValue(Dialog menu) {
-        String label = sourceLabel(isAnipmSourcePreferred() ? "anipm" : currentPreferredSource);
-        View decor = menu.getWindow() != null ? menu.getWindow().getDecorView() : null;
-        View badge = decor != null ? decor.findViewWithTag("tv_src_badge") : null;
-        if (badge instanceof TextView) {
-            boolean open = decor.findViewWithTag("source_options") != null;
-            ((TextView) badge).setText(label + (open ? "  ▴" : "  ▾"));
+            super.addFocusables(views, direction, focusableMode);
         }
-        TextView desc = menu.findViewById(R.id.tv_source_desc);
-        if (desc != null) desc.setText("Sekarang: " + label + " · urutan HiAnime → Otakudesu → AniChan → ani.pm");
     }
 
     private void switchDefaultSource(String target) {

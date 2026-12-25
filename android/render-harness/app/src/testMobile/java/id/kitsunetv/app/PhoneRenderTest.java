@@ -160,6 +160,16 @@ public class PhoneRenderTest extends RenderBase {
             shot(ctl.get(), t + "-dialog-" + d[1], dlg);
             dlg.dismiss();
         }
+        java.lang.reflect.Method menuMethod = MainActivity.class.getDeclaredMethod("showCommandHelpDialog");
+        menuMethod.setAccessible(true);
+        menuMethod.invoke(ctl.get());
+        settle(1000);
+        android.app.Dialog menu = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        android.view.View chips = menu.getWindow().getDecorView().findViewWithTag("source_chips");
+        ((android.widget.ScrollView) chips.getParent().getParent()).scrollTo(0, chips.getTop());
+        settle(300);
+        shot(ctl.get(), t + "-dialog-menu-sumber", menu);
+        menu.dismiss();
         ctl.pause().stop().destroy();
     }
 
