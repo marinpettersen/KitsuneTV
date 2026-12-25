@@ -64,8 +64,9 @@ final class Palette {
         SharedPreferences sp = a.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         String theme = themeKey(sp);
         boolean isLight = "terang".equals(theme) && !forceDark;
-        a.setTheme(isLight ? R.style.Theme_KitsuneTV_Light
-                : "amoled".equals(theme) ? R.style.Theme_KitsuneTV_Amoled : R.style.Theme_KitsuneTV);
+        int style = isLight ? R.style.Theme_KitsuneTV_Light
+                : "amoled".equals(theme) ? R.style.Theme_KitsuneTV_Amoled : R.style.Theme_KitsuneTV;
+        a.setTheme(style);
         int idx = accentIndex(sp);
         a.getTheme().applyStyle(isLight ? ACCENT_STYLES_LIGHT[idx] : ACCENT_STYLES[idx], true);
         load(a);
@@ -82,6 +83,13 @@ final class Palette {
                 : "amoled".equals(themeKey(sp)) ? R.style.Theme_KitsuneTV_Amoled : R.style.Theme_KitsuneTV, true);
         a.getTheme().applyStyle(light ? ACCENT_STYLES_LIGHT[idx] : ACCENT_STYLES[idx], true);
         load(a);
+    }
+
+    /** Konteks bertema gelap dengan aksen pengguna, untuk tampilan yang tetap gelap di tema Terang. */
+    static Context darkContext(Activity a) {
+        Context c = new android.view.ContextThemeWrapper(a, R.style.Theme_KitsuneTV);
+        c.getTheme().applyStyle(ACCENT_STYLES[accentIndex(a.getSharedPreferences(PREFS, Context.MODE_PRIVATE))], true);
+        return c;
     }
 
     /** Baca ulang nilai Java dari tema Activity ini (tanpa setTheme). */

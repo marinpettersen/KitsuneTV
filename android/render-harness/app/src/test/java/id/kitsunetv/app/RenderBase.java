@@ -99,6 +99,7 @@ public abstract class RenderBase {
             String f = null, raw = null;
             if (!"GET".equals(m)) raw = "{\"success\":true,\"data\":{}}";
             else if (p.startsWith("/img/")) { body = image(p.substring(5)); responseCode = 200; return; }
+            else if (p.equals("/api/ping") && Boolean.getBoolean("ping.off")) throw new IOException("backend belum siap");
             else if (p.equals("/api/ping")) raw = "{\"success\":true}";
             else if (p.equals("/api/history")) f = "/fixtures/history.json";
             else if (p.equals("/api/schedule")) raw = schedule();

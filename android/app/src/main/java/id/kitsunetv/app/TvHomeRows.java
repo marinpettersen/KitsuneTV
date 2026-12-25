@@ -43,6 +43,8 @@ final class TvHomeRows {
         View sidebarTarget();
         /** true bila tab ada di menu atas: atas (bukan kiri) dari tepi beranda menuju tab aktif. */
         boolean topMenu();
+        /** Baris yang terlihat saat aplikasi dibuka sudah selesai dimuat (berhasil maupun gagal). */
+        void onFirstRowsLoaded();
     }
 
     // {judul, endpoint, "1" jika data pribadi (lokal, dimuat ulang saat kembali ke beranda)}
@@ -55,6 +57,9 @@ final class TvHomeRows {
             {"Populer", "/api/catalog?page=1", ""},
     };
     private static final int MAX_ITEMS_PER_ROW = 20;
+    /** Jumlah baris teratas ROWS yang ditunggu layar pembuka. */
+    private static final int FIRST_ROWS = 3;
+    private int firstRowsPending = 0;
 
     private static final class Row {
         final String title, endpoint;
@@ -763,15 +768,18 @@ final class TvHomeRows {
     /** Muat baris. personalOnly=true hanya menyegarkan riwayat & favorit (murah, data lokal). */
     void load(boolean personalOnly) {
         final boolean safe = host.isSafeModeEnabled();
-        for (final Row row : rows) {
+        if (!personalOnly) firstRowsPending = FIRST_ROWS;
+        for (int i = 0; i < rows.length; i++) {
+            final Row row = rows[i];
             if (personalOnly && !row.personal) continue;
+            final boolean first = !personalOnly && i < FIRST_ROWS;
             final String endpoint = row.endpoint + (row.endpoint.contains("?") ? "&" : "?") + "safe_mode=" + (safe ? "1" : "0");
             io.execute(() -> {
                 List<JSONObject> list = fetch(endpoint, safe);
-                if (list == null) return; // gagal: pertahankan isi lama
                 activity.runOnUiThread(() -> {
                     if (activity.isFinishing()) return;
-                    applyRow(row, list);
+                    if (list != null) applyRow(row, list); // gagal: pertahankan isi lama
+                    if (first && --firstRowsPending == 0) host.onFirstRowsLoaded();
                 });
             });
         }

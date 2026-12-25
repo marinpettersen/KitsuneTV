@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dibuat oleh tools/generate_splash_brand.py; jangan diedit langsung. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="288dp" android:height="288dp" android:viewportWidth="288" android:viewportHeight="288">
+    <group android:translateX="24" android:translateY="24">
+        <path android:fillColor="#E8A25C" android:pathData="M80,68 L104,92 L104,102 L75,102 Z" />
+        <path android:fillColor="#B87A3E" android:pathData="M84,78 L100,94 L88,102 Z" />
+        <path android:fillColor="#E8A25C" android:pathData="M160,68 L136,92 L136,102 L165,102 Z" />
+        <path android:fillColor="#B87A3E" android:pathData="M156,78 L140,94 L152,102 Z" />
+        <path android:fillColor="#E8A25C" android:pathData="M76.31,92 L163.69,92 L168,120 L120,172 L72,120 Z" />
+        <path android:fillColor="#F2F0EC" android:pathData="M72,120 L100,128 L120,148 L140,128 L168,120 L120,172 Z" />
+        <path android:fillColor="#17171A" android:pathData="M112,162 L128,162 L120,172 Z" />
+        <path android:fillColor="#17171A" android:pathData="M92,116 L108,122 L96,126 Z M148,116 L132,122 L144,126 Z" />
+    </group>
+</vector>

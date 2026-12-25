@@ -33,6 +33,11 @@
         <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
     </style>
 
+    <!-- Hanya untuk jendela awal MainActivity; Palette.apply menggantinya sebelum layar dibuat. -->
+    <style name="Theme.KitsuneTV.Launch">
+        <item name="android:windowBackground">@drawable/bg_launch</item>
+    </style>
+
     <!-- Mode AMOLED: hitam pekat, permukaan abu sangat gelap -->
     <style name="Theme.KitsuneTV.Amoled">
         <item name="kitBgRoot">#000000</item>
