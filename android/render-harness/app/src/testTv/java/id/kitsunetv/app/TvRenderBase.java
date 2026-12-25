@@ -148,6 +148,44 @@ public abstract class TvRenderBase extends RenderBase {
         ctl.pause().stop().destroy();
     }
 
+    /** Detail TV: Bawah/Atas berpindah satu baris, tidak melompati musim dan episode. */
+    void detailFocus() throws Exception {
+        theme("gelap");
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false);
+        Intent i = new Intent(ApplicationProvider.getApplicationContext(), DetailActivity.class)
+                .putExtra("slug", "black-clover").putExtra("title", "Black Clover").putExtra("eps", "170");
+        ActivityController<DetailActivity> ctl = Robolectric.buildActivity(DetailActivity.class, i).setup();
+        settle(5000);
+        DetailActivity a = ctl.get();
+        org.junit.Assert.assertTrue(a.findViewById(R.id.rv_detail_similar).isShown());
+        String[] rows = {"btn_quick_play", "rv_detail_seasons", "btn_sort_order", "rv_episodes", "rv_detail_similar"};
+        a.findViewById(R.id.btn_quick_play).requestFocus();
+        java.util.List<String> got = new java.util.ArrayList<>(), want = new java.util.ArrayList<>();
+        for (String r : rows) if (a.findViewById(a.getResources().getIdentifier(r, "id", a.getPackageName())).isShown()) want.add(r);
+        for (int n = want.size() - 2; n >= 0; n--) want.add(want.get(n));
+        got.add(rowOf(a, rows));
+        for (int n = 1; n < want.size(); n++) {
+            int kc = n <= want.size() / 2 ? D : U;
+            shadowOf(a).setCurrentFocus(a.getWindow().getDecorView().findFocus());
+            if (!a.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, kc))) {
+                int dir = kc == U ? View.FOCUS_UP : View.FOCUS_DOWN;
+                View f = a.getWindow().getDecorView().findFocus(), next = f == null ? null : f.focusSearch(dir);
+                if (next != null) next.requestFocus(dir);
+            }
+            settle(400);
+            got.add(rowOf(a, rows));
+        }
+        ctl.pause().stop().destroy();
+        System.out.println("    SHOT fokus " + got);
+        org.junit.Assert.assertEquals(want, got);
+    }
+
+    private static String rowOf(Activity a, String[] rows) {
+        for (View v = a.getWindow().getDecorView().findFocus(); v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null)
+            for (String r : rows) if (v.getId() == a.getResources().getIdentifier(r, "id", a.getPackageName())) return r;
+        return "lain";
+    }
+
     /** Detail TV dengan tiga sumber gambar: latar HD 16:9, banner lebar AniList, dan poster saja. */
     void detail(String t) throws Exception {
         theme(t);

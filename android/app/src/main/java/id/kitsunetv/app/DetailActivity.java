@@ -494,7 +494,34 @@ public class DetailActivity extends Activity {
             if (event.getRepeatCount() == 0) rvEpisodes.requestFocus();
             return true;
         }
+        if (newTvLayout && !similarShown && event.getAction() == KeyEvent.ACTION_DOWN
+                && (event.getKeyCode() == KeyEvent.KEYCODE_DPAD_UP || event.getKeyCode() == KeyEvent.KEYCODE_DPAD_DOWN)
+                && moveTvRow(event.getKeyCode() == KeyEvent.KEYCODE_DPAD_DOWN ? 1 : -1)) {
+            return true;
+        }
         return super.dispatchKeyEvent(event);
+    }
+
+    /**
+     * Pindah satu baris: tombol, musim, urutan/rentang, episode, "Mirip dengan ini". Pencarian fokus bawaan
+     * memakai posisi layout, dan "Mirip dengan ini" yang digeser ke bawah layar dianggap menimpa baris
+     * episode, sehingga Bawah dari "Putar" langsung melompat ke sana.
+     */
+    private boolean moveTvRow(int step) {
+        View focus = getCurrentFocus();
+        if (focus == null || btnQuickPlay == null) return false;
+        View[] rows = {(View) btnQuickPlay.getParent(), rvSeasons, (View) btnSortOrder.getParent(), rvEpisodes,
+                findViewById(R.id.rv_detail_similar)};
+        int at = rows.length - 1;
+        while (at >= 0 && (rows[at] == null || !isDescendant(rows[at], focus))) at--;
+        if (at < 0) return false;
+        for (int i = at + step; i >= 0 && i < rows.length; i += step) {
+            View row = rows[i];
+            if (row == null || !row.isShown() || row instanceof RecyclerView && ((RecyclerView) row).getChildCount() == 0) continue;
+            View target = i == 0 ? btnQuickPlay : i == 2 ? btnSortOrder : row;
+            if (target.requestFocus(step > 0 ? View.FOCUS_DOWN : View.FOCUS_UP)) return true;
+        }
+        return false;
     }
 
     private void attachTvPillFocus(View v) {

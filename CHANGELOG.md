@@ -19,6 +19,7 @@ Format versi menggunakan skema `MAJOR.MINOR.PATCH`:
 - `android/render-harness`: merender layar HP dan TV ke PNG tanpa perangkat, sekaligus memeriksa fokus D-pad di Beranda Grid TV. Tanpa kenaikan versi: hanya alat uji, tidak ikut ke APK.
 
 ### Fixed
+- Detail di TV: tombol Bawah dari "Putar" kini berpindah satu baris ke musim, urutan, lalu episode. Sebelumnya langsung melompat ke "Mirip dengan ini". Bayangan tombol yang terpotong di atas gambar latar juga dihapus. Kenaikan PATCH dilakukan saat rilis berikutnya.
 - Mode terang di HP: pilihan aktif di Filter Katalog kini terbaca, dan kolom serta tombol di Pengaturan AI dan Log Translasi mengikuti tema. Warna tetap di XML diganti token tema; di mode gelap nuansa kebiruan lama menjadi grafit netral. Kenaikan PATCH dilakukan saat rilis berikutnya.
 
 ### Changed
