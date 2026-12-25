@@ -20,6 +20,7 @@ Format versi menggunakan skema `MAJOR.MINOR.PATCH`:
 
 ### Fixed
 - Detail di TV: tombol Bawah dari "Putar" kini berpindah satu baris ke musim, urutan, lalu episode. Sebelumnya langsung melompat ke "Mirip dengan ini". Bayangan tombol yang terpotong di atas gambar latar juga dihapus. Kenaikan PATCH dilakukan saat rilis berikutnya.
+- Beranda HP: geseran banner sorotan kini mengikuti jari dan kartu sebelahnya ikut terlihat, lengkap dengan gambarnya. Sebelumnya kartu hanya bergerak sepertiga jarak jari lalu isinya berganti mendadak. Titik penanda ikut bergerak. Kenaikan PATCH dilakukan saat rilis berikutnya.
 - TV, Jelajah: kartu yang dipilih kini hanya dibingkai di posternya, sesuai desain. Kotak abu-abu di area judul, bayangan, dan gradasi putih di dasar poster mode terang sudah hilang.
 - TV, kartu yang dipilih: gambar tidak lagi mengintip di luar lengkung bingkai pada keempat sudut.
 - TV, baris Beranda: kartu yang dipilih tidak lagi terpotong di tepi atas dan bawah baris.

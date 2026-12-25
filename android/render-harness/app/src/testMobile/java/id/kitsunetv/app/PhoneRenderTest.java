@@ -72,6 +72,52 @@ public class PhoneRenderTest extends RenderBase {
         ctl.pause().stop().destroy();
     }
 
+    /** Kartu sorotan mengikuti jari satu banding satu, kartu sebelah sudah terisi, lalu berhenti pas satu halaman. */
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-port-xhdpi")
+    public void heroSwipe() throws Exception {
+        theme("gelap");
+        ActivityController<MainActivity> ctl = Robolectric.buildActivity(MainActivity.class).setup();
+        MainActivity a = ctl.get();
+        settle(5000);
+        RecyclerView rv = a.findViewById(R.id.rv_hero_pager);
+        View first = pageAt(rv, 0);
+        String title = titleOf(first), next = titleOf(pageAt(rv, 1));
+        org.junit.Assert.assertNotEquals(title, next);
+        int start = first.getLeft(), y = rv.getHeight() / 3, x = rv.getWidth() - 40;
+        long t = android.os.SystemClock.uptimeMillis();
+        touch(rv, t, 0, android.view.MotionEvent.ACTION_DOWN, x, y);
+        for (int i = 1; i <= 10; i++) touch(rv, t, i * 16, android.view.MotionEvent.ACTION_MOVE, x - 30 * i, y);
+        int at = first.getLeft();
+        touch(rv, t, 176, android.view.MotionEvent.ACTION_MOVE, x - 400, y);
+        org.junit.Assert.assertEquals("ikut jari 1:1", 100, at - first.getLeft());
+        org.junit.Assert.assertTrue(start - at > 200);
+        shot(a, "gelap-beranda-geser");
+        touch(rv, t, 192, android.view.MotionEvent.ACTION_MOVE, x - 440, y);
+        touch(rv, t, 200, android.view.MotionEvent.ACTION_UP, x - 440, y);
+        settle(1500);
+        org.junit.Assert.assertEquals(next, titleOf(pageAt(rv, 0)));
+        org.junit.Assert.assertEquals(start, pageAt(rv, 0).getLeft());
+        shot(a, "gelap-beranda-sesudah-geser");
+        ctl.pause().stop().destroy();
+    }
+
+    private static void touch(View v, long down, long after, int action, float x, float y) {
+        android.view.MotionEvent e = android.view.MotionEvent.obtain(down, down + after, action, x, y, 0);
+        v.dispatchTouchEvent(e);
+        e.recycle();
+    }
+
+    /** Halaman yang tampil (0) atau tetangganya. */
+    private static View pageAt(RecyclerView rv, int offset) {
+        View mid = rv.findChildViewUnder(rv.getWidth() / 2f, rv.getHeight() / 2f);
+        return rv.findViewHolderForAdapterPosition(rv.getChildAdapterPosition(mid) + offset).itemView;
+    }
+
+    private static String titleOf(View page) {
+        return ((android.widget.TextView) page.findViewById(R.id.tv_hero_title)).getText().toString();
+    }
+
     // ------------------------------------------------------------------ detail
 
     @Test
