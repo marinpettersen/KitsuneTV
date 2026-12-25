@@ -72,6 +72,54 @@ public class PhoneRenderTest extends RenderBase {
         ctl.pause().stop().destroy();
     }
 
+    /** Buka pertama: semua baris katalog habis waktu, kerangka tampil, lalu baris terisi tanpa membuka ulang aplikasi. */
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-port-xhdpi")
+    public void berandaCobaLagiGelap() throws Exception { cobaLagi("gelap"); }
+
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-port-xhdpi")
+    public void berandaCobaLagiTerang() throws Exception { cobaLagi("terang"); }
+
+    private void cobaLagi(String t) throws Exception {
+        theme(t);
+        gagal(100);
+        System.setProperty("kosong./api/history", "100");
+        System.setProperty("kosong./api/bookmarks", "100");
+        ActivityController<MainActivity> ctl = Robolectric.buildActivity(MainActivity.class).setup();
+        MainActivity a = ctl.get();
+        try {
+            settle(5000);
+            shot(a, t + "-beranda-memuat");
+            org.junit.Assert.assertTrue(barisTampil(a).isEmpty());
+            gagal(0);
+            maju(35000);
+            shot(a, t + "-beranda-setelah-coba-lagi");
+            org.junit.Assert.assertEquals(java.util.Arrays.asList("Tayang hari ini", "Musim ini", "Masih tayang", "Populer"), barisTampil(a));
+            org.junit.Assert.assertTrue(((java.util.List<?>) field(field(a, "tvHome"), "waiting")).isEmpty());
+        } finally {
+            gagal(0);
+            System.clearProperty("kosong./api/history");
+            System.clearProperty("kosong./api/bookmarks");
+            ctl.pause().stop().destroy();
+        }
+    }
+
+    /** Jadwal kosong karena sumbernya gagal dicoba lagi; memuat setelah layar ditutup tidak membuat aplikasi berhenti. */
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-port-xhdpi")
+    public void berandaKosongDanDitutup() throws Exception {
+        theme("gelap");
+        System.setProperty("kosong./api/schedule", "1");
+        ActivityController<MainActivity> ctl = Robolectric.buildActivity(MainActivity.class).setup();
+        MainActivity a = ctl.get();
+        settle(3000);
+        maju(4000);
+        org.junit.Assert.assertTrue(barisTampil(a).contains("Tayang hari ini"));
+        ctl.pause().stop().destroy();
+        ((TvHomeRows) field(a, "tvHome")).load(false);
+    }
+
     /** Kartu sorotan mengikuti jari satu banding satu, kartu sebelah sudah terisi, lalu berhenti pas satu halaman. */
     @Test
     @Config(qualifiers = "w360dp-h800dp-port-xhdpi")

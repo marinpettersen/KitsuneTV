@@ -10,4 +10,6 @@ public class TvGelapTest extends TvRenderBase {
     @Test public void detail() throws Exception { detail("gelap"); }
     @Test public void detailFocus() throws Exception { super.detailFocus(); }
     @Test public void bingkaiFokus() throws Exception { bingkai("gelap"); }
+    @Test public void cobaLagi() throws Exception { cobaLagi("gelap"); }
+    @Test public void pasangBaru() throws Exception { pasangBaru("gelap"); }
 }

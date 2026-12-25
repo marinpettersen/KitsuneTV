@@ -142,6 +142,61 @@ public abstract class TvRenderBase extends RenderBase {
         ctl.pause().stop().destroy();
     }
 
+    /** Buka pertama dengan katalog habis waktu: kerangka tidak bisa difokus, fokus tidak pindah saat baris masuk. */
+    void cobaLagi(String t) throws Exception {
+        for (String layout : new String[]{"modern", "grid", "klasik"}) {
+            gagal(100);
+            ActivityController<MainActivity> ctl = open(t, layout);
+            MainActivity a = ctl.get();
+            shot(a, t + "-13-memuat-" + layout);
+            System.out.println("FOKUS MEMUAT " + focusName(a));
+            key(a, "Bawah", D, "");
+            key(a, "Bawah", D, "");
+            key(a, "Bawah", D, "");
+            String before = focusName(a);
+            org.junit.Assert.assertFalse("fokus di kerangka: " + before, before.startsWith("RecyclerView") || before.startsWith("rv_"));
+            gagal(0);
+            maju(35000);
+            String after = focusName(a);
+            System.out.println("FOKUS SETELAH " + after);
+            org.junit.Assert.assertEquals(6, barisTampil(a).size());
+            org.junit.Assert.assertEquals(before.replaceAll(" kolom.*", ""), after.replaceAll(" kolom.*", ""));
+            shot(a, t + "-14-setelah-coba-lagi-" + layout);
+            ctl.pause().stop().destroy();
+        }
+    }
+
+    /** Pemasangan baru: belum ada riwayat atau favorit, jadi awalnya hanya ada kerangka. Remote tetap bisa dipakai. */
+    void pasangBaru(String t) throws Exception {
+        for (String layout : new String[]{"modern", "grid"}) {
+            gagal(100);
+            System.setProperty("kosong./api/history", "100");
+            System.setProperty("kosong./api/bookmarks", "100");
+            try {
+                ActivityController<MainActivity> ctl = open(t, layout);
+                MainActivity a = ctl.get();
+                shot(a, t + "-15-pasang-baru-" + layout);
+                for (int k : new int[]{D, D, R_, L, U}) {
+                    key(a, "tombol " + k, k, "");
+                    String f = focusName(a);
+                    org.junit.Assert.assertFalse("fokus di kerangka: " + f, f.startsWith("RecyclerView") || f.startsWith("rv_") || f.startsWith("TIDAK"));
+                }
+                gagal(0);
+                maju(35000);
+                org.junit.Assert.assertEquals(4, barisTampil(a).size());
+                a.findViewById(R.id.btn_tab_beranda).requestFocus();
+                key(a, "Bawah", D, layout.equals("grid") ? "BENTO besar" : "btn_hero_play");
+                key(a, "Bawah", D, "BARIS");
+                shot(a, t + "-16-pasang-baru-terisi-" + layout);
+                ctl.pause().stop().destroy();
+            } finally {
+                gagal(0);
+                System.clearProperty("kosong./api/history");
+                System.clearProperty("kosong./api/bookmarks");
+            }
+        }
+    }
+
     /** Bingkai fokus di menu atas dan di kartu Jelajah. */
     void bingkai(String t) throws Exception {
         ActivityController<MainActivity> ctl = open(t, "modern");

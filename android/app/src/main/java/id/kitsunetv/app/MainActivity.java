@@ -5239,6 +5239,12 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onStop() {
+        super.onStop();
+        if (tvHome != null) tvHome.pause();
+    }
+
+    @Override
     protected void onDestroy() {
         if (splash != null) splash.release();
         if (tvHome != null) tvHome.release();

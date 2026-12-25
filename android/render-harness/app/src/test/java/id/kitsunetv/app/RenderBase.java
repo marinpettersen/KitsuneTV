@@ -96,6 +96,20 @@ public abstract class RenderBase {
             }
             String p = url.getPath(), q = url.getQuery() == null ? "" : url.getQuery();
             String m = getRequestMethod();
+            // -> gagal(path, n): n permintaan pertama ke path ini habis waktu, seperti saat pertama dibuka.
+            synchronized (System.getProperties()) {
+                int left = Integer.getInteger("gagal." + p, 0);
+                if (left > 0) {
+                    System.setProperty("gagal." + p, String.valueOf(left - 1));
+                    throw new java.net.SocketTimeoutException("habis waktu: " + url);
+                }
+            }
+            if (Integer.getInteger("kosong." + p, 0) > 0) {
+                System.setProperty("kosong." + p, String.valueOf(Integer.getInteger("kosong." + p) - 1));
+                body = "{\"success\":true,\"data\":{\"items\":[]}}".getBytes("UTF-8");
+                responseCode = 200;
+                return;
+            }
             String f = null, raw = null;
             if (!"GET".equals(m)) raw = "{\"success\":true,\"data\":{}}";
             else if (p.startsWith("/img/")) { body = image(p.substring(5)); responseCode = 200; return; }
@@ -154,6 +168,15 @@ public abstract class RenderBase {
             try { Thread.sleep(40); } catch (InterruptedException ignored) {}
         }
         shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    /** Majukan jam looper dengan cepat, untuk jeda panjang seperti percobaan ulang. */
+    static void maju(long ms) {
+        for (long t = 0; t < ms; t += 500) {
+            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(500));
+            try { Thread.sleep(40); } catch (InterruptedException ignored) {}
+        }
+        settle(1500);
     }
 
     static void hideBanner(Activity a) {
@@ -217,6 +240,20 @@ public abstract class RenderBase {
         java.lang.reflect.Field f = o.getClass().getDeclaredField(name);
         f.setAccessible(true);
         return f.get(o);
+    }
+
+    static final String[] KATALOG = {"/api/schedule", "/api/seasonal", "/api/catalog"};
+
+    /** Buat n permintaan pertama tiap baris katalog habis waktu. */
+    static void gagal(int n) {
+        for (String p : KATALOG) System.setProperty("gagal." + p, String.valueOf(n));
+    }
+
+    /** Judul baris Beranda yang sudah berisi. */
+    static java.util.List<String> barisTampil(Activity a) throws Exception {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (Object r : (java.util.List<?>) field(field(a, "tvHome"), "shown")) out.add((String) field(r, "title"));
+        return out;
     }
 
     static void click(Activity a, int id) {

@@ -77,6 +77,18 @@ final class PhoneHeroPager {
         return items.isEmpty();
     }
 
+    /** Kartu kosong seukuran banner selama belum ada judul. */
+    void setLoading(boolean loading, android.graphics.drawable.Drawable card) {
+        if (!loading || !items.isEmpty()) {
+            rv.setBackground(null);
+        } else if (rv.getBackground() == null) {
+            float d = activity.getResources().getDisplayMetrics().density;
+            int side = Math.round(16 * d);
+            rv.setBackground(new android.graphics.drawable.InsetDrawable(card, side, Math.round(4 * d), side, 0));
+            rv.setPadding(0, 0, 0, 0); // InsetDrawable ikut mengatur padding dan akan mempersempit kartu
+        }
+    }
+
     /** Ganti isi; judul yang sedang tampil dipertahankan bila masih ada di daftar baru. */
     void show(List<JSONObject> list, String title, boolean pool) {
         String keep = items.isEmpty() || !fromPool ? "" : TvHomeRows.slugOf(items.get(current()));

@@ -59,7 +59,11 @@ final class TvHomeRows {
     private static final int MAX_ITEMS_PER_ROW = 20;
     /** Jumlah baris teratas ROWS yang ditunggu layar pembuka. */
     private static final int FIRST_ROWS = 3;
-    private int firstRowsPending = 0;
+    /** Jeda sebelum baris yang gagal dimuat dicoba lagi; jeda terakhir dipakai seterusnya. */
+    private static final long[] RETRY_MS = {2000L, 5000L, 15000L, 30000L};
+    /** Balasan kosong bisa berarti sumbernya sedang gagal, jadi dicoba lagi sebanyak ini sebelum dianggap memang kosong. */
+    private static final int EMPTY_RETRIES = 2;
+    private static final int SKELETON_CARDS = 8;
 
     private static final class Row {
         final String title, endpoint;
@@ -67,6 +71,13 @@ final class TvHomeRows {
         final AnimeAdapter adapter;
         List<JSONObject> items = new ArrayList<>();
         Parcelable scrollState;
+        /** Permintaan yang sedang ditunggu, null bila tidak ada. Balasan dari permintaan lain diabaikan. */
+        Object request;
+        String requested = "";
+        Runnable retry;
+        int failures;
+        /** Sudah pernah selesai dicoba, berhasil maupun gagal. */
+        boolean tried;
 
         Row(String title, String endpoint, boolean personal, AnimeAdapter adapter) {
             this.title = title;
@@ -81,10 +92,13 @@ final class TvHomeRows {
     private final Host host;
     private final Row[] rows = new Row[ROWS.length];
     private final List<Row> shown = new ArrayList<>();
+    /** Baris katalog yang belum pernah berisi: tampil sebagai kerangka di bawah baris yang sudah jadi. */
+    private final List<Row> waiting = new ArrayList<>();
     private final RowsAdapter rowsAdapter = new RowsAdapter();
     private final RecyclerView.RecycledViewPool cardPool = new RecyclerView.RecycledViewPool();
     private final ExecutorService io = Executors.newFixedThreadPool(2);
     private int lastRow = 0, lastCol = 0;
+    private boolean paused = false;
 
     // Hero: anime yang sedang disorot (gambar besar, judul, info, tombol aksi).
     private final View home;
@@ -166,6 +180,7 @@ final class TvHomeRows {
         rv.setLayoutManager(lm);
         rv.setItemAnimator(null);
         rv.setAdapter(rowsAdapter);
+        rv.setFocusable(false); // tanpa kartu, daftar kosong ikut menerima fokus dan remote tampak mati
 
         rv.getViewTreeObserver().addOnGlobalFocusChangeListener((oldFocus, newFocus) -> {
             int[] pos = positionOf(newFocus);
@@ -201,6 +216,8 @@ final class TvHomeRows {
     private FrameLayout bento;
     /** 0 = sorotan besar, 1-4 = kartu kecil (kiri atas, kanan atas, kiri bawah, kanan bawah). */
     private final AnimeAdapter.AnimeViewHolder[] bentoCards = new AnimeAdapter.AnimeViewHolder[5];
+    private final View[] bentoSkeletons = new View[5];
+    private android.widget.LinearLayout heroSkeleton;
     private AnimeAdapter bentoBig, bentoSmall;
     private int lastBento = 0;
     private int wideW, wideH;
@@ -232,6 +249,7 @@ final class TvHomeRows {
         }
         rv.setAdapter(rowsAdapter);
         if (grid) bindBento();
+        showHeroPlaceholder();
     }
 
     private int px(float dp) {
@@ -263,6 +281,8 @@ final class TvHomeRows {
                 lp.topMargin = (i - 1) / 2 * (wideH + px(12)) + px(6);
             }
             h.itemView.setVisibility(View.INVISIBLE);
+            bentoSkeletons[i] = skeletonBlock(8);
+            bento.addView(bentoSkeletons[i], new FrameLayout.LayoutParams(lp));
             bento.addView(h.itemView, lp);
         }
         // Kartu besar: zoom lebih kecil agar tidak terpotong tepi.
@@ -430,6 +450,7 @@ final class TvHomeRows {
         lp.topMargin = heroCollapsed ? 0 : grid ? 2 * (wideH + px(12)) : heroEnabled ? rowsTopMargin : 0;
         rv.setLayoutParams(lp);
         showBackdrop();
+        showHeroPlaceholder();
     }
 
     /** TV: gambar hero berada di belakang seluruh layar, jadi hanya tampil bersama hero di Beranda. */
@@ -461,6 +482,7 @@ final class TvHomeRows {
         String slug = slugOf(item);
         if (heroItem != null && slug.equals(slugOf(heroItem))) return;
         heroItem = item;
+        showHeroPlaceholder();
 
         heroTitle.setText(item.optString("title", ""));
         renderChips(item);
@@ -765,27 +787,126 @@ final class TvHomeRows {
         return !shown.isEmpty();
     }
 
-    /** Muat baris. personalOnly=true hanya menyegarkan riwayat & favorit (murah, data lokal). */
+    /**
+     * Muat baris. personalOnly=true hanya menyegarkan riwayat & favorit (murah, data lokal) dan baris yang
+     * sebelumnya gagal.
+     */
     void load(boolean personalOnly) {
+        if (io.isShutdown()) return; // layar sudah ditutup, misalnya diganti saat tema berubah
+        paused = false;
+        for (Row row : rows) {
+            if (personalOnly && !row.personal && row.failures == 0) continue;
+            if (!row.personal && row.items.isEmpty() && !shown.contains(row) && !waiting.contains(row)) {
+                waiting.add(waitingIndex(row), row);
+                rowsAdapter.notifyItemInserted(shown.size() + waiting.indexOf(row));
+            }
+            row.failures = 0;
+            request(row);
+        }
+        showHeroPlaceholder();
+    }
+
+    /** Hentikan percobaan ulang selama layar tidak terlihat; load() melanjutkannya. */
+    void pause() {
+        paused = true;
+        for (Row row : rows) rv.removeCallbacks(row.retry);
+    }
+
+    private void request(Row row) {
         final boolean safe = host.isSafeModeEnabled();
-        if (!personalOnly) firstRowsPending = FIRST_ROWS;
-        for (int i = 0; i < rows.length; i++) {
-            final Row row = rows[i];
-            if (personalOnly && !row.personal) continue;
-            final boolean first = !personalOnly && i < FIRST_ROWS;
-            final String endpoint = row.endpoint + (row.endpoint.contains("?") ? "&" : "?") + "safe_mode=" + (safe ? "1" : "0");
-            io.execute(() -> {
-                List<JSONObject> list = fetch(endpoint, safe);
-                activity.runOnUiThread(() -> {
-                    if (activity.isFinishing()) return;
-                    if (list != null) applyRow(row, list); // gagal: pertahankan isi lama
-                    if (first && --firstRowsPending == 0) host.onFirstRowsLoaded();
-                });
+        final String endpoint = row.endpoint + (row.endpoint.contains("?") ? "&" : "?") + "safe_mode=" + (safe ? "1" : "0");
+        // Katalog yang sama masih ditunggu: jangan minta dua kali. Data pribadi selalu diminta ulang karena bisa baru berubah.
+        if (row.request != null && !row.personal && endpoint.equals(row.requested)) return;
+        rv.removeCallbacks(row.retry);
+        final Object request = new Object();
+        row.request = request;
+        row.requested = endpoint;
+        io.execute(() -> {
+            List<JSONObject> list = fetch(endpoint, safe);
+            activity.runOnUiThread(() -> {
+                if (row.request != request || io.isShutdown() || activity.isFinishing()) return;
+                row.request = null;
+                onLoaded(row, list);
             });
+        });
+    }
+
+    private void onLoaded(Row row, List<JSONObject> list) {
+        boolean empty = list != null && list.isEmpty() && !row.personal;
+        boolean again = list == null || (empty && row.failures < EMPTY_RETRIES);
+        if (again) {
+            // Gagal: isi lama tetap tampil. Percobaan ulang antre di belakang baris lain, dan backend
+            // biasanya sudah selesai menyiapkan data dari permintaan sebelumnya.
+            long delay = RETRY_MS[Math.min(row.failures, RETRY_MS.length - 1)];
+            row.failures++;
+            if (row.retry == null) row.retry = () -> request(row);
+            if (!paused && home.getVisibility() == View.VISIBLE) rv.postDelayed(row.retry, delay);
+            int at = waiting.indexOf(row);
+            if (at >= 0) rowsAdapter.notifyItemChanged(shown.size() + at);
+        } else {
+            row.failures = 0;
+            int at = waiting.indexOf(row);
+            if (at >= 0) {
+                waiting.remove(at);
+                rowsAdapter.notifyItemRemoved(shown.size() + at);
+            }
+            applyRow(row, list);
+        }
+        showHeroPlaceholder();
+        row.tried = true;
+        for (int i = 0; i < FIRST_ROWS; i++) if (!rows[i].tried) return;
+        host.onFirstRowsLoaded();
+    }
+
+    private int waitingIndex(Row row) {
+        int at = 0;
+        for (Row r : rows) {
+            if (r == row) break;
+            if (waiting.contains(r)) at++;
+        }
+        return at;
+    }
+
+    /** Kerangka di tempat banner HP, hero TV, dan bento sampai ada judul untuk ditampilkan. */
+    private void showHeroPlaceholder() {
+        if (heroPager != null) heroPager.setLoading(!waiting.isEmpty(), skeletonBlock(12).getBackground());
+        View info = phone ? null : home.findViewById(R.id.layout_hero_info);
+        if (info != null && heroEnabled && !heroCollapsed) {
+            // Tombol hero tanpa judul tidak berguna dan bisa mencuri fokus, jadi ikut disembunyikan.
+            info.setVisibility(heroItem != null ? View.VISIBLE : View.INVISIBLE);
+        }
+        if (info != null && heroSkeleton == null && heroItem == null && !waiting.isEmpty()) {
+            heroSkeleton = new android.widget.LinearLayout(activity);
+            heroSkeleton.setOrientation(android.widget.LinearLayout.VERTICAL);
+            int[][] blocks = {{96, 10, 24}, {320, 26, 12}, {240, 18, 14}, {140, 44, 26}}; // lebar, tinggi, jarak atas (dp)
+            for (int[] b : blocks) {
+                android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(px(b[0]), px(b[1]));
+                lp.topMargin = px(b[2]);
+                heroSkeleton.addView(skeletonBlock(b[1] == 44 ? 22 : 4), lp);
+            }
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.leftMargin = px(12);
+            ((ViewGroup) home).addView(heroSkeleton, lp);
+        }
+        if (heroSkeleton != null) {
+            heroSkeleton.setVisibility(heroEnabled && !heroCollapsed && heroItem == null && !waiting.isEmpty()
+                    ? View.VISIBLE : View.GONE);
+        }
+        for (int i = 0; bento != null && i < bentoCards.length; i++) {
+            boolean loading = bentoCards[i].itemView.getVisibility() != View.VISIBLE
+                    && waiting.contains(rowNamed(i == 0 ? "Musim ini" : "Tayang hari ini"));
+            bentoSkeletons[i].setVisibility(loading ? View.VISIBLE : View.GONE);
         }
     }
 
+    private Row rowNamed(String title) {
+        for (Row r : rows) if (r.title.equals(title)) return r;
+        return null;
+    }
+
     void release() {
+        pause();
         io.shutdownNow();
     }
 
@@ -1036,20 +1157,42 @@ final class TvHomeRows {
 
         @Override
         public long getItemId(int position) {
-            Row r = shown.get(position);
-            for (int i = 0; i < rows.length; i++) if (rows[i] == r) return i;
+            Row r = rowAt(position);
+            int id = position < shown.size() ? 0 : rows.length;
+            for (int i = 0; i < rows.length; i++) if (rows[i] == r) return id + i;
             return position;
+        }
+
+        private Row rowAt(int position) {
+            return position < shown.size() ? shown.get(position) : waiting.get(position - shown.size());
+        }
+
+        @Override
+        public int getItemViewType(int position) {
+            return position < shown.size() ? 0 : 1;
         }
 
         @NonNull
         @Override
         public RowHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             View v = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_home_row, parent, false);
-            return new RowHolder(v);
+            RowHolder h = new RowHolder(v);
+            if (viewType == 1) {
+                h.items.setRecycledViewPool(null);
+                h.items.setAdapter(new SkeletonAdapter());
+                h.items.setFocusable(false); // remote melewati kerangka
+            }
+            return h;
         }
 
         @Override
         public void onBindViewHolder(@NonNull RowHolder h, int position) {
+            if (position >= shown.size()) {
+                Row w = rowAt(position);
+                h.title.setText(w.title);
+                if (h.count != null) h.count.setText(w.failures > 1 ? "Mencoba lagi" : "Memuat");
+                return;
+            }
             Row r = shown.get(position);
             h.row = r;
             h.title.setText(r.title);
@@ -1070,8 +1213,53 @@ final class TvHomeRows {
 
         @Override
         public int getItemCount() {
-            return shown.size();
+            return shown.size() + waiting.size();
         }
+    }
+
+    /** Kartu kosong seukuran kartu asli, tanpa animasi dan tidak bisa difokus. */
+    private final class SkeletonAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+        @NonNull
+        @Override
+        public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            return new RecyclerView.ViewHolder(skeletonCard()) { };
+        }
+
+        @Override
+        public void onBindViewHolder(@NonNull RecyclerView.ViewHolder h, int position) { }
+
+        @Override
+        public int getItemCount() {
+            return SKELETON_CARDS;
+        }
+    }
+
+    private View skeletonCard() {
+        android.widget.LinearLayout card = new android.widget.LinearLayout(activity);
+        card.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int w = grid ? wideW : px(phone ? 108 : 132), side = px(grid ? 8 : phone ? 6 : 5);
+        RecyclerView.LayoutParams lp = new RecyclerView.LayoutParams(w, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.setMargins(side, grid ? px(6) : phone ? 0 : px(5), side, px(grid ? 6 : phone ? 12 : 5));
+        card.setLayoutParams(lp);
+        card.addView(skeletonBlock(phone || grid ? 8 : 10), w, grid ? wideH : px(phone ? 144 : 160));
+        if (grid) return card;
+        // Dua garis pengganti judul.
+        for (int i = 0; i < 2; i++) {
+            android.widget.LinearLayout.LayoutParams line =
+                    new android.widget.LinearLayout.LayoutParams(w * (i == 0 ? 86 : 52) / 100, px(10));
+            line.topMargin = px(i == 0 ? 10 : 8);
+            card.addView(skeletonBlock(3), line);
+        }
+        return card;
+    }
+
+    private View skeletonBlock(float radiusDp) {
+        View v = new View(activity);
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setColor(Palette.light ? Palette.border : Palette.surfaceElevated); // di mode terang permukaan terlalu dekat dengan latar
+        g.setCornerRadius(radiusDp * density);
+        v.setBackground(g);
+        return v;
     }
 
     private static void bindCount(RowHolder h, Row r) {
