@@ -112,10 +112,13 @@ public class ImageLoader {
                     }
                     if (bitmap != null) {
                         final Bitmap shown = bitmap;
-                        memoryCache.put(cacheKey, shown);
+                        // Gambar latar 1920x1080 (±8 MB) bisa mengusir semua poster; cukup dari disk.
+                        if (shown.getByteCount() / 1024 <= memoryCache.maxSize() / 4) memoryCache.put(cacheKey, shown);
                         mainHandler.post(() -> {
                             if (urlString.equals(imageView.getTag())) {
-                                if (isTv) {
+                                if (imageView instanceof BackdropView) {
+                                    imageView.setImageBitmap(shown); // menyilang sendiri
+                                } else if (isTv) {
                                     // Di Android TV: direct bitmap assignment (zero property animation overhead di UI thread)
                                     imageView.setAlpha(1.0f);
                                     imageView.setImageBitmap(shown);
@@ -127,9 +130,13 @@ public class ImageLoader {
                                 }
                             }
                         });
+                        return;
                     }
                 }
             } catch (Exception ignored) {}
+            if (imageView instanceof BackdropView) mainHandler.post(() -> {
+                if (urlString.equals(imageView.getTag())) ((BackdropView) imageView).onLoadFailed();
+            });
         });
     }
 

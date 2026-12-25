@@ -55,10 +55,11 @@ public abstract class RenderBase {
         }
     }
 
-    /** Gambar contoh buatan sendiri: nama berawalan b = banner lebar, selain itu poster tegak. */
+    /** Gambar contoh buatan sendiri: nama berawalan b = banner lebar (bl = rasio banner AniList 1900x400), selain itu poster tegak. */
     static byte[] image(String name) {
         boolean wide = name.startsWith("b");
         int w = wide ? 1280 : 460, h = wide ? 540 : 650;
+        if (name.startsWith("bl")) { w = 1900; h = 400; }
         float hue = (name.hashCode() & 0xff) * 360f / 256f;
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
@@ -108,6 +109,7 @@ public abstract class RenderBase {
             else if (p.startsWith("/api/anime/") && p.endsWith("/episodes")) f = "/fixtures/episodes.json";
             else if (p.startsWith("/api/anime/") && p.endsWith("/relations")) f = "/fixtures/relations.json";
             else if (p.startsWith("/api/anime/") && p.endsWith("/similar")) f = "/fixtures/similar.json";
+            else if (p.endsWith("/backdrop")) raw = "{\"success\":true,\"data\":{\"backdrop\":\"" + System.getProperty("backdrop.kini", "") + "\"}}";
             else if (p.equals("/api/watched")) f = "/fixtures/watched_titles.json";
             else if (p.equals("/api/progress/watched")) f = "/fixtures/watched.json";
             else raw = "{\"success\":false}";

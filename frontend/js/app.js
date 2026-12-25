@@ -1012,6 +1012,29 @@ function renderDetailCoverAndPoster(bannerUrl, posterUrl){
   }
 }
 
+// Gambar latar HD 16:9 (TheTVDB) muncul memudar di atas banner bila judul ini punya.
+function loadDetailBackdrop(){
+  var img = $("detail-hd-img");
+  if(!img) return;
+  var slug = cur.slug;
+  img.classList.remove("show");
+  img.removeAttribute("src");
+  // Backend yang baru menyala atau AniList yang sedang menolak dijawab gagal: coba lagi setelah 4 dan 12 detik.
+  (function find(attempt){
+    window.KitsuneTV.backdrop(slug, cur.title).catch(function(){ return null; }).then(function(r){
+      if(slug !== cur.slug) return;
+      if(!r || !r.success){
+        if(attempt < 2) setTimeout(function(){ if(slug === cur.slug) find(attempt + 1); }, attempt ? 12000 : 4000);
+        return;
+      }
+      var url = r.data && r.data.backdrop;
+      if(!url) return;
+      img.onload = function(){ if(slug === cur.slug) img.classList.add("show"); };
+      img.src = url;
+    });
+  })(0);
+}
+
 function updateQuickPlayBtn(){
   var btn = $("btn-quick-play");
   var lbl = $("quick-play-label");
@@ -1095,6 +1118,7 @@ function openTitle(slug,title,poster,type,epsCounter,meta){
   if(typeBadge) typeBadge.textContent = (type || cur.type || "TV SERIES").toUpperCase();
 
   renderDetailCoverAndPoster(meta && meta.banner ? meta.banner : "", cur.poster);
+  loadDetailBackdrop();
   updateQuickPlayBtn();
   if(sbView) sbView.textContent = "detail: " + (title || slug);
 

@@ -167,25 +167,22 @@ public class DetailActivity extends Activity {
         if (phone) updatePhoneStatLine();
 
         if (newTvLayout) {
-            // TV: key art besar di latar. Banner landscape bila ada, poster sebagai cadangan.
+            // TV: key art selebar layar di latar (BackdropView). Banner landscape bila ada, poster sebagai cadangan.
             String banner = getIntent().getStringExtra("banner");
             String posterHd = getIntent().getStringExtra("poster_hd");
-            boolean hasBanner = banner != null && !banner.isEmpty();
-            String art = hasBanner ? banner : (posterHd != null && !posterHd.isEmpty() ? posterHd : poster);
-            if (art != null && !art.isEmpty()) {
-                ivPoster.setAlpha(hasBanner ? 0.9f : 0.5f);
-                ImageLoader.load(art, ivPoster, 640, 360);
-            }
+            String art = banner != null && !banner.isEmpty() ? banner : (posterHd != null && !posterHd.isEmpty() ? posterHd : poster);
+            if (art != null && !art.isEmpty()) ImageLoader.load(art, ivPoster, 640, 360);
         } else if (poster != null && !poster.isEmpty()) {
             ImageLoader.load(poster, ivPoster);
         }
         if (phone) {
             // HP: banner AniList di atas, poster menumpang di kiri bawahnya.
-            android.widget.ImageView banner = findViewById(R.id.iv_detail_banner);
+            BackdropView banner = findViewById(R.id.iv_detail_banner);
+            banner.asStrip();
             String b = getIntent().getStringExtra("banner");
             String hd = getIntent().getStringExtra("poster_hd");
             String art = b != null && !b.isEmpty() ? b : (hd != null && !hd.isEmpty() ? hd : poster);
-            if (banner != null && art != null && !art.isEmpty()) ImageLoader.load(art, banner, 720, 440);
+            if (art != null && !art.isEmpty()) ImageLoader.load(art, banner, 720, 440);
             View posterBox = findViewById(R.id.layout_detail_poster);
             if (posterBox != null) posterBox.setClipToOutline(true);
             ivPoster.setClipToOutline(true);
@@ -238,7 +235,8 @@ public class DetailActivity extends Activity {
             });
             checkBookmarkStatus();
         }
-        TvFocusHelper.attachFocusScale(btnSortOrder, 1.05f, 6f);
+        // Tanpa bayangan: di atas gambar latar bayangannya terpotong menjadi pita bersudut (lihat juga activity_detail_tv.xml).
+        TvFocusHelper.attachFocusScale(btnSortOrder, 1.05f, 0f);
 
         if (newTvLayout) {
             // TV: satu baris episode horizontal di bawah layar.
@@ -293,6 +291,16 @@ public class DetailActivity extends Activity {
         loadEpisodes();
         loadRelations();
         loadSimilar();
+        if (newTvLayout) loadBackdrop(ivPoster);
+        else if (phone) loadBackdrop(findViewById(R.id.iv_detail_banner));
+    }
+
+    /** Ganti banner dengan gambar latar HD 16:9 bila judul ini punya. */
+    private void loadBackdrop(android.widget.ImageView into) {
+        BackdropView.findHd(slug, title, url -> {
+            android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+            if (!isFinishing()) ImageLoader.load(url, into, dm.widthPixels, dm.widthPixels * 9 / 16);
+        });
     }
 
     private String trailerUrl;
@@ -384,7 +392,14 @@ public class DetailActivity extends Activity {
     private void setupTvSimilarSlide(View section, RecyclerView rv) {
         final View column = findViewById(R.id.layout_detail_tv_column);
         if (column == null) return;
-        section.post(() -> section.setTranslationY(section.getHeight() + 16 * getResources().getDisplayMetrics().density));
+        // Sebagian jarak tepi dijadikan padding: kartu yang membesar saat dipilih tidak terpotong di kiri dan bawah.
+        final int room = Math.round(10 * getResources().getDisplayMetrics().density);
+        final ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) section.getLayoutParams();
+        lp.setMarginStart(lp.getMarginStart() - room);
+        lp.bottomMargin -= room;
+        section.setLayoutParams(lp);
+        section.setPadding(room, section.getPaddingTop(), 0, room);
+        section.post(() -> section.setTranslationY(section.getHeight() + lp.bottomMargin));
         // Turun dari baris episode ke kartu pertama "Mirip dengan ini".
         if (rvEpisodes != null) rvEpisodes.setNextFocusDownId(R.id.rv_detail_similar);
         rv.setNextFocusUpId(R.id.rv_episodes);
@@ -392,9 +407,11 @@ public class DetailActivity extends Activity {
             boolean in = newF != null && isDescendant(section, newF);
             if (in == similarShown) return;
             similarShown = in;
-            float shift = section.getHeight() + 16 * getResources().getDisplayMetrics().density;
+            float shift = section.getHeight() + lp.bottomMargin;
             column.animate().translationY(in ? -shift : 0f).setDuration(220).start();
             section.animate().translationY(in ? 0f : shift).setDuration(220).start();
+            // Baris episode kini berada di atas bagian gambar yang terang: redupkan gambarnya.
+            ivPoster.animate().alpha(in ? 0.2f : 1f).setDuration(220).start();
         });
     }
 
@@ -484,7 +501,34 @@ public class DetailActivity extends Activity {
             if (event.getRepeatCount() == 0) rvEpisodes.requestFocus();
             return true;
         }
+        if (newTvLayout && !similarShown && event.getAction() == KeyEvent.ACTION_DOWN
+                && (event.getKeyCode() == KeyEvent.KEYCODE_DPAD_UP || event.getKeyCode() == KeyEvent.KEYCODE_DPAD_DOWN)
+                && moveTvRow(event.getKeyCode() == KeyEvent.KEYCODE_DPAD_DOWN ? 1 : -1)) {
+            return true;
+        }
         return super.dispatchKeyEvent(event);
+    }
+
+    /**
+     * Pindah satu baris: tombol, musim, urutan/rentang, episode, "Mirip dengan ini". Pencarian fokus bawaan
+     * memakai posisi layout, dan "Mirip dengan ini" yang digeser ke bawah layar dianggap menimpa baris
+     * episode, sehingga Bawah dari "Putar" langsung melompat ke sana.
+     */
+    private boolean moveTvRow(int step) {
+        View focus = getCurrentFocus();
+        if (focus == null || btnQuickPlay == null) return false;
+        View[] rows = {(View) btnQuickPlay.getParent(), rvSeasons, (View) btnSortOrder.getParent(), rvEpisodes,
+                findViewById(R.id.rv_detail_similar)};
+        int at = rows.length - 1;
+        while (at >= 0 && (rows[at] == null || !isDescendant(rows[at], focus))) at--;
+        if (at < 0) return false;
+        for (int i = at + step; i >= 0 && i < rows.length; i += step) {
+            View row = rows[i];
+            if (row == null || !row.isShown() || row instanceof RecyclerView && ((RecyclerView) row).getChildCount() == 0) continue;
+            View target = i == 0 ? btnQuickPlay : i == 2 ? btnSortOrder : row;
+            if (target.requestFocus(step > 0 ? View.FOCUS_DOWN : View.FOCUS_UP)) return true;
+        }
+        return false;
     }
 
     private void attachTvPillFocus(View v) {
@@ -508,7 +552,9 @@ public class DetailActivity extends Activity {
         int fg = focused ? Palette.bgRoot : primary ? Palette.onAccent : Palette.text;
         int bg = focused ? Palette.text : primary ? Palette.accent : Palette.surfaceElevated;
         b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(bg));
-        b.setStrokeWidth(0);
+        // Garis tepi tipis: di mode terang warna pil hampir sama dengan selubung gambar latar.
+        b.setStrokeWidth(focused || primary ? 0 : Math.round(b.getResources().getDisplayMetrics().density));
+        b.setStrokeColor(android.content.res.ColorStateList.valueOf(Palette.border));
         b.setTextColor(fg);
         b.setIconTint(android.content.res.ColorStateList.valueOf(fg));
     }
@@ -1038,7 +1084,7 @@ public class DetailActivity extends Activity {
         btnToggleSynopsis.setText(phone ? "Selengkapnya" : "Selengkapnya ▼");
 
         if (TvFocusHelper.isTv(this)) {
-            TvFocusHelper.attachFocusScale(btnToggleSynopsis, 1.05f, 4f);
+            TvFocusHelper.attachFocusScale(btnToggleSynopsis, 1.05f, 0f);
         }
 
         View.OnClickListener toggleListener = v -> {

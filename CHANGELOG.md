@@ -19,6 +19,8 @@ Format versi menggunakan skema `MAJOR.MINOR.PATCH`:
 - `android/render-harness`: merender layar HP dan TV ke PNG tanpa perangkat, sekaligus memeriksa fokus D-pad di Beranda Grid TV. Tanpa kenaikan versi: hanya alat uji, tidak ikut ke APK.
 
 ### Fixed
+- Detail di TV: tombol Bawah dari "Putar" kini berpindah satu baris ke musim, urutan, lalu episode. Sebelumnya langsung melompat ke "Mirip dengan ini". Bayangan tombol yang terpotong di atas gambar latar juga dihapus. Kenaikan PATCH dilakukan saat rilis berikutnya.
+- Beranda HP: geseran banner sorotan kini mengikuti jari dan kartu sebelahnya ikut terlihat, lengkap dengan gambarnya. Sebelumnya kartu hanya bergerak sepertiga jarak jari lalu isinya berganti mendadak. Titik penanda ikut bergerak. Kenaikan PATCH dilakukan saat rilis berikutnya.
 - Episode yang baru tayang tidak lagi gagal diputar dengan galat 502 saat server video menyimpan jawaban 404 basi untuk sebagian resolusi (contoh: Sasaki and Peeps season 2 episode 12). Proxy playlist mencoba ulang tanpa header `Origin` bila server menolak, di desktop, web, dan Android. Kenaikan PATCH dilakukan saat rilis berikutnya.
 - TV, Jelajah: kartu yang dipilih kini hanya dibingkai di posternya, sesuai desain. Kotak abu-abu di area judul, bayangan, dan gradasi putih di dasar poster mode terang sudah hilang.
 - TV, kartu yang dipilih: gambar tidak lagi mengintip di luar lengkung bingkai pada keempat sudut.
@@ -31,6 +33,7 @@ Format versi menggunakan skema `MAJOR.MINOR.PATCH`:
 - Web dan desktop: setelan "kurangi gerakan" di sistem operasi kini berlaku untuk kartu, laci menu, dialog, toast, dan guliran otomatis (sebelumnya hanya untuk pemutar dan indikator memuat). Kenaikan PATCH dilakukan saat rilis berikutnya.
 
 ### Changed
+- Banner anime kini penuh dan memudar halus tanpa batas kotak dengan latar hitam atau putih, di detail TV, HP, web, dan desktop, serta di hero Beranda HP dan TV. Kartu besar Beranda Grid memakai gambar HD. Bila tersedia, dipakai gambar HD 16:9 dari TheTVDB (endpoint baru `/api/anime/{slug}/backdrop`, lewat ani.zip); banner AniList tampil lebih dulu lalu berganti memudar. Judul tanpa banner di detail TV menampilkan poster utuh di kanan. Di mode terang TV, sisi kiri gambar memudar ke kabut berwarna dari gambar itu sendiri, bukan ke putih polos. Tombol hero Beranda TV dan kartu "Mirip dengan ini" tidak lagi terpotong saat dipilih. Banner web dan desktop kini sampai ke tepi kanan (jalur bilah gulir di jendela detail disembunyikan, isinya tetap bisa digulir), dan pencarian gambar HD tidak lagi mengantre di belakang pencarian sumber video. Panah tombol Kembali di TV mengikuti tema, dan teks tombol "Urut 1 – N" tidak lagi berisiko terpotong. Kenaikan PATCH dilakukan saat rilis berikutnya.
 - Banner KitsuneTV di layar utama Android TV: tulisan kini tebal dan sekitar 1,5 kali lebih tinggi, di bawah logo rubah dan rata tengah, sehingga terbaca dari jauh. Latar kini abu-abu agar tepi kartu terlihat di dok launcher yang gelap. Sebelumnya tulisan kecil dan menempel ke tepi kanan. Banner dirender oleh `tools/generate_tv_banner.py`. Kenaikan PATCH dilakukan saat rilis berikutnya.
 - Tautan unduhan APK di README diarahkan ke rilis publik 0.1.0. Tanpa kenaikan versi: hanya dokumentasi.
 

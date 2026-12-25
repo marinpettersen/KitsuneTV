@@ -29,12 +29,11 @@
                 android:layout_width="match_parent"
                 android:layout_height="220dp">
 
-                <ImageView
+                <id.kitsunetv.app.BackdropView
                     android:id="@+id/iv_detail_banner"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:importantForAccessibility="no"
-                    android:scaleType="centerCrop" />
+                    android:importantForAccessibility="no" />
 
                 <View
                     android:layout_width="match_parent"

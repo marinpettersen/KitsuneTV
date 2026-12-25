@@ -1,13 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_root">
+
+<!-- Gambar hero Beranda: selebar layar di belakang menu atas dan baris kartu, memudar ke versi buramnya sendiri -->
+<id.kitsunetv.app.BackdropView
+    android:id="@+id/iv_hero_backdrop"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:importantForAccessibility="no"
+    android:visibility="gone" />
+
+<LinearLayout
     android:id="@+id/layout_tv_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:focusableInTouchMode="true"
-    android:clipToPadding="false"
-    android:background="@color/bg_root">
+    android:clipToPadding="false">
 
     <!-- MENU ATAS: logo, tab, lalu pencarian + status + Menu di kanan -->
     <LinearLayout
@@ -16,7 +28,6 @@
         android:layout_height="56dp"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:background="@color/bg_root"
         android:paddingStart="28dp"
         android:paddingEnd="28dp"
         android:clipChildren="false"
@@ -751,39 +762,16 @@
                 android:id="@+id/layout_tv_home"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:background="@color/bg_root"
                 android:visibility="gone">
-
-                <ImageView
-                    android:id="@+id/iv_hero_backdrop"
-                    android:layout_width="match_parent"
-                    android:layout_height="290dp"
-                    android:layout_marginStart="180dp"
-                    android:scaleType="centerCrop"
-                    android:importantForAccessibility="no" />
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="290dp"
-                    android:background="@drawable/bg_hero_fade_left" />
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="290dp"
-                    android:layout_marginStart="180dp"
-                    android:background="@drawable/bg_hero_fade_edges" />
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="150dp"
-                    android:layout_marginTop="141dp"
-                    android:background="@drawable/bg_hero_fade_bottom" />
 
                 <LinearLayout
                     android:id="@+id/layout_hero_info"
-                    android:layout_width="480dp"
+                    android:clipChildren="false"
+                    android:layout_width="492dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
+                    android:paddingStart="12dp"
+                    android:paddingBottom="6dp"
+                    android:clipToPadding="false"
                     android:layout_marginTop="20dp"
                     android:orientation="vertical">
 
@@ -823,10 +811,11 @@
                         android:ellipsize="end"
                         android:maxLines="1"
                         android:lineSpacingMultiplier="1.1"
-                        android:textColor="@color/text_muted"
+                        android:textColor="@color/text_secondary"
                         android:textSize="13sp" />
 
                     <LinearLayout
+                        android:clipChildren="false"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="14dp"
@@ -956,3 +945,4 @@
         </FrameLayout>
     </LinearLayout>
 </LinearLayout>
+</FrameLayout>

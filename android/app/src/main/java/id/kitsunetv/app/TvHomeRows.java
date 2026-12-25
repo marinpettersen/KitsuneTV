@@ -83,12 +83,12 @@ final class TvHomeRows {
 
     // Hero: anime yang sedang disorot (gambar besar, judul, info, tombol aksi).
     private final View home;
-    private final ImageView heroImage;
+    private final BackdropView heroImage;
     private final TextView heroKicker, heroTitle, heroSynopsis, heroPlay;
     private final ViewGroup heroChips;
     private final ImageView heroFav, heroInfo;
     private JSONObject heroItem;
-    private String heroImageUrl = "";
+    private String heroImageKey = ""; // slug + alamat gambar yang terakhir dipasang
     private boolean heroFavOn = false;
     private int heroResumeEp = 0;
     /** Episode baru (terakhir + 1) bila episode terakhir sudah selesai; 0 bila tidak ada. */
@@ -97,10 +97,7 @@ final class TvHomeRows {
 
     /** HP (Figma Phone): kartu 108x144 dengan meta, hero kartu bergeser dengan titik, header 16dp. */
     private final boolean phone;
-    private final ViewGroup heroDots;
-    private final List<JSONObject> heroPool = new ArrayList<>();
-    private int heroIndex = 0;
-    private Row heroPoolRow;
+    private final PhoneHeroPager heroPager;
 
     TvHomeRows(Activity activity, RecyclerView rv, Host host) {
         this.activity = activity;
@@ -109,17 +106,21 @@ final class TvHomeRows {
         this.phone = !TvFocusHelper.isTv(activity);
         View parent = (View) rv.getParent();
         home = parent != null && parent.getId() == R.id.layout_tv_home ? parent : rv;
-        heroDots = home.findViewById(R.id.layout_hero_dots);
-        heroImage = home.findViewById(R.id.iv_hero_backdrop);
-        heroKicker = home.findViewById(R.id.tv_hero_kicker);
-        heroTitle = home.findViewById(R.id.tv_hero_title);
-        heroChips = home.findViewById(R.id.layout_hero_chips);
-        heroSynopsis = home.findViewById(R.id.tv_hero_synopsis);
-        heroPlay = home.findViewById(R.id.btn_hero_play);
-        heroFav = home.findViewById(R.id.btn_hero_fav);
-        heroInfo = home.findViewById(R.id.btn_hero_info);
+        // HP: tiap kartu sorotan punya view sendiri di heroPager, jadi field hero di bawah hanya untuk TV.
+        View pager = phone ? home.findViewById(R.id.rv_hero_pager) : null;
+        heroPager = pager == null ? null : new PhoneHeroPager(activity, (RecyclerView) pager,
+                home.findViewById(R.id.layout_hero_dots), this);
+        View hero = phone ? new View(activity) : home;
+        heroImage = phone ? null : activity.findViewById(R.id.iv_hero_backdrop);
+        if (heroImage != null) heroImage.setFloor(0.38f, 0.6f); // baris kartu mulai di sekitar separuh layar
+        heroKicker = hero.findViewById(R.id.tv_hero_kicker);
+        heroTitle = hero.findViewById(R.id.tv_hero_title);
+        heroChips = hero.findViewById(R.id.layout_hero_chips);
+        heroSynopsis = hero.findViewById(R.id.tv_hero_synopsis);
+        heroPlay = hero.findViewById(R.id.btn_hero_play);
+        heroFav = hero.findViewById(R.id.btn_hero_fav);
+        heroInfo = hero.findViewById(R.id.btn_hero_info);
         setupHeroButtons();
-        if (phone) setupPhoneHeroSwipe();
         float d = activity.getResources().getDisplayMetrics().density;
         density = d;
         int cardW = Math.round((phone ? 108 : 132) * d);
@@ -179,6 +180,7 @@ final class TvHomeRows {
     void setVisible(boolean visible) {
         home.setVisibility(visible ? View.VISIBLE : View.GONE);
         if (home != rv) rv.setVisibility(View.VISIBLE);
+        showBackdrop();
         // HP: beranda dibungkus NestedScrollView agar hero ikut tergulir bersama baris.
         View outer = (View) home.getParent();
         if (outer != null && outer.getId() == R.id.sv_phone_home) outer.setVisibility(visible ? View.VISIBLE : View.GONE);
@@ -299,7 +301,21 @@ final class TvHomeRows {
             if (!o.optString("sub", "").isEmpty()) parts.add("SUB");
             if (!parts.isEmpty()) bentoCards[0].tvMeta.setText(android.text.TextUtils.join(" · ", parts));
             bentoCards[0].itemView.findViewById(R.id.tv_wide_kicker).setVisibility(View.VISIBLE);
+            loadBentoHd(o, bentoCards[0].ivPoster);
         }
+    }
+
+    /** Kartu besar: gambar HD dimuat di luar layar dulu, baru menggantikan banner tanpa kedip abu-abu. */
+    private void loadBentoHd(JSONObject item, ImageView card) {
+        String banner = AnimeAdapter.wideImage(item);
+        BackdropView.findHd(slugOf(item), item.optString("title", ""), url -> ImageLoader.load(url, new ImageView(activity) {
+            @Override
+            public void setImageBitmap(android.graphics.Bitmap bm) {
+                if (!banner.equals(card.getTag())) return; // kartu sudah berganti judul
+                card.setTag(url);
+                card.setImageBitmap(bm);
+            }
+        }, 2 * wideW, 2 * wideH));
     }
 
     private void bindBentoCard(int slot, AnimeAdapter a, List<JSONObject> data, int position) {
@@ -408,6 +424,14 @@ final class TvHomeRows {
         if (rowsTopMargin < 0) rowsTopMargin = lp.topMargin;
         lp.topMargin = heroCollapsed ? 0 : grid ? 2 * (wideH + px(12)) : heroEnabled ? rowsTopMargin : 0;
         rv.setLayoutParams(lp);
+        showBackdrop();
+    }
+
+    /** TV: gambar hero berada di belakang seluruh layar, jadi hanya tampil bersama hero di Beranda. */
+    private void showBackdrop() {
+        if (heroImage == null) return;
+        heroImage.setVisibility(home.getVisibility() == View.VISIBLE && heroEnabled && !heroCollapsed
+                ? View.VISIBLE : View.GONE);
     }
 
     /** Sembunyikan hero/bento dan naikkan baris ke atas (true), atau kembalikan (false). */
@@ -434,10 +458,6 @@ final class TvHomeRows {
         heroItem = item;
 
         heroTitle.setText(item.optString("title", ""));
-        if (phone) {
-            setPhoneHero(item, row);
-            return;
-        }
         renderChips(item);
         String syn = item.optString("synopsis", "").replaceAll("<[^>]*>", "").trim();
         heroSynopsis.setText(syn);
@@ -472,167 +492,30 @@ final class TvHomeRows {
             img = item.optString("poster", "").replace("/cover/medium/", "/cover/large/")
                     .replace("/cover/small/", "/cover/large/");
         }
-        if (heroImage != null && !img.equals(heroImageUrl)) {
-            heroImageUrl = img;
-            heroImage.setAlpha(banner.isEmpty() ? 0.55f : 0.9f);
-            ImageLoader.load(img, heroImage, 640, 360);
+        if (heroImage != null && !(slug + img).equals(heroImageKey)) {
+            heroImageKey = slug + img;
+            loadHeroImage(img, item, 640, 360);
         }
         heroFavOn = "Favorit".equals(row.title);
         renderHeroFav();
         if (!heroFavOn) checkHeroFav(slug);
     }
 
-    private static String slugOf(JSONObject o) {
+    /** Banner dulu, lalu gambar HD 16:9 bila judul yang disorot masih sama. */
+    private void loadHeroImage(String img, JSONObject item, int w, int h) {
+        heroImage.markStale();
+        ImageLoader.load(img, heroImage, w, h);
+        int sw = activity.getResources().getDisplayMetrics().widthPixels;
+        String slug = slugOf(item);
+        BackdropView.findHd(slug, item.optString("title", ""), url -> {
+            // Bandingkan slug: data beranda bisa dimuat ulang sehingga objeknya berganti untuk judul yang sama.
+            if (heroItem != null && slug.equals(slugOf(heroItem)) && !activity.isFinishing()) ImageLoader.load(url, heroImage, sw, sw * 9 / 16);
+        });
+    }
+
+    static String slugOf(JSONObject o) {
         String s = o.optString("id", "");
         return s.isEmpty() ? o.optString("slug", "") : s;
-    }
-
-    /** Hero HP: kicker, satu baris info mono, tombol "Tonton", gambar banner terang penuh. */
-    private void setPhoneHero(JSONObject item, Row row) {
-        boolean fromPool = row == heroPoolRow;
-        int ep = row.title.startsWith("Lanjutkan") ? item.optInt("episode", 0) : 0;
-        heroNewEp = ep > 0 && item.optBoolean("new_episode", false) ? ep + 1 : 0;
-        heroResumeEp = ep;
-        heroPlay.setText(heroNewEp > 0 ? "Tonton · Ep " + heroNewEp
-                : ep > 0 ? "Lanjutkan · Ep " + ep : "Tonton · Ep 1");
-        heroKicker.setText(fromPool ? "Sorotan musim ini" : row.title);
-        if (heroSynopsis != null) heroSynopsis.setVisibility(View.GONE);
-
-        if (heroChips != null) {
-            heroChips.removeAllViews();
-            List<String> parts = new ArrayList<>();
-            double score = item.optDouble("score", 0);
-            if (score > 0) parts.add("★ " + String.format(java.util.Locale.US, "%.1f", score));
-            String type = item.optString("type", "");
-            if (!type.isEmpty()) parts.add(type.toUpperCase(java.util.Locale.ROOT));
-            String eps = item.optString("eps", "");
-            String cnt = item.optString("eps_counter", "");
-            if (!eps.isEmpty() && !"?".equals(eps) && !"0".equals(eps)) parts.add(eps + " eps");
-            else if (!cnt.isEmpty() && !cnt.startsWith("?")) parts.add(cnt + " eps");
-            JSONArray genres = item.optJSONArray("genres");
-            for (int i = 0; genres != null && i < genres.length() && i < 2; i++) {
-                String g = genres.optString(i, "");
-                if (!g.isEmpty()) parts.add(g);
-            }
-            android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder();
-            for (String part : parts) {
-                if (sb.length() > 0) {
-                    int at = sb.length();
-                    sb.append(" · ");
-                    sb.setSpan(new android.text.style.ForegroundColorSpan(phone ? 0x99FFFFFF : Palette.textHint), at, sb.length(), 0);
-                }
-                int start = sb.length();
-                sb.append(part);
-                if (part.startsWith("★")) {
-                    sb.setSpan(new android.text.style.ForegroundColorSpan(Palette.accent), start, start + 1, 0);
-                }
-            }
-            TextView info = new TextView(activity);
-            info.setText(sb);
-            // HP: teks di atas gambar hero, jadi tetap terang di tema Terang.
-            info.setTextColor(phone ? 0xFFD6D3CD : Palette.textSecondary);
-            info.setTextSize(12);
-            info.setTypeface(android.graphics.Typeface.MONOSPACE);
-            info.setSingleLine(true);
-            info.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            heroChips.addView(info, new android.widget.LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            heroChips.setVisibility(parts.isEmpty() ? View.GONE : View.VISIBLE);
-        }
-
-        String banner = item.optString("banner", "");
-        String img = !banner.isEmpty() ? banner : item.optString("poster_hd", "");
-        if (img.isEmpty()) {
-            img = item.optString("poster", "").replace("/cover/medium/", "/cover/large/")
-                    .replace("/cover/small/", "/cover/large/");
-        }
-        if (heroImage != null && !img.equals(heroImageUrl)) {
-            heroImageUrl = img;
-            heroImage.setAlpha(1f);
-            ImageLoader.load(img, heroImage, 720, 400);
-        }
-        heroFavOn = "Favorit".equals(row.title);
-        renderHeroFav();
-        if (!heroFavOn) checkHeroFav(slugOf(item));
-        renderHeroDots();
-    }
-
-    /** Titik penanda hero HP: aktif 16x4dp, lainnya 4x4dp. */
-    private void renderHeroDots() {
-        if (heroDots == null) return;
-        heroDots.removeAllViews();
-        int n = heroPool.size();
-        heroDots.setVisibility(n > 1 ? View.VISIBLE : View.GONE);
-        for (int i = 0; i < n; i++) {
-            View dot = new View(activity);
-            boolean on = i == heroIndex && heroItem != null && heroPoolRow != null
-                    && slugOf(heroPool.get(i)).equals(slugOf(heroItem));
-            dot.setBackgroundResource(on ? R.drawable.bg_ph_dot_active : R.drawable.bg_ph_dot);
-            android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
-                    Math.round((on ? 16 : 4) * density), Math.round(4 * density));
-            if (i > 0) lp.setMarginStart(Math.round(4 * density));
-            heroDots.addView(dot, lp);
-        }
-    }
-
-    /** HP: geser hero ke kiri/kanan di antara sorotan musim ini. */
-    private void stepHero(int delta) {
-        if (heroPool.size() < 2 || heroPoolRow == null) return;
-        heroIndex = (heroIndex + delta + heroPool.size()) % heroPool.size();
-        heroItem = null;
-        setHero(heroPool.get(heroIndex), heroPoolRow);
-    }
-
-    private void setupPhoneHeroSwipe() {
-        View card = home.findViewById(R.id.layout_hero_card);
-        if (card == null) return;
-        // Gambar ikut sudut membulat kartu (tanpa ini sudut atas gambar tampak terpotong lurus).
-        card.setClipToOutline(true);
-        final int slop = android.view.ViewConfiguration.get(activity).getScaledTouchSlop();
-        final float minSwipe = 48 * activity.getResources().getDisplayMetrics().density;
-        final float[] down = new float[2];
-        final boolean[] dragging = new boolean[1];
-        // Geser kiri/kanan dideteksi dari jarak, bukan kecepatan fling, dan scroll vertikal
-        // induk dicegah merebut sentuhan begitu gerakan lebih mendatar daripada tegak.
-        card.setOnTouchListener((v, ev) -> {
-            switch (ev.getActionMasked()) {
-                case android.view.MotionEvent.ACTION_DOWN:
-                    down[0] = ev.getRawX();
-                    down[1] = ev.getRawY();
-                    dragging[0] = false;
-                    v.setPressed(true);
-                    return true;
-                case android.view.MotionEvent.ACTION_MOVE: {
-                    float dx = ev.getRawX() - down[0], dy = ev.getRawY() - down[1];
-                    if (!dragging[0] && Math.abs(dx) > slop && Math.abs(dx) > Math.abs(dy)) {
-                        dragging[0] = true;
-                        v.setPressed(false);
-                        if (v.getParent() != null) v.getParent().requestDisallowInterceptTouchEvent(true);
-                    }
-                    if (dragging[0]) v.setTranslationX(dx * 0.35f);
-                    return true;
-                }
-                case android.view.MotionEvent.ACTION_UP: {
-                    float dx = ev.getRawX() - down[0], dy = ev.getRawY() - down[1];
-                    v.setPressed(false);
-                    v.animate().translationX(0f).setDuration(150).start();
-                    if (dragging[0]) {
-                        if (Math.abs(dx) >= minSwipe) stepHero(dx < 0 ? 1 : -1);
-                    } else if (Math.abs(dx) < slop && Math.abs(dy) < slop && heroItem != null) {
-                        activity.startActivity(AnimeAdapter.detailIntent(activity, heroItem));
-                    }
-                    dragging[0] = false;
-                    return true;
-                }
-                case android.view.MotionEvent.ACTION_CANCEL:
-                    v.setPressed(false);
-                    v.animate().translationX(0f).setDuration(150).start();
-                    dragging[0] = false;
-                    return true;
-                default:
-                    return true;
-            }
-        });
     }
 
     private static List<String> chipsOf(JSONObject o) {
@@ -695,16 +578,21 @@ final class TvHomeRows {
 
     private void renderHeroFav() {
         if (heroFav == null) return;
-        if (phone) {
-            heroFav.setImageResource(heroFavOn ? R.drawable.ic_ph_heart_filled : R.drawable.ic_ph_heart);
-            heroFav.setImageTintList(android.content.res.ColorStateList.valueOf(heroFavOn ? Palette.accent : Palette.text));
-        } else {
-            heroFav.setImageResource(heroFavOn ? R.drawable.ic_check : R.drawable.ic_add);
-        }
+        heroFav.setImageResource(heroFavOn ? R.drawable.ic_check : R.drawable.ic_add);
         heroFav.setContentDescription(heroFavOn ? "Hapus dari favorit" : "Tambah ke favorit");
     }
 
     private void checkHeroFav(final String slug) {
+        fetchFav(slug, on -> {
+            if (heroItem != null && slug.equals(slugOf(heroItem))) {
+                heroFavOn = on;
+                renderHeroFav();
+            }
+        });
+    }
+
+    /** Tanya backend apakah judul ini favorit; done dipanggil di UI thread. */
+    void fetchFav(final String slug, java.util.function.Consumer<Boolean> done) {
         io.execute(() -> {
             boolean on = false;
             HttpURLConnection c = null;
@@ -725,12 +613,7 @@ final class TvHomeRows {
                 if (c != null) c.disconnect();
             }
             final boolean result = on;
-            activity.runOnUiThread(() -> {
-                if (heroItem != null && slug.equals(slugOf(heroItem))) {
-                    heroFavOn = result;
-                    renderHeroFav();
-                }
-            });
+            activity.runOnUiThread(() -> done.accept(result));
         });
     }
 
@@ -831,10 +714,12 @@ final class TvHomeRows {
 
     private void toggleHeroFav() {
         if (heroItem == null) return;
-        final JSONObject item = heroItem;
-        final boolean next = !heroFavOn;
-        heroFavOn = next;
+        heroFavOn = !heroFavOn;
         renderHeroFav();
+        saveFav(heroItem, heroFavOn);
+    }
+
+    void saveFav(final JSONObject item, final boolean next) {
         Toast.makeText(activity, next ? "Tersimpan ke Favorit" : "Dihapus dari Favorit", Toast.LENGTH_SHORT).show();
         io.execute(() -> {
             HttpURLConnection c = null;
@@ -959,21 +844,9 @@ final class TvHomeRows {
         rowsAdapter.notifyItemInserted(insertAt);
         if (phone) {
             // HP: hero = sorotan dari baris "Musim ini" (5 judul pertama, digeser dengan jari).
-            if (row.title.equals("Musim ini")) {
-                // Muat ulang (kembali dari aplikasi lain): tetap di judul yang sedang tampil.
-                String keep = heroPoolRow != null && heroIndex < heroPool.size()
-                        ? heroPool.get(heroIndex).optString("slug", "") : "";
-                heroPool.clear();
-                heroPool.addAll(list.subList(0, Math.min(5, list.size())));
-                heroPoolRow = row;
-                heroIndex = 0;
-                for (int i = 0; i < heroPool.size() && !keep.isEmpty(); i++) {
-                    if (keep.equals(heroPool.get(i).optString("slug", ""))) { heroIndex = i; break; }
-                }
-                heroItem = null;
-                setHero(heroPool.get(heroIndex), row);
-            } else if (heroItem == null) {
-                setHero(list.get(0), row);
+            if (heroPager != null) {
+                if (row.title.equals("Musim ini")) heroPager.show(list.subList(0, Math.min(5, list.size())), row.title, true);
+                else if (heroPager.isEmpty()) heroPager.show(list.subList(0, 1), row.title, false);
             }
             return;
         }
