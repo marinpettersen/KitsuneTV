@@ -22,6 +22,7 @@ Format versi menggunakan skema `MAJOR.MINOR.PATCH`:
 - Mode terang di HP: pilihan aktif di Filter Katalog kini terbaca, dan kolom serta tombol di Pengaturan AI dan Log Translasi mengikuti tema. Warna tetap di XML diganti token tema; di mode gelap nuansa kebiruan lama menjadi grafit netral. Kenaikan PATCH dilakukan saat rilis berikutnya.
 
 ### Changed
+- Banner KitsuneTV di layar utama Android TV: tulisan kini tebal dan sekitar 1,5 kali lebih tinggi, di bawah logo rubah dan rata tengah, sehingga terbaca dari jauh. Latar kini abu-abu agar tepi kartu terlihat di dok launcher yang gelap. Sebelumnya tulisan kecil dan menempel ke tepi kanan. Banner dirender oleh `tools/generate_tv_banner.py`. Kenaikan PATCH dilakukan saat rilis berikutnya.
 - Tautan unduhan APK di README diarahkan ke rilis publik 0.1.0. Tanpa kenaikan versi: hanya dokumentasi.
 
 ## [0.1.0] - 2026-12-23

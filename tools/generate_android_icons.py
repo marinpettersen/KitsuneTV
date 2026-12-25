@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """
 tools/generate_android_icons.py - Generate Android Adaptive Icons, Legacy Mipmaps,
-Android TV Leanback Banners, and Desktop Assets with Supersampled Antialiasing.
+and Desktop Assets with Supersampled Antialiasing.
+
+Banner Android TV dirender terpisah oleh tools/generate_tv_banner.py.
 """
 
 import os
 import sys
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC_IMAGE_PATH = os.environ.get("KITSUNETV_ICON_SOURCE", os.path.join(ROOT_DIR, "assets", "kitsunetv_icon_master.png"))
@@ -55,62 +57,6 @@ def generate_square_icon(master_img, size):
     Generates a square / full-bleed icon downsampled with Lanczos.
     """
     return master_img.resize((size, size), Image.Resampling.LANCZOS)
-
-def generate_tv_banner(src_img, width=640, height=360):
-    """
-    Generates an Android TV Leanback Banner (16:9) conforming to overscan safety rules.
-    """
-    banner = Image.new("RGBA", (width, height), (10, 13, 20, 255)) # #0A0D14
-    
-    # Left ambient soft cyan glow
-    glow = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-    draw_g = ImageDraw.Draw(glow)
-    draw_g.ellipse((-int(width * 0.08), -int(height * 0.15), int(width * 0.6), int(height * 1.15)), fill=(14, 165, 233, 48))
-    glow = glow.filter(ImageFilter.GaussianBlur(int(height * 0.12)))
-    banner = Image.alpha_composite(banner, glow)
-    
-    # Character mascot on the left
-    char_h = int(height * 0.92)
-    char_scaled = src_img.resize((char_h, char_h), Image.Resampling.LANCZOS)
-    char_x = int(width * 0.035)
-    char_y = int(height * 0.04)
-    banner.paste(char_scaled, (char_x, char_y), char_scaled)
-    
-    # Right-side typography
-    draw = ImageDraw.Draw(banner)
-    font_scale = height / 360.0
-    
-    font_path = "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"
-    if not os.path.exists(font_path):
-        font_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-        
-    font_title = ImageFont.truetype(font_path, int(58 * font_scale))
-    font_sub = ImageFont.truetype(font_path, int(18 * font_scale))
-    font_badge = ImageFont.truetype(font_path, int(16 * font_scale))
-    
-    text_x = int(width * 0.56)
-    title_y = int(height * 0.32)
-    sub_y = int(height * 0.52)
-    badge_y = int(height * 0.62)
-    
-    # Title: KITSUNETV
-    draw.text((text_x, title_y), "KITSUNETV", font=font_title, fill=(255, 255, 255, 255))
-    
-    # Subtitle: ANIME STREAMING
-    draw.text((text_x + int(4 * font_scale), sub_y), "ANIME STREAMING", font=font_sub, fill=(148, 163, 184, 255))
-    
-    # TV Badge pill
-    badge_w = int(64 * font_scale)
-    badge_h = int(30 * font_scale)
-    badge_rect = (text_x + int(4 * font_scale), badge_y, text_x + int(4 * font_scale) + badge_w, badge_y + badge_h)
-    draw.rounded_rectangle(badge_rect, radius=int(6 * font_scale), outline=(56, 189, 248, 255), width=max(1, int(2 * font_scale)), fill=(15, 23, 42, 220))
-    
-    # Center text inside badge
-    badge_text_x = badge_rect[0] + int(19 * font_scale)
-    badge_text_y = badge_rect[1] + int(6 * font_scale)
-    draw.text((badge_text_x, badge_text_y), "TV", font=font_badge, fill=(56, 189, 248, 255))
-    
-    return banner
 
 def main():
     print(f"Loading source mascot artwork from {SRC_IMAGE_PATH}...")
@@ -251,21 +197,7 @@ def main():
     generate_circle_icon(master_1024, 512).save(os.path.join(drawable_dir, "ic_launcher_round.png"), format="PNG")
     print("Generated drawable/ic_launcher.png (512x512) & round")
     
-    # 5. Android TV Leanback Banners
-    tv_res_dir = os.path.join(ROOT_DIR, "android", "app", "src", "tv", "res")
-    tv_drawable_dir = os.path.join(tv_res_dir, "drawable")
-    tv_drawable_xhdpi_dir = os.path.join(tv_res_dir, "drawable-xhdpi")
-    ensure_dir(tv_drawable_dir)
-    ensure_dir(tv_drawable_xhdpi_dir)
-    
-    banner_320 = generate_tv_banner(src_img, 320, 180)
-    banner_320.save(os.path.join(tv_drawable_dir, "tv_banner.png"), format="PNG")
-    
-    banner_640 = generate_tv_banner(src_img, 640, 360)
-    banner_640.save(os.path.join(tv_drawable_xhdpi_dir, "tv_banner.png"), format="PNG")
-    print("Generated TV banners: 320x180 and 640x360")
-    
-    print("\nAll Android icons and banners generated successfully!")
+    print("\nAll Android icons generated successfully!")
 
 if __name__ == "__main__":
     main()
