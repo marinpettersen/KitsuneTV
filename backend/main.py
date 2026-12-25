@@ -1856,7 +1856,8 @@ async def anime_backdrop_endpoint(slug: str, title: str = Query("")):
         if not anilist_id:
             anilist_id = await loop.run_in_executor(None, lambda: anipm.find_anilist_id(query))
             if not anilist_id:
-                return ok({"slug": slug, "backdrop": ""})
+                # AniList dibatasi atau judul belum dikenal: jangan disimpan sebagai "tidak punya", klien mencoba lagi.
+                return fail("ID AniList belum ditemukan")
             await set_browse_cache(id_key, {"anilist_id": anilist_id})
         url = await loop.run_in_executor(None, lambda: al.hd_backdrop(anilist_id))
         data = {"slug": slug, "backdrop": url}

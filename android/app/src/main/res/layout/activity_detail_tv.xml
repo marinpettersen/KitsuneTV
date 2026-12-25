@@ -245,7 +245,7 @@
                         android:id="@+id/btn_detail_bookmark"
                         android:layout_width="wrap_content"
                         android:layout_height="44dp"
-                        android:layout_marginStart="12dp"
+                        android:layout_marginStart="20dp"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
                         android:paddingHorizontal="18dp"

@@ -31,6 +31,8 @@ import java.net.URL;
 import java.net.URLEncoder;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Latar selebar layar untuk Detail dan Beranda TV, dan pita gambar di HP (asStrip). Gambar memudar ke versi buramnya sendiri, bukan ke warna polos,
@@ -45,23 +47,19 @@ public class BackdropView extends AppCompatImageView {
     /** Alpha pudar yang melengkung halus; gradien lurus dua titik meninggalkan garis yang terlihat. */
     private static final int[] FADE = {0xFF000000, 0xE6000000, 0x80000000, 0x1A000000, 0x00000000};
 
-    private final Paint blurPaint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static final ExecutorService COMPOSER = Executors.newSingleThreadExecutor();
     /** Alamat gambar HD per slug selama aplikasi hidup; "" berarti tidak punya. */
     private static final Map<String, String> HD_URLS = new ConcurrentHashMap<>();
 
-    private final Paint artPaint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
-    private final Paint oldArtPaint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
-    private final Paint oldBlurPaint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
-    private final Paint scrimPaint = new Paint(Paint.DITHER_FLAG);
-    private final RectF art = new RectF(), oldArt = new RectF();
+    private final Paint newPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
     private final Rect full = new Rect();
-    private final Paint floorPaint = new Paint(Paint.DITHER_FLAG);
-    private final Paint topPaint = new Paint(Paint.DITHER_FLAG);
-    private Bitmap image, blurred, oldBlurred;
+    private Bitmap image, shown, old;
     private ValueAnimator fadeIn;
-    private boolean strip, stale;
-    private float floorStart = 0.5f, floorEnd = 0.74f;
-    private boolean floorAlways;
+    private volatile int generation;
+    private volatile boolean strip, floorAlways;
+    private boolean stale;
+    private volatile float floorStart = 0.5f, floorEnd = 0.74f;
 
     public BackdropView(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -77,7 +75,7 @@ public class BackdropView extends AppCompatImageView {
         floorStart = start;
         floorEnd = end;
         floorAlways = true;
-        rebuild();
+        compose(false);
     }
 
     /** Judul berganti: gambar yang tampil milik judul lama dan dilepas bila gambar barunya gagal dimuat. */
@@ -91,6 +89,11 @@ public class BackdropView extends AppCompatImageView {
 
     /** Cari gambar latar HD 16:9 lewat backend; done dipanggil di UI thread hanya bila judul ini punya. */
     static void findHd(String slug, String title, java.util.function.Consumer<String> done) {
+        findHd(slug, title, done, 0);
+    }
+
+    /** Saat aplikasi baru dibuka backend masih sibuk dan AniList bisa menolak: coba lagi setelah 4 dan 12 detik. */
+    private static void findHd(String slug, String title, java.util.function.Consumer<String> done, int attempt) {
         if (slug == null || slug.isEmpty()) return;
         String known = HD_URLS.get(slug);
         if (known != null) {
@@ -98,52 +101,63 @@ public class BackdropView extends AppCompatImageView {
             return;
         }
         new Thread(() -> {
-            try {
-                HttpURLConnection conn = (HttpURLConnection) new URL("http://127.0.0.1:8767/api/anime/"
-                        + URLEncoder.encode(slug, "UTF-8") + "/backdrop?title="
-                        + URLEncoder.encode(title != null ? title : "", "UTF-8")).openConnection();
-                conn.setConnectTimeout(10000);
-                conn.setReadTimeout(30000);
-                ByteArrayOutputStream body = new ByteArrayOutputStream();
-                try (InputStream in = conn.getInputStream()) {
-                    byte[] buf = new byte[4096];
-                    for (int n; (n = in.read(buf)) > 0; ) body.write(buf, 0, n);
-                }
-                conn.disconnect();
-                JSONObject data = new JSONObject(body.toString("UTF-8")).optJSONObject("data");
-                if (data == null) return;
-                String url = data.optString("backdrop", "");
-                HD_URLS.put(slug, url);
-                if (!url.isEmpty()) new Handler(Looper.getMainLooper()).post(() -> done.accept(url));
-            } catch (Exception ignored) {}
+            String url = fetchHdUrl(slug, title);
+            if (url != null) HD_URLS.put(slug, url);
+            if (url == null && attempt < 2) {
+                MAIN.postDelayed(() -> findHd(slug, title, done, attempt + 1), attempt == 0 ? 4000 : 12000);
+            } else if (url != null && !url.isEmpty()) {
+                MAIN.post(() -> done.accept(url));
+            }
         }).start();
+    }
+
+    /** "" berarti judul ini tidak punya gambar HD; null berarti belum terjawab. */
+    private static String fetchHdUrl(String slug, String title) {
+        try {
+            HttpURLConnection conn = (HttpURLConnection) new URL("http://127.0.0.1:8767/api/anime/"
+                    + URLEncoder.encode(slug, "UTF-8") + "/backdrop?title="
+                    + URLEncoder.encode(title != null ? title : "", "UTF-8")).openConnection();
+            conn.setConnectTimeout(10000);
+            conn.setReadTimeout(30000);
+            ByteArrayOutputStream body = new ByteArrayOutputStream();
+            try (InputStream in = conn.getInputStream()) {
+                byte[] buf = new byte[4096];
+                for (int n; (n = in.read(buf)) > 0; ) body.write(buf, 0, n);
+            }
+            conn.disconnect();
+            JSONObject data = new JSONObject(body.toString("UTF-8")).optJSONObject("data");
+            return data == null ? null : data.optString("backdrop", "");
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     @Override
     public void setImageBitmap(Bitmap bm) {
         stale = false;
-        oldBlurred = blurred;
-        oldArt.set(art);
-        oldArtPaint.setShader(artPaint.getShader());
         image = bm;
-        rebuild();
-        if (blurred != null) startFade();
-        else oldBlurred = null;
+        compose(true);
     }
 
     /** Gambar baru menyilang 200 ms di atas yang lama supaya tidak melompat. */
-    private void startFade() {
+    private void show(Bitmap next, boolean animate) {
         if (fadeIn != null) fadeIn.cancel();
-        fadeIn = ValueAnimator.ofInt(0, 255).setDuration(200);
-        fadeIn.setInterpolator(new DecelerateInterpolator());
-        fadeIn.addUpdateListener(a -> {
-            int alpha = (int) a.getAnimatedValue();
-            artPaint.setAlpha(alpha);
-            blurPaint.setAlpha(alpha);
-            if (alpha == 255) oldBlurred = null;
-            invalidate();
-        });
-        fadeIn.start();
+        old = animate && next != null ? shown : null;
+        shown = next;
+        newPaint.setAlpha(255);
+        if (animate && next != null) {
+            newPaint.setAlpha(0);
+            fadeIn = ValueAnimator.ofInt(0, 255).setDuration(200);
+            fadeIn.setInterpolator(new DecelerateInterpolator());
+            fadeIn.addUpdateListener(a -> {
+                int alpha = (int) a.getAnimatedValue();
+                newPaint.setAlpha(alpha);
+                if (alpha == 255) old = null;
+                invalidate();
+            });
+            fadeIn.start();
+        }
+        invalidate();
     }
 
     /** ImageLoader memasang kotak abu-abu selama memuat; di sini gambar lama (atau latar tema) dibiarkan. */
@@ -156,73 +170,106 @@ public class BackdropView extends AppCompatImageView {
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
-        rebuild();
+        compose(shown == null);
     }
 
-    private void rebuild() {
-        int w = getWidth(), h = getHeight();
-        blurred = null;
-        if (image != null && w > 0 && h > 0) {
-            float iw = image.getWidth(), ih = image.getHeight();
-            boolean portrait = iw < ih;
-            LinearGradient fade;
-            float scale;
-            if (strip) {
-                art.set(0, 0, w, h);
-                scale = Math.max(w / iw, h / ih);
-                fade = null;
-            } else if (portrait) {
-                scale = h / ih;
-                art.set(w - iw * scale, 0, w, h);
-                fade = new LinearGradient(art.left + art.width() * 0.7f, 0, art.left, 0, FADE, null, Shader.TileMode.CLAMP);
-            } else {
-                art.set(0, 0, w, Math.max(h * 0.5f, Math.min(h * 0.8f, w * ih / iw)));
-                scale = Math.max(w / iw, art.height() / ih);
-                fade = new LinearGradient(0, art.height() * 0.35f, 0, art.height(), FADE, null, Shader.TileMode.CLAMP);
-            }
-            // Bagian yang tidak muat dipotong rata kiri-kanan; ke bawah lebih banyak agar wajah tetap terlihat.
-            float dx = art.left + (art.width() - iw * scale) / 2f, dy = (art.height() - ih * scale) * 0.2f;
-            Matrix m = new Matrix();
-            m.setScale(scale, scale);
-            m.postTranslate(dx, dy);
-            BitmapShader pixels = new BitmapShader(image, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
-            pixels.setLocalMatrix(m);
-            artPaint.setShader(strip ? pixels : new ComposeShader(pixels, fade, PorterDuff.Mode.DST_IN));
+    /**
+     * Semua lapisan (buram, gambar, gradasi) digabung sekali menjadi satu bitmap seukuran view, di thread latar.
+     * Menggambar tiap lapisan di setiap frame membuat perpindahan fokus tersendat di TV.
+     */
+    private void compose(boolean animate) {
+        int w = getWidth(), h = getHeight(), turn = ++generation;
+        Bitmap src = image;
+        if (src == null) {
+            show(null, false);
+            return;
+        }
+        if (w <= 0 || h <= 0) return;
+        COMPOSER.execute(() -> {
+            if (turn != generation) return;
+            Bitmap out = render(src, w, h);
+            MAIN.post(() -> {
+                if (turn == generation) show(out, animate);
+            });
+        });
+    }
 
-            int veil = Palette.light ? 0xD8 : 0xC4;
-            scrimPaint.setShader(new LinearGradient(0, 0, w * 0.8f, 0,
-                    new int[]{Palette.alpha(Palette.bgRoot, veil), Palette.alpha(Palette.bgRoot, veil - 0x10),
-                            Palette.alpha(Palette.bgRoot, 0x70), Palette.alpha(Palette.bgRoot, 0)},
-                    new float[]{0f, 0.45f, 0.72f, 1f}, Shader.TileMode.CLAMP));
-
-            // Poster setinggi layar melewati baris episode; bagian bawahnya diredam agar teks di sana terbaca.
-            floorPaint.setShader(!portrait && !floorAlways ? null : new LinearGradient(0, h * floorStart, 0, h * floorEnd,
-                    Palette.alpha(Palette.bgRoot, 0), Palette.alpha(Palette.bgRoot, 0xE0), Shader.TileMode.CLAMP));
-
-            topPaint.setShader(!floorAlways ? null : new LinearGradient(0, h * 0.05f, 0, h * 0.16f,
-                    Palette.alpha(Palette.bgRoot, 0xB8), Palette.alpha(Palette.bgRoot, 0), Shader.TileMode.CLAMP));
-
+    private Bitmap render(Bitmap image, int w, int h) {
+        Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(out);
+        Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
+        RectF art = new RectF();
+        Rect full = new Rect(0, 0, w, h);
+        float iw = image.getWidth(), ih = image.getHeight();
+        boolean portrait = iw < ih;
+        LinearGradient fade = null;
+        float scale;
+        if (strip) {
+            art.set(0, 0, w, h);
+            scale = Math.max(w / iw, h / ih);
+        } else if (portrait) {
+            scale = h / ih;
+            art.set(w - iw * scale, 0, w, h);
+            fade = new LinearGradient(art.left + art.width() * 0.7f, 0, art.left, 0, FADE, null, Shader.TileMode.CLAMP);
+        } else {
+            art.set(0, 0, w, Math.max(h * 0.5f, Math.min(h * 0.8f, w * ih / iw)));
+            scale = Math.max(w / iw, art.height() / ih);
+            fade = new LinearGradient(0, art.height() * 0.35f, 0, art.height(), FADE, null, Shader.TileMode.CLAMP);
+        }
+        // Bagian yang tidak muat dipotong rata kiri-kanan; ke bawah lebih banyak agar wajah tetap terlihat.
+        float dx = art.left + (art.width() - iw * scale) / 2f, dy = (art.height() - ih * scale) * 0.2f;
+        if (!strip) {
             Rect src = new Rect(Math.round((art.left - dx) / scale), Math.round(-dy / scale),
                     Math.round((art.right - dx) / scale), Math.round((art.bottom - dy) / scale));
-            blurred = blur(image, src);
-            full.set(0, 0, w, h);
+            canvas.drawBitmap(blur(image, src), null, full, paint);
         }
-        invalidate();
+        Matrix m = new Matrix();
+        m.setScale(scale, scale);
+        m.postTranslate(dx, dy);
+        BitmapShader pixels = new BitmapShader(image, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+        pixels.setLocalMatrix(m);
+        paint.setShader(strip ? pixels : new ComposeShader(pixels, fade, PorterDuff.Mode.DST_IN));
+        canvas.drawRect(art, paint);
+
+        if (!strip) {
+            int root = Palette.bgRoot, veil = Palette.light ? 0xD8 : 0xC4;
+            paint.setShader(new LinearGradient(0, 0, w * 0.8f, 0,
+                    new int[]{Palette.alpha(root, veil), Palette.alpha(root, veil - 0x10),
+                            Palette.alpha(root, 0x70), Palette.alpha(root, 0)},
+                    new float[]{0f, 0.45f, 0.72f, 1f}, Shader.TileMode.CLAMP));
+            canvas.drawRect(full, paint);
+            // Poster setinggi layar melewati baris episode; bagian bawahnya diredam agar teks di sana terbaca.
+            if (portrait || floorAlways) {
+                // Mode terang: selubung penuh lebih tinggi supaya hitungan judul di kanan terbaca di atas gambar gelap.
+                float rise = Palette.light && floorAlways ? 0.08f : 0f;
+                paint.setShader(new LinearGradient(0, h * (floorStart - rise), 0, h * (floorEnd - rise),
+                        Palette.alpha(root, 0), Palette.alpha(root, Palette.light ? 0xF0 : 0xE0), Shader.TileMode.CLAMP));
+                canvas.drawRect(full, paint);
+            }
+            if (floorAlways) {
+                // Mode terang: teks abu-abu di menu atas butuh selubung lebih tebal di atas gambar gelap.
+                paint.setShader(new LinearGradient(0, h * (Palette.light ? 0.09f : 0.05f), 0, h * (Palette.light ? 0.2f : 0.16f),
+                        Palette.alpha(root, Palette.light ? 0xE4 : 0xB8), Palette.alpha(root, 0), Shader.TileMode.CLAMP));
+                canvas.drawRect(full, paint);
+            }
+        }
+        out.setHasAlpha(false); // GPU tidak perlu mencampur dengan latar di belakangnya
+        out.prepareToDraw();
+        return out;
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
-        if (blurred == null) return;
-        if (oldBlurred != null) {
-            canvas.drawBitmap(oldBlurred, null, full, oldBlurPaint);
-            canvas.drawRect(oldArt, oldArtPaint);
-        }
-        canvas.drawBitmap(blurred, null, full, blurPaint);
-        canvas.drawRect(art, artPaint);
-        if (strip) return;
-        canvas.drawRect(full, scrimPaint);
-        if (floorPaint.getShader() != null) canvas.drawRect(full, floorPaint);
-        if (topPaint.getShader() != null) canvas.drawRect(full, topPaint);
+        if (shown == null) return;
+        full.set(0, 0, getWidth(), getHeight());
+        if (old != null) canvas.drawBitmap(old, null, full, null);
+        canvas.drawBitmap(shown, null, full, newPaint);
+    }
+
+    /** Satu bitmap saja: meredupkan view tidak perlu lapisan tambahan. */
+    @Override
+    public boolean hasOverlappingRendering() {
+        return old != null;
     }
 
     /** Versi kecil yang diburamkan; terangnya dibatasi per tema supaya teks di atasnya selalu terbaca. */

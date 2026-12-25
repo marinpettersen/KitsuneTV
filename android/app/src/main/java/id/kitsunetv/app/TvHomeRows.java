@@ -88,7 +88,7 @@ final class TvHomeRows {
     private final ViewGroup heroChips;
     private final ImageView heroFav, heroInfo;
     private JSONObject heroItem;
-    private String heroImageUrl = "";
+    private String heroImageKey = ""; // slug + alamat gambar yang terakhir dipasang
     private boolean heroFavOn = false;
     private int heroResumeEp = 0;
     /** Episode baru (terakhir + 1) bila episode terakhir sudah selesai; 0 bila tidak ada. */
@@ -497,8 +497,8 @@ final class TvHomeRows {
             img = item.optString("poster", "").replace("/cover/medium/", "/cover/large/")
                     .replace("/cover/small/", "/cover/large/");
         }
-        if (heroImage != null && !img.equals(heroImageUrl)) {
-            heroImageUrl = img;
+        if (heroImage != null && !(slug + img).equals(heroImageKey)) {
+            heroImageKey = slug + img;
             loadHeroImage(img, item, 640, 360);
         }
         heroFavOn = "Favorit".equals(row.title);
@@ -582,8 +582,8 @@ final class TvHomeRows {
             img = item.optString("poster", "").replace("/cover/medium/", "/cover/large/")
                     .replace("/cover/small/", "/cover/large/");
         }
-        if (heroImage != null && !img.equals(heroImageUrl)) {
-            heroImageUrl = img;
+        if (heroImage != null && !(slugOf(item) + img).equals(heroImageKey)) {
+            heroImageKey = slugOf(item) + img;
             loadHeroImage(img, item, 720, 400);
         }
         heroFavOn = "Favorit".equals(row.title);
