@@ -1236,6 +1236,16 @@ final class TvHomeRows {
                 header.setLayoutParams(hlp);
                 items.setPadding(0, 0, 0, 0);
             }
+            if (!phone) {
+                // Ruang di atas dan bawah untuk kartu yang membesar saat dipilih; tanpa ini baris
+                // memotong cincin fokusnya. Jarak antarbaris tetap: dipindah dari atas baris.
+                items.setPadding(items.getPaddingLeft(), px(6), items.getPaddingRight(), px(6));
+                v.setPadding(0, px(2), 0, 0);
+                View header = (View) title.getParent();
+                ViewGroup.MarginLayoutParams hlp = (ViewGroup.MarginLayoutParams) header.getLayoutParams();
+                hlp.bottomMargin = 0;
+                header.setLayoutParams(hlp);
+            }
             if (phone) {
                 // Figma Phone: header 16sp medium + jumlah mono 12sp, tepi 16dp, jarak kartu 12dp.
                 View header = (View) title.getParent();
