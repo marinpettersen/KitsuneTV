@@ -3663,12 +3663,6 @@ body.spotlight-open {
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.8);
   overflow: hidden;
   box-sizing: border-box;
-  animation: spotlightPop 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes spotlightPop {
-  from { opacity: 0; transform: translateY(-12px) scale(0.97); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .spotlight-search-row {
@@ -4239,3 +4233,15 @@ body.spotlight-open {
 [data-theme="light"] .sub-loading-pill .sub-loading-detail{color:#74716b}
 [data-theme="light"] .sub-loading-pill .sub-loading-detail::before{color:rgba(28,27,25,0.35)}
 @media (prefers-reduced-motion:reduce){.sub-loading-pill .sub-loading-spin{animation-duration:2.4s}}
+
+/* Kurangi gerakan (setelan OS): geser dan membesar hilang, pudar dan warna tetap ada */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition-property:opacity,color,background-color,border-color,box-shadow !important}
+  @keyframes slideLeft{from{opacity:0}to{opacity:1}}
+  @keyframes popoverIn{from{opacity:0}to{opacity:1}}
+  @keyframes modalScaleIn{from{opacity:0}to{opacity:1}}
+  @keyframes pipFocusPop{from{opacity:0}to{opacity:1}}
+  @keyframes toastTopRightIn{from{opacity:0}to{opacity:1}}
+  @keyframes toastBottomIn{from{opacity:0}to{opacity:1}}
+  @keyframes hudSpringInTopRight{from{opacity:0}to{opacity:1}}
+}

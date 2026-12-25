@@ -21,8 +21,11 @@ Format versi menggunakan skema `MAJOR.MINOR.PATCH`:
 ### Fixed
 - Mode terang di HP: pilihan aktif di Filter Katalog kini terbaca, dan kolom serta tombol di Pengaturan AI dan Log Translasi mengikuti tema. Warna tetap di XML diganti token tema; di mode gelap nuansa kebiruan lama menjadi grafit netral. Kenaikan PATCH dilakukan saat rilis berikutnya.
 - Teks paling redup (petunjuk kolom, keterangan kecil, episode yang sudah ditonton) kini lebih terbaca di web, desktop, HP, dan TV: kontrasnya naik dari sekitar 2,2:1 menjadi minimal 4,5:1 di mode gelap, AMOLED, dan terang. Hanya token warna yang berubah. Kenaikan PATCH dilakukan saat rilis berikutnya.
+- Web dan desktop: Ctrl+K kini membuka palet perintah. Sebelumnya palet terbuka lalu langsung tertutup karena pintasan ditangani di beberapa tempat. Palet juga tampil seketika tanpa animasi. Kenaikan PATCH dilakukan saat rilis berikutnya.
+- Web dan desktop: setelan "kurangi gerakan" di sistem operasi kini berlaku untuk kartu, laci menu, dialog, toast, dan guliran otomatis (sebelumnya hanya untuk pemutar dan indikator memuat). Kenaikan PATCH dilakukan saat rilis berikutnya.
 
 ### Changed
+- Banner KitsuneTV di layar utama Android TV: tulisan kini tebal dan sekitar 1,5 kali lebih tinggi, di bawah logo rubah dan rata tengah, sehingga terbaca dari jauh. Latar kini abu-abu agar tepi kartu terlihat di dok launcher yang gelap. Sebelumnya tulisan kecil dan menempel ke tepi kanan. Banner dirender oleh `tools/generate_tv_banner.py`. Kenaikan PATCH dilakukan saat rilis berikutnya.
 - Tautan unduhan APK di README diarahkan ke rilis publik 0.1.0. Tanpa kenaikan versi: hanya dokumentasi.
 
 ## [0.1.0] - 2026-12-23
