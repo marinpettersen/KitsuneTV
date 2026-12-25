@@ -2766,9 +2766,7 @@ def _rewrite_m3u8_content(txt, base_url: str, referer: str) -> str:
 
 async def _get_m3u8_manifest_bytes(url: str, referer: str):
     """Mengambil dan menulis ulang manifest m3u8 secara atomik dengan caching tanpa chunked streaming."""
-    import asyncio
     import re as _re
-    from api.hianime import _host_from, _is_dpi_blocked_host
 
     # 1. Cek cache in-memory terlebih dahulu
     cached_txt = _master_cache_get(url)
@@ -2786,52 +2784,59 @@ async def _get_m3u8_manifest_bytes(url: str, referer: str):
         if orig:
             headers["Origin"] = orig
 
+    txt, rejected = await _fetch_m3u8_text(url, headers)
+    if txt is None and rejected and "Origin" in headers:
+        # Cloudflare menyimpan cache per nilai Origin (Vary: Origin), termasuk jawaban 404 basi dari
+        # menit-menit awal episode tayang. Tanpa Origin, permintaan tidak memakai entri cache itu.
+        headers.pop("Origin")
+        txt, _ = await _fetch_m3u8_text(url, headers)
+    if txt is None:
+        return None
+    _master_cache_set(url, txt)
+    return _rewrite_m3u8_content(txt, url, referer).encode("utf-8")
+
+
+async def _fetch_m3u8_text(url: str, headers: dict):
+    """Ambil teks playlist: (txt, rejected). rejected = upstream menjawab, tetapi bukan dengan playlist."""
+    from api.desync import tls_desync_request
+    from api.hianime import _add_blocked_dpi_host, _host_from, _is_dpi_blocked_host
+
     host = _host_from(url)
     loop = asyncio.get_running_loop()
+    rejected = False
+
+    async def _desync():
+        nonlocal rejected
+        try:
+            body = await loop.run_in_executor(None, lambda: tls_desync_request(url, headers=headers, timeout=10.0))
+        except Exception:
+            return None
+        if body and b"#EXTM3U" in body:
+            return body.decode("utf-8", errors="replace")
+        rejected = rejected or bool(body)
+        return None
 
     # 2. Jika host DPI blocked, gunakan TLS Client-Hello Desync
     if _is_dpi_blocked_host(host):
-        try:
-            from api.desync import tls_desync_request
-            body = await loop.run_in_executor(None, lambda: tls_desync_request(url, headers=headers, timeout=10.0))
-            if body and b"#EXTM3U" in body:
-                txt = body.decode("utf-8", errors="replace") if isinstance(body, bytes) else str(body)
-                _master_cache_set(url, txt)
-                return _rewrite_m3u8_content(txt, url, referer).encode("utf-8")
-        except Exception:
-            pass
+        txt = await _desync()
+        if txt is not None:
+            return txt, False
 
     # 3. Direct client request
-    c = _get_video_client(url)
     try:
-        r = await c.get(url, headers=headers)
+        r = await _get_video_client(url).get(url, headers=headers)
         if r.status_code == 200 and (b"#EXTM3U" in r.content or "mpegurl" in r.headers.get("content-type", "").lower()):
-            txt = r.text
-            _master_cache_set(url, txt)
-            return _rewrite_m3u8_content(txt, url, referer).encode("utf-8")
-        elif r.status_code in (401, 403):
-            from api.desync import tls_desync_request
-            from api.hianime import _add_blocked_dpi_host
-            _add_blocked_dpi_host(host)
-            body = await loop.run_in_executor(None, lambda: tls_desync_request(url, headers=headers, timeout=10.0))
-            if body and b"#EXTM3U" in body:
-                txt = body.decode("utf-8", errors="replace") if isinstance(body, bytes) else str(body)
-                _master_cache_set(url, txt)
-                return _rewrite_m3u8_content(txt, url, referer).encode("utf-8")
+            return r.text, False
+        rejected = True
+        blocked = r.status_code in (401, 403)
     except Exception:
-        try:
-            from api.desync import tls_desync_request
-            from api.hianime import _add_blocked_dpi_host
-            _add_blocked_dpi_host(host)
-            body = await loop.run_in_executor(None, lambda: tls_desync_request(url, headers=headers, timeout=10.0))
-            if body and b"#EXTM3U" in body:
-                txt = body.decode("utf-8", errors="replace") if isinstance(body, bytes) else str(body)
-                _master_cache_set(url, txt)
-                return _rewrite_m3u8_content(txt, url, referer).encode("utf-8")
-        except Exception:
-            pass
-
-    return None
+        blocked = True
+    if blocked:
+        _add_blocked_dpi_host(host)
+        txt = await _desync()
+        if txt is not None:
+            return txt, False
+    return None, rejected
 
 
 async def _pipe_desync_video(url: str, referer: str, range_header: str = ""):
