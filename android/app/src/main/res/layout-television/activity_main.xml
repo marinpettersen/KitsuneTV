@@ -664,7 +664,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:paddingHorizontal="6dp"
-                        android:paddingTop="6dp"
+                        android:paddingTop="10dp"
                         android:paddingBottom="56dp"
                         android:clipToPadding="false"
                         android:clipChildren="false"

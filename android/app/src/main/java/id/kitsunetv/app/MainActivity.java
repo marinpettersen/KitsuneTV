@@ -3127,7 +3127,9 @@ public class MainActivity extends Activity {
         for (int id : cmdItemIds) {
             View item = dialog.findViewById(id);
             if (item != null) {
-                TvFocusHelper.attachFocusScale(item, 1.05f, 4f);
+                // TV: baris selebar daftar tidak diperbesar, karena ScrollView memotong cincinnya.
+                boolean tvRow = TvFocusHelper.isTv(this) && id != R.id.btn_close_help_dialog;
+                TvFocusHelper.attachFocusScale(item, tvRow ? 1f : 1.05f, tvRow ? 0f : 4f);
             }
         }
         if (TvFocusHelper.isTv(this)) restyleTvMenu(dialog);
@@ -3172,6 +3174,7 @@ public class MainActivity extends Activity {
             }
         }
         list.removeAllViews();
+        list.setPadding(0, 0, dpToPx(8), 0); // batang gulir tidak menimpa cincin fokus
         addTvMenuGroup(list, "Tampilan", tampilan, items, true);
         addTvMenuGroup(list, "Sumber streaming", sumber, items, false);
 

@@ -159,6 +159,16 @@ public abstract class TvRenderBase extends RenderBase {
         settle(500);
         System.out.println("JELAJAH fokus " + focusName(a));
         shot(a, t + "-12-jelajah-kartu-dipilih");
+        for (int i = 0; i < 3; i++) key(a, "Bawah", D, "");
+        for (int i = 0; i < 3; i++) key(a, "Atas", U, "");
+        System.out.println("JELAJAH naik lagi " + focusName(a));
+        shot(a, t + "-15-jelajah-naik-lagi");
+        a.findViewById(R.id.btn_toggle_menu).performClick();
+        settle(1000);
+        android.app.Dialog menu = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        menu.findViewById(R.id.cmd_item_source).requestFocus();
+        settle(500);
+        shot(a, t + "-16-menu-baris-dipilih", menu);
         ctl.pause().stop().destroy();
     }
 
