@@ -20,6 +20,8 @@ Format versi menggunakan skema `MAJOR.MINOR.PATCH`:
 
 ### Fixed
 - TV, Jelajah: kartu yang dipilih kini hanya dibingkai di posternya, sesuai desain. Kotak abu-abu di area judul, bayangan, dan gradasi putih di dasar poster mode terang sudah hilang.
+- TV, kartu yang dipilih: gambar tidak lagi mengintip di luar lengkung bingkai pada keempat sudut.
+- TV, baris Beranda: kartu yang dipilih tidak lagi terpotong di tepi atas dan bawah baris.
 - TV, menu atas: bingkai fokus tab Beranda dan tombol Menu tidak lagi terpotong, dan tidak tertutup kotak abu-abu.
 - Mode terang di HP: pilihan aktif di Filter Katalog kini terbaca, dan kolom serta tombol di Pengaturan AI dan Log Translasi mengikuti tema. Warna tetap di XML diganti token tema; di mode gelap nuansa kebiruan lama menjadi grafit netral. Kenaikan PATCH dilakukan saat rilis berikutnya.
 
