@@ -141,6 +141,30 @@ public abstract class TvRenderBase extends RenderBase {
         ctl.pause().stop().destroy();
     }
 
+    /** Pilihan sumber streaming yang dibuka dari Menu. */
+    void sumber(String t) throws Exception {
+        ActivityController<MainActivity> ctl = open(t, "modern");
+        MainActivity a = ctl.get();
+        a.findViewById(R.id.btn_toggle_menu).performClick();
+        settle(1000);
+        android.app.Dialog menu = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        menu.findViewById(R.id.cmd_item_source).performClick();
+        settle(1000);
+        android.app.Dialog picker = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        shot(a, t + "-20-pilih-sumber", picker);
+        View row = picker.getWindow().getDecorView().findFocus();
+        System.out.println("PILIH SUMBER fokus " + (row instanceof android.view.ViewGroup));
+        android.view.ViewGroup list = (android.view.ViewGroup) row.getParent();
+        View next = list.getChildAt(list.indexOfChild(row) + 1);
+        next.requestFocus();
+        settle(500);
+        shot(a, t + "-21-sumber-fokus-turun", picker);
+        next.performClick();
+        settle(1000);
+        shot(a, t + "-22-menu-sumber-diganti", menu);
+        ctl.pause().stop().destroy();
+    }
+
     void modern(String t) throws Exception {
         ActivityController<MainActivity> ctl = open(t, "modern");
         shot(ctl.get(), t + "-08-modern");
