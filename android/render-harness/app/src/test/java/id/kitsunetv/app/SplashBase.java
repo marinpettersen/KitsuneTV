@@ -23,13 +23,15 @@ public abstract class SplashBase extends RenderBase {
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false);
         ActivityController<MainActivity> c = Robolectric.buildActivity(MainActivity.class).setup();
         MainActivity a = c.get();
-        settle(1500);
         SplashOverlay s = (SplashOverlay) field(a, "splash");
+        s.stopAnimations();
+        settle(1500);
+        geser((android.graphics.drawable.Drawable) field(s, "brand"), 1400);
         shot(a, "splash-" + nama + "-1-menyiapkan");
         View root = (View) field(s, "root");
         assertTrue(s.isBlocking());
         int bg = ((android.graphics.drawable.ColorDrawable) root.getBackground()).getColor();
-        assertEquals("terang".equals(nama) ? 0xFFF4F3EF : 0xFF101012, bg);
+        assertEquals("splash selalu gelap", 0xFF101012, bg);
         assertNotNull(root.getParent());
         View f = a.getWindow().getDecorView().findFocus();
         assertTrue(a.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT)));
@@ -47,7 +49,7 @@ public abstract class SplashBase extends RenderBase {
         c.pause().stop().destroy();
     }
 
-    /** Logo di jendela awal (bg_launch) harus menempati piksel yang sama dengan logo splash, supaya tidak meloncat. */
+    /** Rubah di jendela awal (bg_launch) harus menempati piksel yang sama dengan awal animasi, supaya tidak meloncat. */
     void cekLogoSejajar() throws Exception {
         java.lang.reflect.Field done = SplashOverlay.class.getDeclaredField("done");
         done.setAccessible(true);
@@ -60,15 +62,80 @@ public abstract class SplashBase extends RenderBase {
         android.graphics.drawable.Drawable awal = c.get().getDrawable(R.drawable.bg_launch);
         awal.setBounds(0, 0, root.getWidth(), root.getHeight());
         android.graphics.Rect a = logo(root, awal::draw);
-        View name = root.findViewById(R.id.tv_splash_name);
-        name.setVisibility(View.INVISIBLE);
         root.findViewById(R.id.layout_splash_progress).setVisibility(View.INVISIBLE);
+        ((android.widget.ImageView) root.findViewById(R.id.iv_splash_brand))
+                .setImageDrawable(root.getContext().getDrawable(R.drawable.avd_splash_brand)); // belum dijalankan
         android.graphics.Rect b = logo(root, root::draw);
         System.clearProperty("ping.off");
         String beda = "jendela awal " + a + ", splash " + b;
         assertTrue(beda, a.width() > 50 && Math.abs(a.left - b.left) <= 1 && Math.abs(a.top - b.top) <= 1
                 && Math.abs(a.right - b.right) <= 1 && Math.abs(a.bottom - b.bottom) <= 1);
         c.pause().stop().destroy();
+    }
+
+    /** Gambar layar pembuka tiap 20 ms selama 2 detik (splash-anim-NNN), lalu pastikan akhirnya sama dengan splash_brand. */
+    void rekamAnimasi() throws Exception {
+        java.lang.reflect.Field done = SplashOverlay.class.getDeclaredField("done");
+        done.setAccessible(true);
+        done.set(null, false);
+        System.setProperty("ping.off", "true");
+        theme("gelap");
+        ActivityController<MainActivity> c = Robolectric.buildActivity(MainActivity.class).setup();
+        SplashOverlay s = (SplashOverlay) field(c.get(), "splash");
+        s.stopAnimations();
+        settle(1500);
+        View root = (View) field(s, "root");
+        android.widget.ImageView brand = root.findViewById(R.id.iv_splash_brand);
+        View progress = root.findViewById(R.id.layout_splash_progress);
+        android.graphics.Bitmap akhir = null;
+        for (int ms = 0; ms < 2000; ms += 20) {
+            geser(brand.getDrawable(), ms);
+            geser(((android.widget.ImageView) root.findViewById(R.id.iv_splash_bar)).getDrawable(), ms);
+            progress.setAlpha(Math.max(0f, Math.min(1f, (ms - 800) / 400f)));
+            png(gambar(root), String.format(java.util.Locale.ROOT, "splash-anim-%03d", ms / 20));
+            if (ms == 1400) akhir = gambar(brand);
+        }
+        brand.setImageResource(R.drawable.splash_brand);
+        android.graphics.Bitmap diam = gambar(brand);
+        int beda = 0;
+        for (int y = 0; y < diam.getHeight(); y++) for (int x = 0; x < diam.getWidth(); x++) {
+            if (Math.abs((diam.getPixel(x, y) >> 8 & 255) - (akhir.getPixel(x, y) >> 8 & 255)) > 60) beda++;
+        }
+        System.clearProperty("ping.off");
+        c.pause().stop().destroy();
+        assertTrue("akhir animasi berbeda dari splash_brand: " + beda + " piksel", beda < diam.getWidth());
+    }
+
+    /** Robolectric tidak punya RenderThread dan memotong animasi berulang, jadi tiap animator digeser ke waktu ms. */
+    private static void geser(android.graphics.drawable.Drawable avd, long ms) throws Exception {
+        android.graphics.drawable.AnimatedVectorDrawable.class.getMethod("forceAnimationOnUI").invoke(avd);
+        geser((android.animation.Animator) field(field(avd, "mAnimatorSet"), "mSet"), ms);
+    }
+
+    private static void geser(android.animation.Animator a, long ms) {
+        if (a instanceof android.animation.AnimatorSet) {
+            for (android.animation.Animator anak : ((android.animation.AnimatorSet) a).getChildAnimations()) geser(anak, ms);
+        } else {
+            ((android.animation.ValueAnimator) a).setCurrentPlayTime(Math.max(0, ms - a.getStartDelay()));
+        }
+    }
+
+    private static void png(android.graphics.Bitmap b, String name) throws Exception {
+        java.io.File dir = new java.io.File(System.getProperty("shotdir", "shots"));
+        dir.mkdirs();
+        try (java.io.FileOutputStream out = new java.io.FileOutputStream(new java.io.File(dir, name + ".png"))) {
+            b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out);
+        }
+    }
+
+    /** Setengah ukuran supaya ratusan gambar tetap cepat. */
+    private static android.graphics.Bitmap gambar(View v) {
+        android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(v.getWidth() / 2, v.getHeight() / 2, android.graphics.Bitmap.Config.ARGB_8888);
+        b.eraseColor(0xFF101012);
+        android.graphics.Canvas cv = new android.graphics.Canvas(b);
+        cv.scale(.5f, .5f);
+        v.draw(cv);
+        return b;
     }
 
     /** Kotak terkecil yang memuat semua piksel selain warna latar. */
@@ -100,6 +167,8 @@ public abstract class SplashBase extends RenderBase {
         c.pause().stop().destroy();
         settle(500);
         assertFalse("ditutup sebelum selesai: buka lagi harus tampil", done.getBoolean(null));
+        // Backend baru siap setelah Activity hancur: tidak boleh memuat beranda (dulu RejectedExecutionException).
         System.clearProperty("ping.off");
+        settle(2000);
     }
 }

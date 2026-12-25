@@ -4,32 +4,30 @@ import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.drawable.Animatable;
+import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Looper;
 import android.os.SystemClock;
-import android.text.SpannableString;
-import android.text.Spanned;
-import android.text.style.ForegroundColorSpan;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.animation.Interpolator;
 import android.view.animation.PathInterpolator;
 import android.widget.ImageView;
 import android.widget.TextView;
 
-import androidx.core.content.ContextCompat;
-
 /**
- * Layar pembuka saat aplikasi pertama dibuka: logo dan bilah pemuatan menutupi layar utama
+ * Layar pembuka saat aplikasi pertama dibuka: rubah melompat, nama tersusun, lalu bilah pemuatan menutupi layar utama
  * selama backend lokal dinyalakan dan isi awal beranda diambil. Bukan Activity terpisah, jadi
  * layar utama sudah siap di bawahnya ketika layar ini memudar. Sebelum layar ini ada, sistem
  * menampilkan bg_launch dengan logo di posisi yang sama.
  */
 final class SplashOverlay {
-    /** Supaya layar pembuka tidak hanya berkedip bila backend sangat cepat siap. */
-    private static final long MIN_VISIBLE_MS = 900L;
+    /** Animasi pembuka (1,3 detik) selalu selesai walau backend sangat cepat siap. */
+    private static final long MIN_VISIBLE_MS = 1500L;
     private static final long SLOW_AFTER_MS = 10000L;
+    private static final long PROGRESS_DELAY_MS = 800L;
     private static final long FADE_IN_MS = 400L;
     private static final long FADE_OUT_MS = 280L;
     /** Ease-out tegas untuk masuk dan keluar. */
@@ -41,8 +39,10 @@ final class SplashOverlay {
     private final ViewGroup parent;
     private final View root;
     private final TextView status;
+    private final Drawable brand;
     private final Animatable bar;
-    private final long shownAt = SystemClock.uptimeMillis();
+    /** Saat gambar pertama tampil. */
+    private long shownAt = SystemClock.uptimeMillis();
     private final Runnable slowHint;
     private final Runnable fadeWhenIdle = this::fadeWhenIdle;
     private boolean dismissing = false;
@@ -54,42 +54,37 @@ final class SplashOverlay {
     }
 
     private SplashOverlay(Activity activity) {
-        // Android 11 ke bawah selalu membuka jendela awal bertema gelap. Di TV layar pembuka ikut gelap
-        // agar tidak berganti terang mendadak di tengah pemuatan; beranda terang muncul lewat pudaran.
-        boolean light = Palette.light && (Build.VERSION.SDK_INT >= 31 || !TvFocusHelper.isTv(activity));
-        Context ctx = light || !Palette.light ? activity : Palette.darkContext(activity);
-
+        // Selalu gelap seperti jendela awal sistem; beranda terang muncul lewat pudaran.
+        Context ctx = Palette.darkContext(activity);
         parent = activity.findViewById(android.R.id.content);
         root = LayoutInflater.from(ctx).inflate(R.layout.view_splash, parent, false);
-        root.setBackgroundColor(ContextCompat.getColor(ctx, R.color.bg_root));
         status = root.findViewById(R.id.tv_splash_status);
-        if (light) {
-            // Bagian krem rubah menyatu dengan latar terang; beri ubin grafit seperti ikon aplikasi.
-            View logo = root.findViewById(R.id.iv_splash_logo);
-            int pad = activity.getResources().getDimensionPixelSize(R.dimen.splash_logo) / 6;
-            logo.setBackgroundResource(R.drawable.bg_splash_tile);
-            logo.setPadding(pad, pad, pad, pad);
-        }
         slowHint = () -> status.setText(R.string.splash_slow);
 
-        SpannableString name = new SpannableString(activity.getString(R.string.app_name));
-        name.setSpan(new ForegroundColorSpan(ContextCompat.getColor(ctx, R.color.text_accent)),
-                name.length() - 2, name.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        TextView nameView = root.findViewById(R.id.tv_splash_name);
-        nameView.setText(name);
+        // Gambar pertama animasi sama dengan bg_launch, jadi rubah melanjutkan gerak dari jendela awal.
+        boolean animate = Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled();
+        ImageView brandView = root.findViewById(R.id.iv_splash_brand);
+        brandView.setImageResource(animate ? R.drawable.avd_splash_brand : R.drawable.splash_brand);
+        brand = brandView.getDrawable();
+        bar = (Animatable) ((ImageView) root.findViewById(R.id.iv_splash_bar)).getDrawable();
 
         parent.addView(root);
-        // Logo tidak dianimasikan karena sudah terlihat di jendela awal.
-        fadeIn(nameView);
-        fadeIn(root.findViewById(R.id.layout_splash_progress));
-        bar = (Animatable) ((ImageView) root.findViewById(R.id.iv_splash_bar)).getDrawable();
-        if (Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled()) bar.start();
+        if (animate) {
+            ((Animatable) brand).start();
+            bar.start();
+            View progress = root.findViewById(R.id.layout_splash_progress);
+            progress.setAlpha(0f);
+            progress.animate().alpha(1f).setStartDelay(PROGRESS_DELAY_MS).setDuration(FADE_IN_MS)
+                    .setInterpolator(EASE_OUT).start();
+        }
+        root.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
+            @Override public boolean onPreDraw() {
+                root.getViewTreeObserver().removeOnPreDrawListener(this);
+                shownAt = SystemClock.uptimeMillis();
+                return true;
+            }
+        });
         root.postDelayed(slowHint, SLOW_AFTER_MS);
-    }
-
-    private static void fadeIn(View v) {
-        v.setAlpha(0f);
-        v.animate().alpha(1f).setDuration(FADE_IN_MS).setInterpolator(EASE_OUT).start();
     }
 
     /** true selama layar pembuka masih menahan input. */
@@ -130,7 +125,12 @@ final class SplashOverlay {
         dismissing = true;
         root.removeCallbacks(slowHint);
         root.removeCallbacks(fadeWhenIdle);
-        bar.stop();
+        stopAnimations();
         parent.removeView(root);
+    }
+
+    void stopAnimations() {
+        bar.stop();
+        if (brand instanceof Animatable) ((Animatable) brand).stop();
     }
 }

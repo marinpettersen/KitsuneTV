@@ -1,42 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Layar pembuka (SplashOverlay): menutupi layar utama selama backend lokal dinyalakan.
-     Tinggi nama dipatok supaya posisi logo sama persis dengan bg_launch. -->
+<!-- Layar pembuka (SplashOverlay): menutupi layar utama selama backend lokal dinyalakan. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_root"
+    android:background="@color/launch_background"
     android:clickable="true"
     android:focusable="false">
 
-    <LinearLayout
-        android:id="@+id/layout_splash_brand"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+    <ImageView
+        android:id="@+id/iv_splash_brand"
+        android:layout_width="@dimen/splash_brand"
+        android:layout_height="@dimen/splash_brand"
         android:layout_gravity="center"
-        android:layout_marginBottom="24dp"
-        android:gravity="center_horizontal"
-        android:orientation="vertical">
-
-        <ImageView
-            android:id="@+id/iv_splash_logo"
-            android:layout_width="@dimen/splash_logo"
-            android:layout_height="@dimen/splash_logo"
-            android:importantForAccessibility="no"
-            android:src="@drawable/ic_kitsune_mark" />
-
-        <TextView
-            android:id="@+id/tv_splash_name"
-            android:layout_width="wrap_content"
-            android:layout_height="@dimen/splash_name_height"
-            android:layout_marginTop="16dp"
-            android:fontFamily="sans-serif-black"
-            android:gravity="center"
-            android:includeFontPadding="false"
-            android:maxLines="1"
-            android:text="@string/app_name"
-            android:textColor="@color/text_primary"
-            android:textSize="@dimen/splash_name" />
-    </LinearLayout>
+        android:contentDescription="@string/app_name" />
 
     <LinearLayout
         android:id="@+id/layout_splash_progress"

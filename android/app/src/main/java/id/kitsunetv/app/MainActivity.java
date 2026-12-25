@@ -4508,9 +4508,12 @@ public class MainActivity extends Activity {
                 if (ready) lastPingMs = System.currentTimeMillis() - t0;
             } catch (Exception ignored) {}
 
+            // Ditutup saat backend masih disiapkan: jangan memuat beranda di Activity yang sudah hancur.
+            if (isDestroyed()) return;
             final boolean isReady = ready;
             if (isReady) {
                 runOnUiThread(() -> {
+                    if (isDestroyed()) return;
                     updateBackendStatusUI(1);
                     if (splash != null) {
                         if (tvHome != null && "beranda".equals(currentView)) splash.onBackendReady(SPLASH_HOME_WAIT_MS);

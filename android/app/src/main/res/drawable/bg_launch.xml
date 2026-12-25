@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Jendela awal sebelum MainActivity siap (beberapa detik di TV). Posisi logo sama dengan view_splash. -->
+<!-- Jendela awal sebelum MainActivity siap (beberapa detik di TV). Posisi rubah sama dengan awal avd_splash_brand. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/launch_background" />
     <item
         android:width="@dimen/splash_logo_width"
         android:height="@dimen/splash_logo"
-        android:bottom="@dimen/splash_logo_inset"
         android:drawable="@drawable/ic_kitsune_mark"
         android:gravity="center" />
 </layer-list>
