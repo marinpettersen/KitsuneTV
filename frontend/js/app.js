@@ -1019,12 +1019,20 @@ function loadDetailBackdrop(){
   var slug = cur.slug;
   img.classList.remove("show");
   img.removeAttribute("src");
-  window.KitsuneTV.backdrop(slug, cur.title).then(function(r){
-    var url = r && r.success && r.data && r.data.backdrop;
-    if(!url || slug !== cur.slug) return;
-    img.onload = function(){ if(slug === cur.slug) img.classList.add("show"); };
-    img.src = url;
-  }).catch(function(){});
+  // Backend yang baru menyala atau AniList yang sedang menolak dijawab gagal: coba lagi setelah 4 dan 12 detik.
+  (function find(attempt){
+    window.KitsuneTV.backdrop(slug, cur.title).catch(function(){ return null; }).then(function(r){
+      if(slug !== cur.slug) return;
+      if(!r || !r.success){
+        if(attempt < 2) setTimeout(function(){ if(slug === cur.slug) find(attempt + 1); }, attempt ? 12000 : 4000);
+        return;
+      }
+      var url = r.data && r.data.backdrop;
+      if(!url) return;
+      img.onload = function(){ if(slug === cur.slug) img.classList.add("show"); };
+      img.src = url;
+    });
+  })(0);
 }
 
 function updateQuickPlayBtn(){
