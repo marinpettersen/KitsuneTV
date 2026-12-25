@@ -235,7 +235,8 @@ public class DetailActivity extends Activity {
             });
             checkBookmarkStatus();
         }
-        TvFocusHelper.attachFocusScale(btnSortOrder, 1.05f, 6f);
+        // Tanpa bayangan: di atas gambar latar bayangannya terpotong menjadi pita bersudut (lihat juga activity_detail_tv.xml).
+        TvFocusHelper.attachFocusScale(btnSortOrder, 1.05f, 0f);
 
         if (newTvLayout) {
             // TV: satu baris episode horizontal di bawah layar.
@@ -1047,7 +1048,7 @@ public class DetailActivity extends Activity {
         btnToggleSynopsis.setText(phone ? "Selengkapnya" : "Selengkapnya ▼");
 
         if (TvFocusHelper.isTv(this)) {
-            TvFocusHelper.attachFocusScale(btnToggleSynopsis, 1.05f, 4f);
+            TvFocusHelper.attachFocusScale(btnToggleSynopsis, 1.05f, 0f);
         }
 
         View.OnClickListener toggleListener = v -> {
