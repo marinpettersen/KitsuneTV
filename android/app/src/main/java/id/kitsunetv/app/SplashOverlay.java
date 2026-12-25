@@ -26,8 +26,11 @@ import android.widget.TextView;
 final class SplashOverlay {
     /** Animasi pembuka (1,3 detik) selalu selesai walau backend sangat cepat siap. */
     private static final long MIN_VISIBLE_MS = 1500L;
-    /** Jendela awal sistem masih memudar di atas gambar pertama; bergerak lebih cepat membuat rubah terlihat dua. */
-    private static final long INTRO_DELAY_MS = 500L;
+    /**
+     * Sampai Android 11 jendela awal sistem masih memudar di atas gambar pertama; bergerak lebih cepat membuat rubah
+     * terlihat dua. Di Android 12+ hanya cadangan: animasi mulai begitu splash bawaan sistem dilepas.
+     */
+    private static final long INTRO_DELAY_MS = Build.VERSION.SDK_INT >= 31 ? 1000L : 500L;
     private static final long SLOW_AFTER_MS = 10000L;
     private static final long PROGRESS_DELAY_MS = 800L;
     private static final long FADE_IN_MS = 400L;
@@ -38,6 +41,7 @@ final class SplashOverlay {
     /** Sudah pernah selesai di proses ini: ganti tema (recreate) atau buka ulang tidak menampilkannya lagi. */
     private static boolean done = false;
 
+    private final Activity activity;
     private final ViewGroup parent;
     private final View root;
     private final TextView status;
@@ -50,6 +54,7 @@ final class SplashOverlay {
     private final Runnable fadeWhenIdle = this::fadeWhenIdle;
     private boolean dismissing = false;
     private boolean released = false;
+    private boolean introStarted;
 
     /** null bila layar pembuka sudah selesai di proses ini. */
     static SplashOverlay showOnColdStart(Activity activity) {
@@ -58,13 +63,14 @@ final class SplashOverlay {
 
     private SplashOverlay(Activity activity) {
         // Selalu gelap seperti jendela awal sistem; beranda terang muncul lewat pudaran.
+        this.activity = activity;
         Context ctx = Palette.darkContext(activity);
         parent = activity.findViewById(android.R.id.content);
         root = LayoutInflater.from(ctx).inflate(R.layout.view_splash, parent, false);
         status = root.findViewById(R.id.tv_splash_status);
         slowHint = () -> status.setText(R.string.splash_slow);
 
-        // Gambar pertama animasi sama dengan bg_launch, jadi rubah melanjutkan gerak dari jendela awal.
+        // Gambar pertama animasi sama dengan bg_launch dan splash_icon, jadi rubah melanjutkan gerak dari jendela awal.
         boolean animate = Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled();
         ImageView brandView = root.findViewById(R.id.iv_splash_brand);
         brandView.setImageResource(animate ? R.drawable.avd_splash_brand : R.drawable.splash_brand);
@@ -74,6 +80,10 @@ final class SplashOverlay {
         View progress = root.findViewById(R.id.layout_splash_progress);
         if (animate) progress.setAlpha(0f);
         startIntro = () -> {
+            // Dipanggil dari dua arah: splash sistem dilepas atau jeda cadangan habis. Hanya yang pertama berlaku.
+            if (introStarted || released) return;
+            introStarted = true;
+            shownAt = SystemClock.uptimeMillis();
             ((Animatable) brand).start();
             bar.start();
             progress.animate().alpha(1f).setStartDelay(PROGRESS_DELAY_MS).setDuration(FADE_IN_MS)
@@ -84,6 +94,7 @@ final class SplashOverlay {
         root.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
             @Override public boolean onPreDraw() {
                 root.getViewTreeObserver().removeOnPreDrawListener(this);
+                centerInWindow(brandView);
                 shownAt = SystemClock.uptimeMillis();
                 if (animate) {
                     shownAt += INTRO_DELAY_MS;
@@ -92,7 +103,23 @@ final class SplashOverlay {
                 return true;
             }
         });
+        if (Build.VERSION.SDK_INT >= 31) {
+            // Lepas splash bawaan sistem tanpa pudaran: rubahnya sudah digantikan gambar pertama animasi.
+            activity.getSplashScreen().setOnExitAnimationListener(view -> {
+                view.remove();
+                if (animate) startIntro.run();
+            });
+        }
         root.postDelayed(slowHint, SLOW_AFTER_MS);
+    }
+
+    /** Jendela awal sistem menaruh rubah di tengah seluruh jendela, sedangkan isi Activity dipotong bilah sistem. */
+    private void centerInWindow(View brandView) {
+        View decor = activity.getWindow().getDecorView();
+        int[] at = new int[2];
+        brandView.getLocationInWindow(at);
+        brandView.setTranslationX((decor.getWidth() - brandView.getWidth()) / 2f - at[0]);
+        brandView.setTranslationY((decor.getHeight() - brandView.getHeight()) / 2f - at[1]);
     }
 
     /** true selama layar pembuka masih menahan input. */
@@ -131,6 +158,7 @@ final class SplashOverlay {
     void release() {
         released = true;
         dismissing = true;
+        if (Build.VERSION.SDK_INT >= 31) activity.getSplashScreen().clearOnExitAnimationListener();
         root.removeCallbacks(slowHint);
         root.removeCallbacks(fadeWhenIdle);
         stopAnimations();

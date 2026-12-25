@@ -114,7 +114,21 @@ def vector(animated, depth, extra=""):
             + android_nodes(tree(), animated, depth + 1) + [f"{pad}</vector>"])
 
 
+def system_icon(path, fox_dp):
+    """Ikon splash bawaan Android 12+: sistem menggambarnya 288dp, jadi rubah setinggi fox_dp butuh kanvas sebesar ini."""
+    size = 288 * 104 / fox_dp
+    shift = num(size / 2 - 120)
+    out = ['<?xml version="1.0" encoding="utf-8"?>', "<!-- Dibuat oleh tools/generate_splash_brand.py; jangan diedit langsung. -->",
+           '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="288dp" android:height="288dp" '
+           f'android:viewportWidth="{num(size)}" android:viewportHeight="{num(size)}">',
+           f'    <group android:translateX="{shift}" android:translateY="{shift}">']
+    out += android_nodes(EAR_L + EAR_R + HEAD + EYES, False, 2) + ["    </group>", "</vector>"]
+    path.write_text("\n".join(out) + "\n", encoding="utf-8", newline="\n")
+
+
 def android():
+    system_icon(RES / "splash_icon.xml", 104)  # splash_logo di values/dimens.xml
+    system_icon(ROOT / "android/app/src/tv/res/drawable/splash_icon.xml", 136)  # splash_logo di tv/res/values/dimens.xml
     ns = ' xmlns:android="http://schemas.android.com/apk/res/android"'
     head = ['<?xml version="1.0" encoding="utf-8"?>', "<!-- Dibuat oleh tools/generate_splash_brand.py; jangan diedit langsung. -->"]
     (RES / "splash_brand.xml").write_text("\n".join(head + vector(False, 0, ns)) + "\n", encoding="utf-8", newline="\n")

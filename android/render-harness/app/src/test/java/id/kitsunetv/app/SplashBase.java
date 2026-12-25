@@ -71,6 +71,14 @@ public abstract class SplashBase extends RenderBase {
         ((android.widget.ImageView) root.findViewById(R.id.iv_splash_brand))
                 .setImageDrawable(root.getContext().getDrawable(R.drawable.avd_splash_brand)); // belum dijalankan
         android.graphics.Rect b = logo(root, root::draw);
+        // Splash bawaan Android 12+: sistem menggambar splash_icon 288dp di tengah jendela.
+        android.graphics.drawable.Drawable ikon = c.get().getDrawable(R.drawable.splash_icon);
+        int sisi = Math.round(288 * c.get().getResources().getDisplayMetrics().density);
+        int kiri = (root.getWidth() - sisi) / 2, atas = (root.getHeight() - sisi) / 2;
+        ikon.setBounds(kiri, atas, kiri + sisi, atas + sisi);
+        android.graphics.Rect i = logo(root, cv -> { cv.drawColor(0xFF101012); ikon.draw(cv); });
+        assertTrue("splash_icon " + i + ", splash " + b, Math.abs(i.left - b.left) <= 2 && Math.abs(i.top - b.top) <= 2
+                && Math.abs(i.right - b.right) <= 2 && Math.abs(i.bottom - b.bottom) <= 2);
         System.clearProperty("ping.off");
         String beda = "jendela awal " + a + ", splash " + b;
         assertTrue(beda, a.width() > 50 && Math.abs(a.left - b.left) <= 1 && Math.abs(a.top - b.top) <= 1
