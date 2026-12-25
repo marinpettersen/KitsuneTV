@@ -55,3 +55,11 @@ def test_android_dim_text_contrast(theme, text, background):
 def test_palette_default_matches_dark_theme():
     default = re.search(r"int textHint = 0xFF([0-9A-F]{6})", PALETTE).group(1)
     assert f"#{default}" == _android_themes()["gelap"]["kitTextHint"].upper()
+
+
+def test_tv_watched_episode_is_not_faded():
+    """Alpha di atas token redup menurunkan kontras nomor episode di bawah 4,5:1."""
+    source = (ROOT / "android/app/src/main/java/id/kitsunetv/app/DetailActivity.java").read_text(encoding="utf-8")
+    body = source.split("void bindTvEpisodeState(", 1)[1].split("void bindPhoneEpisodeState(", 1)[0]
+    assert "Palette.textMuted" in body
+    assert "tvTitle.setAlpha" not in body
