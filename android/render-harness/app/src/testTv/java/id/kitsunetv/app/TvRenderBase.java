@@ -142,6 +142,37 @@ public abstract class TvRenderBase extends RenderBase {
         ctl.pause().stop().destroy();
     }
 
+    /** Bingkai fokus di menu atas dan di kartu Jelajah. */
+    void bingkai(String t) throws Exception {
+        ActivityController<MainActivity> ctl = open(t, "modern");
+        MainActivity a = ctl.get();
+        a.findViewById(R.id.btn_tab_beranda).requestFocus();
+        settle(500);
+        shot(a, t + "-10-fokus-tab-beranda");
+        a.findViewById(R.id.btn_toggle_menu).requestFocus();
+        settle(500);
+        shot(a, t + "-11-fokus-menu");
+        a.findViewById(R.id.btn_tab_katalog).requestFocus();
+        a.findViewById(R.id.btn_tab_katalog).performClick();
+        settle(3000);
+        RecyclerView grid = a.findViewById(R.id.rv_anime_grid);
+        grid.getChildAt(1).requestFocus();
+        settle(500);
+        System.out.println("JELAJAH fokus " + focusName(a));
+        shot(a, t + "-12-jelajah-kartu-dipilih");
+        for (int i = 0; i < 3; i++) key(a, "Bawah", D, "");
+        for (int i = 0; i < 3; i++) key(a, "Atas", U, "");
+        System.out.println("JELAJAH naik lagi " + focusName(a));
+        shot(a, t + "-15-jelajah-naik-lagi");
+        a.findViewById(R.id.btn_toggle_menu).performClick();
+        settle(1000);
+        android.app.Dialog menu = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        menu.findViewById(R.id.cmd_item_source).requestFocus();
+        settle(500);
+        shot(a, t + "-16-menu-baris-dipilih", menu);
+        ctl.pause().stop().destroy();
+    }
+
     void modern(String t) throws Exception {
         ActivityController<MainActivity> ctl = open(t, "modern");
         shot(ctl.get(), t + "-08-modern");

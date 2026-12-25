@@ -8,4 +8,5 @@ public class TvTerangTest extends TvRenderBase {
     @Test public void gridHome() throws Exception { grid("terang"); }
     @Test public void modernHome() throws Exception { modern("terang"); }
     @Test public void detail() throws Exception { detail("terang"); }
+    @Test public void bingkaiFokus() throws Exception { bingkai("terang"); }
 }

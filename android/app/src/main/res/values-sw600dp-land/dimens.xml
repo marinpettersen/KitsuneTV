@@ -9,6 +9,7 @@
     <dimen name="tv_card_poster_height">225dp</dimen>
     <dimen name="tv_card_margin">6dp</dimen>
     <dimen name="tv_card_corner_radius">10dp</dimen>
+    <dimen name="tv_card_ring_radius">8dp</dimen>
     <dimen name="tv_card_padding_horizontal">12dp</dimen>
     <dimen name="tv_card_padding_top">10dp</dimen>
     <dimen name="tv_card_padding_bottom">12dp</dimen>
