@@ -397,7 +397,7 @@ body.no-crt #crt{display:none}
   outline: none;
   transition: border-color 150ms;
 }
-.ai-input::placeholder, .ai-textarea::placeholder { color: var(--text-faint); }
+input::placeholder, textarea::placeholder { color: var(--text-faint); }
 .ai-input:focus,
 .ai-textarea:focus { border-color: var(--accent); }
 

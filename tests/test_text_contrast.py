@@ -63,3 +63,8 @@ def test_tv_watched_episode_is_not_faded():
     body = source.split("void bindTvEpisodeState(", 1)[1].split("void bindPhoneEpisodeState(", 1)[0]
     assert "Palette.textMuted" in body
     assert "tvTitle.setAlpha" not in body
+
+
+def test_web_placeholder_uses_faint_token():
+    """Tanpa aturan ini petunjuk kolom memakai abu-abu bawaan browser (3,9:1 di mode gelap)."""
+    assert re.search(r"^input::placeholder, textarea::placeholder \{ color: var\(--text-faint\); \}", CSS, re.M)
