@@ -5,7 +5,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Shader;
 import android.text.SpannableStringBuilder;
 import android.text.style.ForegroundColorSpan;
 import android.util.AttributeSet;
@@ -148,6 +150,9 @@ final class PhoneHeroPager {
             // Gambar ikut sudut membulat kartu (tanpa ini sudut atas gambar tampak terpotong lurus).
             v.setClipToOutline(true);
             image.asStrip();
+            Shade shade = v.findViewById(R.id.view_hero_shade);
+            View text = v.findViewById(R.id.layout_hero_info);
+            text.addOnLayoutChangeListener((x, l, t, r, b, ol, ot, or, ob) -> shade.setTextTop(t + kicker.getTop()));
             info = new TextView(activity);
             // Teks di atas gambar, jadi tetap terang di tema Terang.
             info.setTextColor(0xFFD6D3CD);
@@ -243,6 +248,51 @@ final class PhoneHeroPager {
             if (part.startsWith("★")) sb.setSpan(new ForegroundColorSpan(Palette.accent), start, start + 1, 0);
         }
         return sb;
+    }
+
+    /**
+     * Bayangan di antara gambar dan teks. Mulai gelap tepat di atas baris teks pertama, jadi judul dua baris tetap
+     * terbaca di gambar terang dan bagian atas gambar tetap bersih.
+     */
+    static final class Shade extends View {
+        /** Tinggi baris teks pertama (bagian tinggi kartu) untuk judul satu baris; POSITIONS dibuat untuk nilai ini. */
+        private static final float BASE = 0.41f;
+        private static final float[] POSITIONS = {0, 0.125f, 0.25f, 0.375f, 0.5f, 0.625f, 1};
+        private static final int[] COLORS = {0, 0x14000000, 0x4D000000, 0x8C000000, 0xAD000000, 0xBF000000, 0xE0000000};
+        private final Paint paint = new Paint(Paint.DITHER_FLAG);
+        private int textTop;
+
+        public Shade(Context context, AttributeSet attrs) {
+            super(context, attrs);
+        }
+
+        void setTextTop(int top) {
+            if (top == textTop) return;
+            textTop = top;
+            update();
+        }
+
+        @Override
+        protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+            update();
+        }
+
+        private void update() {
+            if (getHeight() == 0) return;
+            float top = Math.max(0.2f, Math.min(0.6f, textTop / (float) getHeight()));
+            float[] at = new float[POSITIONS.length];
+            for (int i = 0; i < at.length; i++) {
+                at[i] = POSITIONS[i] < BASE ? POSITIONS[i] * top / BASE
+                        : top + (POSITIONS[i] - BASE) * (1 - top) / (1 - BASE);
+            }
+            paint.setShader(new LinearGradient(0, 0, 0, getHeight(), COLORS, at, Shader.TileMode.CLAMP));
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(@NonNull Canvas canvas) {
+            canvas.drawRect(0, 0, getWidth(), getHeight(), paint);
+        }
     }
 
     /** Titik penanda: aktif 16x4dp, lainnya 4x4dp. Digambar sendiri supaya ikut bergerak tanpa layout ulang. */
