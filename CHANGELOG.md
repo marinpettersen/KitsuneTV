@@ -20,6 +20,7 @@ Format versi menggunakan skema `MAJOR.MINOR.PATCH`:
 
 ### Fixed
 - Mode terang di HP: pilihan aktif di Filter Katalog kini terbaca, dan kolom serta tombol di Pengaturan AI dan Log Translasi mengikuti tema. Warna tetap di XML diganti token tema; di mode gelap nuansa kebiruan lama menjadi grafit netral. Kenaikan PATCH dilakukan saat rilis berikutnya.
+- Teks paling redup (petunjuk kolom, keterangan kecil, episode yang sudah ditonton) kini lebih terbaca di web, desktop, HP, dan TV: kontrasnya naik dari sekitar 2,2:1 menjadi minimal 4,5:1 di mode gelap, AMOLED, dan terang. Nomor episode yang sudah ditonton di TV tidak lagi dipudarkan. Kenaikan PATCH dilakukan saat rilis berikutnya.
 - Web dan desktop: Ctrl+K kini membuka palet perintah. Sebelumnya palet terbuka lalu langsung tertutup karena pintasan ditangani di beberapa tempat. Palet juga tampil seketika tanpa animasi. Kenaikan PATCH dilakukan saat rilis berikutnya.
 - Web dan desktop: setelan "kurangi gerakan" di sistem operasi kini berlaku untuk kartu, laci menu, dialog, toast, dan guliran otomatis (sebelumnya hanya untuk pemutar dan indikator memuat). Kenaikan PATCH dilakukan saat rilis berikutnya.
 

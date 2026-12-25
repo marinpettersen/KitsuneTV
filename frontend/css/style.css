@@ -17,7 +17,7 @@
   --text:#f2f0ec;
   --text-muted:#8e8b86;
   --text-secondary:#d6d3cd;
-  --text-faint:#55534f;
+  --text-faint:#888580;
   --ok:#6fbf8a;
   --err:#e0645c;
   --danger:#e0645c;
@@ -75,9 +75,9 @@
   --border-focus:#d0822f;
   --specular-inset:none;
   --text:#1c1b19;
-  --text-muted:#74716b;
+  --text-muted:#66635d;
   --text-secondary:#45433f;
-  --text-faint:#a7a39b;
+  --text-faint:#6e6b65;
   --accent:#d0822f;
   --accent-deep:#a8661f;
   --accent-soft:rgba(208,130,47,0.12);
@@ -397,7 +397,7 @@ body.no-crt #crt{display:none}
   outline: none;
   transition: border-color 150ms;
 }
-.ai-input::placeholder, .ai-textarea::placeholder { color: var(--text-faint); }
+input::placeholder, textarea::placeholder { color: var(--text-faint); }
 .ai-input:focus,
 .ai-textarea:focus { border-color: var(--accent); }
 
@@ -1142,7 +1142,7 @@ body.in-detail-view .bottom-bar{display:none !important}
 #detail-page .detail-ep-grid{grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;overflow:visible;max-height:none;min-height:0;padding:0}
 #detail-page .ep{position:relative;height:48px;min-height:48px;max-height:48px;border-radius:8px;background:var(--surface-hover);border:1px solid var(--border);color:var(--text);font-size:15px;font-weight:500;overflow:hidden}
 #detail-page .ep:hover,#detail-page .ep:focus-visible{border-color:var(--accent);color:var(--text);transform:none}
-#detail-page .ep.watched{background:var(--surface);color:var(--text-faint,#55534f)}
+#detail-page .ep.watched{background:var(--surface);color:var(--text-faint,#888580)}
 #detail-page .ep.watched::after{content:"";position:absolute;top:4px;right:5px;width:12px;height:12px;background:var(--text-muted);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat}
 #detail-page .ep.last-watch{background:var(--surface-hover);border:1px solid var(--border);color:var(--text);font-weight:500}
 #detail-page .ep.last-watch::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,var(--accent) 40%,var(--border) 40%)}
