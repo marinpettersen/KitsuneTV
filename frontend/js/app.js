@@ -334,7 +334,7 @@ var TvNavigationManager = (function(){
 
     if(options.scroll !== false){
       try {
-        el.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
+        el.scrollIntoView({ behavior: scrollMotion(), block: "center", inline: "nearest" });
       } catch(e){
         try { el.scrollIntoView(false); } catch(_){}
       }
@@ -367,7 +367,7 @@ var TvNavigationManager = (function(){
       if(frame.el && document.body.contains(frame.el)){
         setFocus(frame.el, frame.zone, { scroll: true });
         if(frame.scrollY > 0){
-          try { window.scrollTo({ top: frame.scrollY, behavior: "smooth" }); } catch(_){}
+          try { window.scrollTo({ top: frame.scrollY, behavior: scrollMotion() }); } catch(_){}
         }
         return true;
       }
@@ -1286,7 +1286,7 @@ function renderEpRanges(){
   setTimeout(function(){
     var activeBtn = bar.querySelector(".ep-range-chip.active");
     if(activeBtn && typeof activeBtn.scrollIntoView === "function"){
-      try { activeBtn.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "smooth" }); } catch(_){}
+      try { activeBtn.scrollIntoView({ inline: "nearest", block: "nearest", behavior: scrollMotion() }); } catch(_){}
     }
   }, 10);
 }
@@ -1470,7 +1470,7 @@ function renderEpGrid(){
       var activeBtn = box.querySelector(".ep.last-watch") || box.querySelector(".ep");
       if(activeBtn){
         try {
-          activeBtn.scrollIntoView({behavior: "smooth", block: "nearest", inline: "nearest"});
+          activeBtn.scrollIntoView({behavior: scrollMotion(), block: "nearest", inline: "nearest"});
           activeBtn.focus({preventScroll: true});
           TvNavigationManager.setFocus(activeBtn, "detail-modal", { scroll: false });
         } catch(e){}
@@ -7249,7 +7249,7 @@ function initSettingsPage(){
     b.addEventListener("click", function(){
       sec.querySelectorAll(".set-nav button").forEach(function(x){ x.classList.toggle("active", x === b); });
       var t = $(b.dataset.setTarget);
-      if(t) sec.scrollTo({ top: sec.scrollTop + t.getBoundingClientRect().top - sec.getBoundingClientRect().top - 24, behavior: "smooth" });
+      if(t) sec.scrollTo({ top: sec.scrollTop + t.getBoundingClientRect().top - sec.getBoundingClientRect().top - 24, behavior: scrollMotion() });
     });
   });
 }
@@ -7880,14 +7880,9 @@ function init(){
     else apply();
   })();
 
-  // Global ⌘K / Ctrl+K spotlight shortcut & ⌘T theme toggle
+  // Global ⌘T / Ctrl+T theme toggle
   window.addEventListener("keydown", function(e){
-    if((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k"){
-      e.preventDefault();
-      var sm = $("spotlight-modal");
-      if(sm && !sm.classList.contains("hidden")) closeSpotlight();
-      else openSpotlight();
-    } else if((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "t"){
+    if((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "t"){
       e.preventDefault();
       var t = KitsuneTVTheme.toggle();
       toast(t === "light" ? "Mode terang" : "Mode gelap", 1200);
@@ -7931,7 +7926,7 @@ function init(){
       if(window.Tui && window.Tui.setView){
         window.Tui.setView("beranda");
       }
-      window.scrollTo({top:0, behavior:"smooth"});
+      window.scrollTo({top:0, behavior: scrollMotion()});
     });
     headBrand.addEventListener("keydown", function(e){
       if(e.key === "Enter" || e.key === " "){

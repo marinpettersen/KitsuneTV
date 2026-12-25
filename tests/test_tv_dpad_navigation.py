@@ -32,7 +32,7 @@ def test_tv_navigation_manager_zero_orphan_focus_and_history_stack():
     assert "restoreFocusState:" in content or "restoreFocusState" in content
     assert "saveFocusedIndex:" in content
     assert "restoreFocusedIndex:" in content
-    assert "scrollIntoView({ behavior: \"smooth\", block: \"center\", inline: \"nearest\" })" in content
+    assert "scrollIntoView({ behavior: scrollMotion(), block: \"center\", inline: \"nearest\" })" in content
 
 
 def test_geometric_dynamic_grid_spatial_navigation():

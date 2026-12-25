@@ -1302,7 +1302,6 @@ public class DetailActivity extends Activity {
             h.card.setStrokeColor(Palette.border);
             h.tvTitle.setTypeface(android.graphics.Typeface.MONOSPACE);
             h.tvTitle.setTextColor(watched ? Palette.textMuted : current ? Palette.accent : Palette.text);
-            h.tvTitle.setAlpha(watched ? 0.7f : 1f);
             if (h.check != null) {
                 // app:tint tidak berlaku di ImageView biasa (Activity bukan AppCompat): warnai di sini.
                 ((android.widget.ImageView) h.check).setColorFilter(Palette.textMuted);

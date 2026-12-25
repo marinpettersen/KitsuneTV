@@ -6,6 +6,8 @@ function apiBase(){
   }
   return "";
 }
+/* Gulir mulus, kecuali OS diminta mengurangi gerakan */
+function scrollMotion(){return matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth";}
 async function jget(u){var r=await fetch(apiBase()+u);return r.json();}
 async function jpost(u,b){var r=await fetch(apiBase()+u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b||{})});return r.json();}
 async function jdel(u){var r=await fetch(apiBase()+u,{method:"DELETE"});return r.json();}
