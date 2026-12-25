@@ -23,6 +23,7 @@ Format versi menggunakan skema `MAJOR.MINOR.PATCH`:
 
 ### Changed
 - Banner anime kini penuh dan memudar halus tanpa batas kotak dengan latar hitam atau putih, di detail TV, HP, web, dan desktop, serta di hero Beranda HP dan TV. Kartu besar Beranda Grid memakai gambar HD. Bila tersedia, dipakai gambar HD 16:9 dari TheTVDB (endpoint baru `/api/anime/{slug}/backdrop`, lewat ani.zip); banner AniList tampil lebih dulu lalu berganti memudar. Judul tanpa banner di detail TV menampilkan poster utuh di kanan. Panah tombol Kembali di TV mengikuti tema, dan teks tombol "Urut 1 – N" tidak lagi berisiko terpotong. Kenaikan PATCH dilakukan saat rilis berikutnya.
+- Banner KitsuneTV di layar utama Android TV: tulisan kini tebal dan sekitar 1,5 kali lebih tinggi, di bawah logo rubah dan rata tengah, sehingga terbaca dari jauh. Latar kini abu-abu agar tepi kartu terlihat di dok launcher yang gelap. Sebelumnya tulisan kecil dan menempel ke tepi kanan. Banner dirender oleh `tools/generate_tv_banner.py`. Kenaikan PATCH dilakukan saat rilis berikutnya.
 - Tautan unduhan APK di README diarahkan ke rilis publik 0.1.0. Tanpa kenaikan versi: hanya dokumentasi.
 
 ## [0.1.0] - 2026-12-23
