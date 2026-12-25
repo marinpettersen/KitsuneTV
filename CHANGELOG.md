@@ -19,6 +19,11 @@ Format versi menggunakan skema `MAJOR.MINOR.PATCH`:
 - `android/render-harness`: merender layar HP dan TV ke PNG tanpa perangkat, sekaligus memeriksa fokus D-pad di Beranda Grid TV. Tanpa kenaikan versi: hanya alat uji, tidak ikut ke APK.
 
 ### Fixed
+- TV, Jelajah: kartu yang dipilih kini hanya dibingkai di posternya, sesuai desain. Kotak abu-abu di area judul, bayangan, dan gradasi putih di dasar poster mode terang sudah hilang.
+- TV, kartu yang dipilih: gambar tidak lagi mengintip di luar lengkung bingkai pada keempat sudut.
+- TV, baris Beranda: kartu yang dipilih tidak lagi terpotong di tepi atas dan bawah baris.
+- TV, Menu: baris yang dipilih tidak lagi terpotong di kiri dan kanan. Bingkai kartu Jelajah juga tetap utuh setelah digulir lalu naik lagi.
+- TV, menu atas: bingkai fokus tab Beranda dan tombol Menu tidak lagi terpotong, dan tidak tertutup kotak abu-abu.
 - Mode terang di HP: pilihan aktif di Filter Katalog kini terbaca, dan kolom serta tombol di Pengaturan AI dan Log Translasi mengikuti tema. Warna tetap di XML diganti token tema; di mode gelap nuansa kebiruan lama menjadi grafit netral. Kenaikan PATCH dilakukan saat rilis berikutnya.
 - Teks paling redup (petunjuk kolom, keterangan kecil, episode yang sudah ditonton) kini lebih terbaca di web, desktop, HP, dan TV: kontrasnya naik dari sekitar 2,2:1 menjadi minimal 4,5:1 di mode gelap, AMOLED, dan terang. Nomor episode yang sudah ditonton di TV tidak lagi dipudarkan. Kenaikan PATCH dilakukan saat rilis berikutnya.
 - Web dan desktop: Ctrl+K kini membuka palet perintah. Sebelumnya palet terbuka lalu langsung tertutup karena pintasan ditangani di beberapa tempat. Palet juga tampil seketika tanpa animasi. Kenaikan PATCH dilakukan saat rilis berikutnya.

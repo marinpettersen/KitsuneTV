@@ -1242,17 +1242,17 @@ public class MainActivity extends Activity {
         }
 
         // Pasang respon fokus D-Pad TV pada seluruh elemen interaktif
-        TvFocusHelper.attachFocusScale(btnToggleMenu, 1.1f, 6f);
+        TvFocusHelper.attachFocusScale(btnToggleMenu, 1.1f, 0f);
         if (btnStatusPower != null) TvFocusHelper.attachFocusScale(btnStatusPower, 1.15f, 6f);
         if (layoutSearchBox != null) TvFocusHelper.attachFocusScale(layoutSearchBox, 1.03f, 4f);
-        if (btnTabBeranda != null) TvFocusHelper.attachFocusScale(btnTabBeranda, 1.06f, 6f);
-        TvFocusHelper.attachFocusScale(btnTabMusim, 1.06f, 6f);
-        TvFocusHelper.attachFocusScale(btnTabAiring, 1.06f, 6f);
-        if (btnTabJadwal != null) TvFocusHelper.attachFocusScale(btnTabJadwal, 1.06f, 6f);
-        if (btnTabRiwayat != null) TvFocusHelper.attachFocusScale(btnTabRiwayat, 1.06f, 6f);
-        if (btnTabFavorit != null) TvFocusHelper.attachFocusScale(btnTabFavorit, 1.06f, 6f);
-        TvFocusHelper.attachFocusScale(btnTabKatalog, 1.06f, 6f);
-        if (btnTabGenre != null) TvFocusHelper.attachFocusScale(btnTabGenre, 1.06f, 6f);
+        if (btnTabBeranda != null) TvFocusHelper.attachFocusScale(btnTabBeranda, 1.06f, 0f);
+        TvFocusHelper.attachFocusScale(btnTabMusim, 1.06f, 0f);
+        TvFocusHelper.attachFocusScale(btnTabAiring, 1.06f, 0f);
+        if (btnTabJadwal != null) TvFocusHelper.attachFocusScale(btnTabJadwal, 1.06f, 0f);
+        if (btnTabRiwayat != null) TvFocusHelper.attachFocusScale(btnTabRiwayat, 1.06f, 0f);
+        if (btnTabFavorit != null) TvFocusHelper.attachFocusScale(btnTabFavorit, 1.06f, 0f);
+        TvFocusHelper.attachFocusScale(btnTabKatalog, 1.06f, 0f);
+        if (btnTabGenre != null) TvFocusHelper.attachFocusScale(btnTabGenre, 1.06f, 0f);
         TvFocusHelper.attachFocusScale(btnPrevPage, 1.1f, 6f);
         TvFocusHelper.attachFocusScale(btnNextPage, 1.1f, 6f);
         if (TvFocusHelper.isTv(this)) {
@@ -3127,7 +3127,9 @@ public class MainActivity extends Activity {
         for (int id : cmdItemIds) {
             View item = dialog.findViewById(id);
             if (item != null) {
-                TvFocusHelper.attachFocusScale(item, 1.05f, 4f);
+                // TV: baris selebar daftar tidak diperbesar, karena ScrollView memotong cincinnya.
+                boolean tvRow = TvFocusHelper.isTv(this) && id != R.id.btn_close_help_dialog;
+                TvFocusHelper.attachFocusScale(item, tvRow ? 1f : 1.05f, tvRow ? 0f : 4f);
             }
         }
         if (TvFocusHelper.isTv(this)) restyleTvMenu(dialog);
@@ -3172,6 +3174,7 @@ public class MainActivity extends Activity {
             }
         }
         list.removeAllViews();
+        list.setPadding(0, 0, dpToPx(8), 0); // batang gulir tidak menimpa cincin fokus
         addTvMenuGroup(list, "Tampilan", tampilan, items, true);
         addTvMenuGroup(list, "Sumber streaming", sumber, items, false);
 
