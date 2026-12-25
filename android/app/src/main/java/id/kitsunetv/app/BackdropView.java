@@ -218,10 +218,12 @@ public class BackdropView extends AppCompatImageView {
         }
         // Bagian yang tidak muat dipotong rata kiri-kanan; ke bawah lebih banyak agar wajah tetap terlihat.
         float dx = art.left + (art.width() - iw * scale) / 2f, dy = (art.height() - ih * scale) * 0.2f;
+        Bitmap haze = null;
         if (!strip) {
             Rect src = new Rect(Math.round((art.left - dx) / scale), Math.round(-dy / scale),
                     Math.round((art.right - dx) / scale), Math.round((art.bottom - dy) / scale));
-            canvas.drawBitmap(blur(image, src), null, full, paint);
+            haze = blur(image, src);
+            canvas.drawBitmap(haze, null, full, paint);
         }
         Matrix m = new Matrix();
         m.setScale(scale, scale);
@@ -235,7 +237,19 @@ public class BackdropView extends AppCompatImageView {
             int root = Palette.bgRoot;
             boolean light = Palette.light;
             // Selubung kiri: penuh di belakang judul dan sinopsis, lalu menipis perlahan sampai tepi kanan.
-            paint.setShader(ease(w * 0.3f, 0, w * (light ? 0.92f : 0.95f), 0, root, light ? 0xEE : 0xC4, 0));
+            if (light) {
+                // Mode terang: kabut berwarna dari gambar itu sendiri. Selubung polos membuat gambar tampak pucat memutih.
+                // Gambar gelap di ujung sinopsis butuh kabut lebih panjang supaya teks gelapnya terbaca.
+                float dark = 1 - brightness(image, w * 0.36f, h * 0.34f, w * 0.56f, h * 0.45f, scale, dx, dy);
+                float from = w * (0.12f + 0.16f * dark), until = w * (0.76f + 0.24f * dark);
+                BitmapShader tint = new BitmapShader(haze, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+                Matrix grow = new Matrix();
+                grow.setScale(w / (float) BLUR_W, h / (float) BLUR_H);
+                tint.setLocalMatrix(grow);
+                paint.setShader(new ComposeShader(tint, ease(from, 0, until, 0, root, 0xF2, 0), PorterDuff.Mode.DST_IN));
+            } else {
+                paint.setShader(ease(w * 0.3f, 0, w * 0.95f, 0, root, 0xC4, 0));
+            }
             canvas.drawRect(full, paint);
             // Poster setinggi layar melewati baris episode; bagian bawahnya diredam agar teks di sana terbaca.
             if (portrait || floorAlways) {
@@ -295,16 +309,30 @@ public class BackdropView extends AppCompatImageView {
         for (int i = 0; i < a.length; i++) {
             Color.colorToHSV(a[i], hsv);
             if (Palette.light) {
-                hsv[1] *= 0.22f;
-                hsv[2] = 0.90f + 0.07f * hsv[2];
+                // Berwarna di belakang judul, lalu memucat ke latar tema di baris episode.
+                float t = Math.max(0, Math.min(1, (i / BLUR_W / (BLUR_H - 1f) - 0.35f) / 0.4f)), top = 1 - t * t * (3 - 2 * t);
+                hsv[1] *= Math.min(1f, hsv[2] * 1.6f) * (0.22f + 0.2f * top); // rona piksel gelap cuma derau
+                hsv[2] = 0.90f - 0.01f * top + 0.07f * hsv[2];
             } else {
                 hsv[1] *= 0.8f;
                 hsv[2] = root[2] + 0.13f * hsv[2];
             }
             a[i] = Color.HSVToColor(hsv);
+            if (Palette.light) a[i] = androidx.core.graphics.ColorUtils.blendARGB(a[i], Palette.bgRoot, 0.25f);
         }
         out.setPixels(a, 0, BLUR_W, 0, 0, BLUR_W, BLUR_H);
         return out;
+    }
+
+    /** Rata-rata terang (0 sampai 1) bagian gambar yang tampil di area view ini. */
+    private static float brightness(Bitmap image, float l, float t, float r, float b, float scale, float dx, float dy) {
+        float sum = 0;
+        for (int i = 0; i < 64; i++) {
+            int x = Math.round((l + (r - l) * (i % 8) / 7f - dx) / scale), y = Math.round((t + (b - t) * (i / 8) / 7f - dy) / scale);
+            int c = image.getPixel(Math.max(0, Math.min(image.getWidth() - 1, x)), Math.max(0, Math.min(image.getHeight() - 1, y)));
+            sum += (0.3f * Color.red(c) + 0.59f * Color.green(c) + 0.11f * Color.blue(c)) / 255f;
+        }
+        return sum / 64f;
     }
 
     /** Rata-rata bergeser radius 4 sepanjang satu sumbu (step), untuk setiap baris (stride). */
