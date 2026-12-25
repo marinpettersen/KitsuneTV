@@ -1159,7 +1159,9 @@ html[data-theme="light"] #detail-page .detail-page-bg .detail-banner-overlay{bac
   body.in-detail-view #search-sec.hidden{display:flex !important}
   body.in-detail-view #app-sidebar{display:flex !important}
   body.in-detail-view .app-main-layout{contain:none}
-  #detail-page{position:fixed;inset:0;margin:auto;width:min(960px,calc(100vw - 80px));height:fit-content;max-height:calc(100vh - 90px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;background:var(--surface);border:1px solid rgba(255,255,255,0.08);border-radius:16px;box-shadow:0 0 0 100vmax rgba(0,0,0,0.6),0 24px 64px rgba(0,0,0,0.5);z-index:60;padding:0}
+  #detail-page{position:fixed;inset:0;margin:auto;width:min(960px,calc(100vw - 80px));height:fit-content;max-height:calc(100vh - 90px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;background:var(--surface);border:1px solid rgba(255,255,255,0.08);border-radius:16px;box-shadow:0 0 0 100vmax rgba(0,0,0,0.6),0 24px 64px rgba(0,0,0,0.5);z-index:60;padding:0}
+  /* Jalur bilah gulir memotong banner di tepi kanan; roda, sentuhan, dan papan ketik tetap menggulir. */
+  #detail-page::-webkit-scrollbar{display:none}
   #detail-page .detail-stage-wrap{position:relative;z-index:1;max-width:none;padding:150px 32px 28px}
 
   #detail-page .detail-top-nav{position:absolute;top:16px;right:16px;width:auto;height:auto;margin:0;padding:0;background:none;border:0;box-shadow:none}

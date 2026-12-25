@@ -1,7 +1,7 @@
 import sys, os, re, time, html
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import functools
-import asyncio, subprocess, tempfile
+import asyncio, concurrent.futures, subprocess, tempfile
 from fastapi import FastAPI, Query, HTTPException
 from fastapi.responses import JSONResponse, FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -1837,6 +1837,10 @@ async def anime_similar_endpoint(slug: str, title: str = Query("")):
     except Exception as e:
         return fail(str(e))
 
+# Pool sendiri: pencarian sumber video saat aplikasi baru dibuka bisa memenuhi pool bawaan,
+# dan gambar latar ikut mengantre belasan detik di belakangnya.
+_BACKDROP_POOL = concurrent.futures.ThreadPoolExecutor(max_workers=3, thread_name_prefix="backdrop")
+
 @app.get("/api/anime/{slug}/backdrop")
 async def anime_backdrop_endpoint(slug: str, title: str = Query("")):
     """Gambar latar HD 16:9 untuk halaman detail; "" bila judul ini tidak punya."""
@@ -1854,12 +1858,12 @@ async def anime_backdrop_endpoint(slug: str, title: str = Query("")):
         id_key = f"anipm_id_v2|{query.lower()}"
         anilist_id = int((await get_browse_cache(id_key, ttl=86400 * 30) or {}).get("anilist_id") or 0)
         if not anilist_id:
-            anilist_id = await loop.run_in_executor(None, lambda: anipm.find_anilist_id(query))
+            anilist_id = await loop.run_in_executor(_BACKDROP_POOL, lambda: anipm.find_anilist_id(query))
             if not anilist_id:
                 # AniList dibatasi atau judul belum dikenal: jangan disimpan sebagai "tidak punya", klien mencoba lagi.
                 return fail("ID AniList belum ditemukan")
             await set_browse_cache(id_key, {"anilist_id": anilist_id})
-        url = await loop.run_in_executor(None, lambda: al.hd_backdrop(anilist_id))
+        url = await loop.run_in_executor(_BACKDROP_POOL, lambda: al.hd_backdrop(anilist_id))
         data = {"slug": slug, "backdrop": url}
         await set_browse_cache(cache_key, data)
         return ok(data)

@@ -43,3 +43,30 @@ def test_empty_when_missing(monkeypatch):
     assert al.hd_backdrop(1) == ""
     _use(monkeypatch, _Resp(200, {"images": None}))
     assert al.hd_backdrop(1) == ""
+
+
+def test_lookup_not_queued_behind_busy_pool(monkeypatch):
+    """Pencarian sumber video bisa memenuhi pool bawaan; gambar latar tidak boleh ikut mengantre."""
+    import asyncio
+    import threading
+    from backend import main
+
+    async def none(*a, **k):
+        return None
+    monkeypatch.setattr(main, "get_browse_cache", none)
+    monkeypatch.setattr(main, "set_browse_cache", none)
+    monkeypatch.setattr(main.anipm, "find_anilist_id", lambda q: 1)
+    monkeypatch.setattr(main.al, "hd_backdrop", lambda i: "https://img/fanart.jpg")
+    release = threading.Event()
+
+    async def run():
+        loop = asyncio.get_running_loop()
+        busy = [loop.run_in_executor(None, release.wait, 10) for _ in range(64)]
+        try:
+            return await asyncio.wait_for(main.anime_backdrop_endpoint("x-1", title="X"), 2)
+        finally:
+            release.set()
+            await asyncio.gather(*busy)
+
+    r = asyncio.run(run())
+    assert r["data"]["backdrop"] == "https://img/fanart.jpg"
