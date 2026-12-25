@@ -85,6 +85,7 @@ KitsuneTV/
 │           │   ├── MainActivity.java  # Beranda (Airing, Seasonal, Schedule 3-hari, TV Sidebar, D-Pad Pagination)
 │           │   ├── DetailActivity.java# Detail info, rating, sinopsis, episode list, & selector range
 │           │   ├── PlayerActivity.java# Media3 ExoPlayer, TCL TV overlay reparenting, balanced subtitle, PiP
+│           │   ├── ResolutionSafeVideoRenderer.java # Decoder baru saat resolusi berubah (khusus decoder MStar)
 │           │   ├── AnimeAdapter.java  # RecyclerView adapter kartu poster anime (animasi fokus D-Pad TV)
 │           │   ├── AppUpdateManager.java # In-app direct streaming APK download & auto PackageInstaller via FileProvider
 │           │   ├── HapticHelper.java  # Universal Scene Haptics Engine untuk sentuhan & adegan anime
