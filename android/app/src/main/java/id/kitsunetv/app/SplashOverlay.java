@@ -26,6 +26,8 @@ import android.widget.TextView;
 final class SplashOverlay {
     /** Animasi pembuka (1,3 detik) selalu selesai walau backend sangat cepat siap. */
     private static final long MIN_VISIBLE_MS = 1500L;
+    /** Jendela awal sistem masih memudar di atas gambar pertama; bergerak lebih cepat membuat rubah terlihat dua. */
+    private static final long INTRO_DELAY_MS = 500L;
     private static final long SLOW_AFTER_MS = 10000L;
     private static final long PROGRESS_DELAY_MS = 800L;
     private static final long FADE_IN_MS = 400L;
@@ -41,9 +43,10 @@ final class SplashOverlay {
     private final TextView status;
     private final Drawable brand;
     private final Animatable bar;
-    /** Saat gambar pertama tampil. */
+    /** Saat animasi pembuka mulai (atau gambar pertama tampil bila animasi dimatikan). */
     private long shownAt = SystemClock.uptimeMillis();
     private final Runnable slowHint;
+    private final Runnable startIntro;
     private final Runnable fadeWhenIdle = this::fadeWhenIdle;
     private boolean dismissing = false;
     private boolean released = false;
@@ -68,19 +71,24 @@ final class SplashOverlay {
         brand = brandView.getDrawable();
         bar = (Animatable) ((ImageView) root.findViewById(R.id.iv_splash_bar)).getDrawable();
 
-        parent.addView(root);
-        if (animate) {
+        View progress = root.findViewById(R.id.layout_splash_progress);
+        if (animate) progress.setAlpha(0f);
+        startIntro = () -> {
             ((Animatable) brand).start();
             bar.start();
-            View progress = root.findViewById(R.id.layout_splash_progress);
-            progress.setAlpha(0f);
             progress.animate().alpha(1f).setStartDelay(PROGRESS_DELAY_MS).setDuration(FADE_IN_MS)
                     .setInterpolator(EASE_OUT).start();
-        }
+        };
+
+        parent.addView(root);
         root.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
             @Override public boolean onPreDraw() {
                 root.getViewTreeObserver().removeOnPreDrawListener(this);
                 shownAt = SystemClock.uptimeMillis();
+                if (animate) {
+                    shownAt += INTRO_DELAY_MS;
+                    root.postDelayed(startIntro, INTRO_DELAY_MS);
+                }
                 return true;
             }
         });
@@ -130,6 +138,7 @@ final class SplashOverlay {
     }
 
     void stopAnimations() {
+        root.removeCallbacks(startIntro);
         bar.stop();
         if (brand instanceof Animatable) ((Animatable) brand).stop();
     }

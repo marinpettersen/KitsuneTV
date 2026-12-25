@@ -24,9 +24,14 @@ public abstract class SplashBase extends RenderBase {
         ActivityController<MainActivity> c = Robolectric.buildActivity(MainActivity.class).setup();
         MainActivity a = c.get();
         SplashOverlay s = (SplashOverlay) field(a, "splash");
+        android.graphics.drawable.Drawable brand = (android.graphics.drawable.Drawable) field(s, "brand");
+        assertFalse("animasi menunggu jendela awal selesai memudar", ((android.graphics.drawable.Animatable) brand).isRunning());
+        settle(300);
+        assertFalse(((android.graphics.drawable.Animatable) brand).isRunning());
         s.stopAnimations();
         settle(1500);
-        geser((android.graphics.drawable.Drawable) field(s, "brand"), 1400);
+        geser(brand, 1400);
+        ((View) field(s, "root")).findViewById(R.id.layout_splash_progress).setAlpha(1f);
         shot(a, "splash-" + nama + "-1-menyiapkan");
         View root = (View) field(s, "root");
         assertTrue(s.isBlocking());
@@ -109,6 +114,10 @@ public abstract class SplashBase extends RenderBase {
     /** Robolectric tidak punya RenderThread dan memotong animasi berulang, jadi tiap animator digeser ke waktu ms. */
     private static void geser(android.graphics.drawable.Drawable avd, long ms) throws Exception {
         android.graphics.drawable.AnimatedVectorDrawable.class.getMethod("forceAnimationOnUI").invoke(avd);
+        if (field(field(avd, "mAnimatorSet"), "mSet") == null) { // animatornya baru dibuat saat pertama dijalankan
+            ((android.graphics.drawable.Animatable) avd).start();
+            ((android.graphics.drawable.Animatable) avd).stop();
+        }
         geser((android.animation.Animator) field(field(avd, "mAnimatorSet"), "mSet"), ms);
     }
 
