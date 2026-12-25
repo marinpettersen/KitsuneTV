@@ -40,7 +40,7 @@ final class Palette {
     static int text = 0xFFF2F0EC;
     static int textSecondary = 0xFFD6D3CD;
     static int textMuted = 0xFF8E8B86;
-    static int textHint = 0xFF55534F;
+    static int textHint = 0xFF888580;
     static int success = 0xFF6FBF8A;
     static int warning = 0xFFD9B25C;
     static int danger = 0xFFE0645C;

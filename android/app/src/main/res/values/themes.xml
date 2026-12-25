@@ -12,8 +12,8 @@
         <item name="kitText">#F2F0EC</item>
         <item name="kitTextSecondary">#D6D3CD</item>
         <item name="kitTextMuted">#8E8B86</item>
-        <item name="kitTextDim">#6B6964</item>
-        <item name="kitTextHint">#55534F</item>
+        <item name="kitTextDim">#888580</item>
+        <item name="kitTextHint">#888580</item>
         <item name="kitSuccess">#6FBF8A</item>
         <item name="kitWarning">#D9B25C</item>
         <item name="kitDanger">#E0645C</item>
@@ -62,9 +62,9 @@
         <item name="kitGlassStroke">#241C1B19</item>
         <item name="kitText">#1C1B19</item>
         <item name="kitTextSecondary">#45433F</item>
-        <item name="kitTextMuted">#74716B</item>
-        <item name="kitTextDim">#8C8982</item>
-        <item name="kitTextHint">#A7A39B</item>
+        <item name="kitTextMuted">#66635D</item>
+        <item name="kitTextDim">#6E6B65</item>
+        <item name="kitTextHint">#6E6B65</item>
         <item name="kitSuccess">#3E9A5F</item>
         <item name="kitWarning">#B08326</item>
         <item name="kitDanger">#C9473F</item>
