@@ -2908,7 +2908,7 @@ public class MainActivity extends Activity {
             showCommandOutput("> kitsunetv$ Silakan tentukan musim & tahun lalu tekan Enter", false);
         });
 
-        dialog.findViewById(R.id.cmd_item_source).setOnClickListener(v -> showSourcePicker(dialog));
+        dialog.findViewById(R.id.cmd_item_source).setOnClickListener(v -> toggleSourceOptions(dialog, v));
         TextView srcDesc = dialog.findViewById(R.id.tv_source_desc);
         if (srcDesc != null) {
             srcDesc.setText("Sekarang: " + sourceLabel(isAnipmSourcePreferred() ? "anipm" : currentPreferredSource)
@@ -2930,7 +2930,7 @@ public class MainActivity extends Activity {
                         View srcBadge = dialog.getWindow() != null
                                 ? dialog.getWindow().getDecorView().findViewWithTag("tv_src_badge") : null;
                         if (srcBadge instanceof TextView) {
-                            ((TextView) srcBadge).setText(sourceLabel(isAnipmSourcePreferred() ? "anipm" : pref));
+                            updateMenuSourceValue(dialog);
                         }
                         srcDesc.setText("Sekarang: " + sourceLabel(isAnipmSourcePreferred() ? "anipm" : pref)
                                 + " · urutan HiAnime → Otakudesu → AniChan → ani.pm");
@@ -3180,7 +3180,7 @@ public class MainActivity extends Activity {
         if (src instanceof ViewGroup && ((ViewGroup) src).getChildAt(0) instanceof ViewGroup) {
             TextView badge = new TextView(this);
             badge.setTag("tv_src_badge");
-            badge.setText(sourceLabel(isAnipmSourcePreferred() ? "anipm" : currentPreferredSource));
+            badge.setText(sourceLabel(isAnipmSourcePreferred() ? "anipm" : currentPreferredSource) + "  ▾");
             styleTvMenuPill(badge, Palette.accent);
             ((ViewGroup) ((ViewGroup) src).getChildAt(0)).addView(badge);
         }
@@ -4132,24 +4132,19 @@ public class MainActivity extends Activity {
             {"anipm", "ani.pm", "Pemutar embed di perangkat ini"},
     };
 
-    /** Daftar pilihan di atas Menu. Menu tetap terbuka, jadi nilainya diperbarui di tempat. */
-    private void showSourcePicker(Dialog menu) {
+    /** Buka atau tutup pilihan sumber tepat di bawah barisnya, di dalam Menu (tanpa popup). */
+    private void toggleSourceOptions(Dialog menu, View sourceRow) {
+        ViewGroup parent = (ViewGroup) sourceRow.getParent();
+        View open = parent.findViewWithTag("source_options");
+        if (open != null) {
+            closeSourceOptions(menu, sourceRow);
+            return;
+        }
         String current = isAnipmSourcePreferred() ? "anipm" : currentPreferredSource;
-        Dialog picker = new Dialog(this);
-        picker.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
-
-        LinearLayout list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        list.setBackgroundResource(R.drawable.bg_dialog_card);
-        list.setPadding(dpToPx(16), dpToPx(16), dpToPx(16), dpToPx(12));
-
-        TextView title = new TextView(this);
-        title.setText("Sumber streaming");
-        title.setTextColor(Palette.text);
-        title.setTextSize(18);
-        title.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
-        title.setPadding(dpToPx(4), 0, 0, dpToPx(12));
-        list.addView(title);
+        LinearLayout options = new LinearLayout(this);
+        options.setTag("source_options");
+        options.setOrientation(LinearLayout.VERTICAL);
+        options.setPadding(dpToPx(20), 0, 0, 0);
 
         View selected = null;
         for (String[] source : SOURCES) {
@@ -4158,23 +4153,22 @@ public class MainActivity extends Activity {
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setBackgroundResource(R.drawable.bg_command_tag);
-            row.setPadding(dpToPx(12), dpToPx(10), dpToPx(12), dpToPx(10));
+            row.setPadding(dpToPx(12), dpToPx(8), dpToPx(12), dpToPx(8));
             row.setClickable(true);
+            row.setSelected(active);
 
-            LinearLayout labels = new LinearLayout(this);
-            labels.setOrientation(LinearLayout.VERTICAL);
             TextView name = new TextView(this);
             name.setText(source[1]);
             name.setTextColor(active ? Palette.accent : Palette.text);
-            name.setTextSize(15);
+            name.setTextSize(14);
             name.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
-            labels.addView(name);
+            row.addView(name);
             TextView note = new TextView(this);
             note.setText(source[2]);
             note.setTextColor(Palette.textMuted);
             note.setTextSize(12);
-            labels.addView(note);
-            row.addView(labels, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            note.setPadding(dpToPx(10), 0, dpToPx(8), 0);
+            row.addView(note, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
             if (active) {
                 TextView mark = new TextView(this);
@@ -4185,36 +4179,51 @@ public class MainActivity extends Activity {
             }
             TvFocusHelper.attachFocusScale(row, 1f, 0f);
             row.setOnClickListener(v -> {
-                picker.dismiss();
-                if (source[0].equals(current)) return;
-                switchDefaultSource(source[0]);
-                updateMenuSourceValue(menu);
+                if (!source[0].equals(current)) switchDefaultSource(source[0]);
+                closeSourceOptions(menu, sourceRow);
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.bottomMargin = dpToPx(4);
-            list.addView(row, lp);
+            options.addView(row, lp);
         }
+        parent.addView(options, parent.indexOfChild(sourceRow) + 1);
+        updateMenuSourceValue(menu);
 
-        android.widget.ScrollView scroll = new android.widget.ScrollView(this);
-        scroll.addView(list);
-        picker.setContentView(scroll);
-        if (picker.getWindow() != null) {
-            picker.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0));
-            picker.getWindow().setLayout(Math.min(dpToPx(420),
-                    (int) (getResources().getDisplayMetrics().widthPixels * 0.90f)), ViewGroup.LayoutParams.WRAP_CONTENT);
-        }
-        picker.show();
-        // Setelah jendela tampil, agar fokus D-pad mulai di sumber yang sedang dipakai.
+        // Kembali menutup pilihan dulu, baru Menu.
+        menu.setOnKeyListener((d, keyCode, event) -> {
+            if (keyCode != android.view.KeyEvent.KEYCODE_BACK
+                    || parent.findViewWithTag("source_options") == null) return false;
+            if (event.getAction() == android.view.KeyEvent.ACTION_UP) closeSourceOptions(menu, sourceRow);
+            return true;
+        });
         final View start = selected;
-        if (start != null) start.post(start::requestFocus);
+        options.post(() -> {
+            if (start != null) start.requestFocus();
+            // Gulir agar barisnya naik ke atas dan keempat pilihan terlihat sekaligus.
+            if (parent.getParent() instanceof android.widget.ScrollView) {
+                ((android.widget.ScrollView) parent.getParent())
+                        .smoothScrollTo(0, Math.max(0, sourceRow.getTop() - dpToPx(8)));
+            }
+        });
+    }
+
+    private void closeSourceOptions(Dialog menu, View sourceRow) {
+        ViewGroup parent = (ViewGroup) sourceRow.getParent();
+        View open = parent.findViewWithTag("source_options");
+        sourceRow.requestFocus();
+        if (open != null) parent.removeView(open);
+        updateMenuSourceValue(menu);
     }
 
     private void updateMenuSourceValue(Dialog menu) {
         String label = sourceLabel(isAnipmSourcePreferred() ? "anipm" : currentPreferredSource);
         View decor = menu.getWindow() != null ? menu.getWindow().getDecorView() : null;
         View badge = decor != null ? decor.findViewWithTag("tv_src_badge") : null;
-        if (badge instanceof TextView) ((TextView) badge).setText(label);
+        if (badge instanceof TextView) {
+            boolean open = decor.findViewWithTag("source_options") != null;
+            ((TextView) badge).setText(label + (open ? "  ▴" : "  ▾"));
+        }
         TextView desc = menu.findViewById(R.id.tv_source_desc);
         if (desc != null) desc.setText("Sekarang: " + label + " · urutan HiAnime → Otakudesu → AniChan → ani.pm");
     }

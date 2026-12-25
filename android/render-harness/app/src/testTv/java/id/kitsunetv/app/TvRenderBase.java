@@ -172,26 +172,35 @@ public abstract class TvRenderBase extends RenderBase {
         ctl.pause().stop().destroy();
     }
 
-    /** Pilihan sumber streaming yang dibuka dari Menu. */
+    /** Pilihan sumber streaming yang terbuka di dalam Menu. */
     void sumber(String t) throws Exception {
         ActivityController<MainActivity> ctl = open(t, "modern");
         MainActivity a = ctl.get();
         a.findViewById(R.id.btn_toggle_menu).performClick();
         settle(1000);
         android.app.Dialog menu = org.robolectric.shadows.ShadowDialog.getLatestDialog();
-        menu.findViewById(R.id.cmd_item_source).performClick();
+        View row = menu.findViewById(R.id.cmd_item_source);
+        row.requestFocus();
+        row.performClick();
         settle(1000);
-        android.app.Dialog picker = org.robolectric.shadows.ShadowDialog.getLatestDialog();
-        shot(a, t + "-20-pilih-sumber", picker);
-        View row = picker.getWindow().getDecorView().findFocus();
-        System.out.println("PILIH SUMBER fokus " + (row instanceof android.view.ViewGroup));
-        android.view.ViewGroup list = (android.view.ViewGroup) row.getParent();
-        View next = list.getChildAt(list.indexOfChild(row) + 1);
-        next.requestFocus();
+        View decor = menu.getWindow().getDecorView();
+        android.view.ViewGroup opts = (android.view.ViewGroup) decor.findViewWithTag("source_options");
+        System.out.println("SUMBER fokus di pilihan aktif " + (decor.findFocus() == opts.getChildAt(0)));
+        System.out.println("SUMBER dialog terakhir masih Menu " + (org.robolectric.shadows.ShadowDialog.getLatestDialog() == menu));
+        shot(a, t + "-20-sumber-terbuka", menu);
+        opts.getChildAt(1).requestFocus();
         settle(500);
-        shot(a, t + "-21-sumber-fokus-turun", picker);
-        next.performClick();
+        shot(a, t + "-21-sumber-fokus-turun", menu);
+        menu.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_BACK));
+        menu.dispatchKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_BACK));
+        settle(500);
+        System.out.println("SUMBER Kembali menutup pilihan " + (decor.findViewWithTag("source_options") == null)
+                + ", Menu tetap " + menu.isShowing() + ", fokus baris " + (decor.findFocus() == row));
+        row.performClick();
+        settle(500);
+        ((android.view.ViewGroup) decor.findViewWithTag("source_options")).getChildAt(1).performClick();
         settle(1000);
+        System.out.println("SUMBER setelah memilih: tertutup " + (decor.findViewWithTag("source_options") == null));
         shot(a, t + "-22-menu-sumber-diganti", menu);
         ctl.pause().stop().destroy();
     }
