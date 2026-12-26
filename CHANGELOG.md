@@ -19,6 +19,7 @@ Format versi menggunakan skema `MAJOR.MINOR.PATCH`:
 - `android/render-harness`: merender layar HP dan TV ke PNG tanpa perangkat, sekaligus memeriksa fokus D-pad di Beranda Grid TV. Tanpa kenaikan versi: hanya alat uji, tidak ikut ke APK.
 
 ### Fixed
+- TV dengan decoder MStar (contoh: Xiaomi MiTV-MOSR4): gambar tidak lagi hitam setelah kualitas diganti di tengah pemutaran, misalnya dari 1080p ke 360p. Pemutar kini membuat decoder baru saat resolusi berubah, tanpa mengulang buffer. HP dan TV lain tidak berubah. Kenaikan PATCH dilakukan saat rilis berikutnya.
 - Detail di TV: tombol Bawah dari "Putar" kini berpindah satu baris ke musim, urutan, lalu episode. Sebelumnya langsung melompat ke "Mirip dengan ini". Bayangan tombol yang terpotong di atas gambar latar juga dihapus. Kenaikan PATCH dilakukan saat rilis berikutnya.
 - Beranda HP: geseran banner sorotan kini mengikuti jari dan kartu sebelahnya ikut terlihat, lengkap dengan gambarnya. Sebelumnya kartu hanya bergerak sepertiga jarak jari lalu isinya berganti mendadak. Titik penanda ikut bergerak. Kenaikan PATCH dilakukan saat rilis berikutnya.
 - Episode yang baru tayang tidak lagi gagal diputar dengan galat 502 saat server video menyimpan jawaban 404 basi untuk sebagian resolusi (contoh: Sasaki and Peeps season 2 episode 12). Proxy playlist mencoba ulang tanpa header `Origin` bila server menolak, di desktop, web, dan Android. Kenaikan PATCH dilakukan saat rilis berikutnya.
