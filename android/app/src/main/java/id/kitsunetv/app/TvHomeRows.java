@@ -126,6 +126,8 @@ final class TvHomeRows {
         heroFav = hero.findViewById(R.id.btn_hero_fav);
         heroInfo = hero.findViewById(R.id.btn_hero_info);
         setupHeroButtons();
+        if (heroImage != null) ((View) heroTitle.getParent()).addOnLayoutChangeListener(
+                (v, l, t, r, b, ol, ot, or, ob) -> heroImage.setTextRight(heroTextRight((ViewGroup) v)));
         float d = activity.getResources().getDisplayMetrics().density;
         density = d;
         int cardW = Math.round((phone ? 108 : 132) * d);
@@ -506,6 +508,29 @@ final class TvHomeRows {
         if (!heroFavOn) checkHeroFav(slug);
     }
 
+    /** Tepi kanan isi hero yang benar-benar terpakai: teks per baris, chip, dan tombol. */
+    private static int heroTextRight(ViewGroup info) {
+        int right = 0;
+        for (int i = 0; i < info.getChildCount(); i++) {
+            View c = info.getChildAt(i);
+            if (c.getVisibility() != View.VISIBLE) continue;
+            if (c instanceof TextView) {
+                android.text.Layout text = ((TextView) c).getLayout();
+                for (int k = 0; text != null && k < text.getLineCount(); k++) {
+                    right = Math.max(right, c.getLeft() + Math.round(text.getLineRight(k)));
+                }
+            } else if (c instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) c;
+                for (int k = 0; k < g.getChildCount(); k++) {
+                    if (g.getChildAt(k).getVisibility() == View.VISIBLE) right = Math.max(right, c.getLeft() + g.getChildAt(k).getRight());
+                }
+            }
+        }
+        int[] at = new int[2];
+        info.getLocationInWindow(at);
+        return at[0] + right;
+    }
+
     /** Banner dulu, lalu gambar HD 16:9 bila judul yang disorot masih sama. */
     private void loadHeroImage(String img, JSONObject item, int w, int h) {
         heroImage.markStale();
@@ -573,10 +598,12 @@ final class TvHomeRows {
         }
         heroChips.setVisibility(heroChips.getChildCount() > 0 ? View.VISIBLE : View.GONE);
         heroChips.post(() -> {
-            int w = heroChips.getWidth();
+            // Chip terakhir dihimpitkan LinearLayout ke sisa lebar, jadi yang dibandingkan lebar aslinya.
+            int left = heroChips.getWidth();
             for (int i = 0; i < heroChips.getChildCount(); i++) {
-                View c = heroChips.getChildAt(i);
-                if (c.getRight() > w) c.setVisibility(View.INVISIBLE);
+                TextView c = (TextView) heroChips.getChildAt(i);
+                left -= (i > 0 ? gap : 0) + 2 * padH + (int) Math.ceil(c.getPaint().measureText(c.getText().toString()));
+                if (left < 0) c.setVisibility(View.GONE);
             }
         });
     }

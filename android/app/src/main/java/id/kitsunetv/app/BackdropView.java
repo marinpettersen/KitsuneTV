@@ -59,6 +59,7 @@ public class BackdropView extends AppCompatImageView {
     private volatile int generation;
     private volatile boolean strip, floorAlways;
     private boolean stale;
+    private volatile int textRight;
     private volatile float floorStart = 0.5f, floorEnd = 0.74f;
 
     public BackdropView(Context context, AttributeSet attrs) {
@@ -76,6 +77,16 @@ public class BackdropView extends AppCompatImageView {
         floorEnd = end;
         floorAlways = true;
         compose(false);
+    }
+
+    /**
+     * Tepi kanan teks di atas gambar (piksel). Mode terang: selubung hanya selebar teks, supaya gambar di kanannya
+     * tidak tampak berkabut. Saat judul berganti nilainya baru dipakai bersama gambar barunya.
+     */
+    void setTextRight(int right) {
+        if (Math.abs(right - textRight) < getWidth() * 0.02f) return;
+        textRight = right;
+        if (Palette.light && !stale) compose(true);
     }
 
     /** Judul berganti: gambar yang tampil milik judul lama dan dilepas bila gambar barunya gagal dimuat. */
@@ -202,7 +213,7 @@ public class BackdropView extends AppCompatImageView {
         Rect full = new Rect(0, 0, w, h);
         float iw = image.getWidth(), ih = image.getHeight();
         boolean portrait = iw < ih;
-        LinearGradient fade = null;
+        LinearGradient fade = null, side = null;
         float scale;
         if (strip) {
             art.set(0, 0, w, h);
@@ -212,9 +223,14 @@ public class BackdropView extends AppCompatImageView {
             art.set(w - iw * scale, 0, w, h);
             fade = new LinearGradient(art.left + art.width() * 0.7f, 0, art.left, 0, FADE, null, Shader.TileMode.CLAMP);
         } else {
-            art.set(0, 0, w, Math.max(h * 0.5f, Math.min(h * 0.8f, w * ih / iw)));
-            scale = Math.max(w / iw, art.height() / ih);
-            fade = new LinearGradient(0, art.height() * 0.35f, 0, art.height(), FADE, null, Shader.TileMode.CLAMP);
+            // Beranda terang: gambar mulai di kanan judul, supaya tokohnya tidak tertutup selubung putih.
+            // Bagian bawahnya sudah ditutup selubung sendiri; pudar kedua yang panjang membuat gambar pucat.
+            boolean beside = Palette.light && floorAlways;
+            art.set(beside ? w * 0.23f : 0, 0, w, 0);
+            art.bottom = Math.max(h * 0.5f, Math.min(h * 0.8f, art.width() * ih / iw));
+            scale = Math.max(art.width() / iw, art.height() / ih);
+            if (beside) side = new LinearGradient(art.left + w * 0.24f, 0, art.left, 0, FADE, null, Shader.TileMode.CLAMP);
+            fade = new LinearGradient(0, art.height() * (beside ? 0.65f : 0.35f), 0, art.height(), FADE, null, Shader.TileMode.CLAMP);
         }
         // Bagian yang tidak muat dipotong rata kiri-kanan; ke bawah lebih banyak agar wajah tetap terlihat.
         float dx = art.left + (art.width() - iw * scale) / 2f, dy = (art.height() - ih * scale) * 0.2f;
@@ -230,7 +246,7 @@ public class BackdropView extends AppCompatImageView {
         m.postTranslate(dx, dy);
         BitmapShader pixels = new BitmapShader(image, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
         pixels.setLocalMatrix(m);
-        paint.setShader(strip ? pixels : new ComposeShader(pixels, fade, PorterDuff.Mode.DST_IN));
+        paint.setShader(strip ? pixels : new ComposeShader(pixels, side == null ? fade : new ComposeShader(fade, side, PorterDuff.Mode.DST_IN), PorterDuff.Mode.DST_IN));
         canvas.drawRect(art, paint);
 
         if (!strip) {
@@ -242,6 +258,11 @@ public class BackdropView extends AppCompatImageView {
                 // Gambar gelap di ujung sinopsis butuh kabut lebih panjang supaya teks gelapnya terbaca.
                 float dark = 1 - brightness(image, w * 0.36f, h * 0.34f, w * 0.56f, h * 0.45f, scale, dx, dy);
                 float from = w * (0.12f + 0.16f * dark), until = w * (0.76f + 0.24f * dark);
+                int text = textRight;
+                if (floorAlways && text > 0) {
+                    from = text * 0.72f;
+                    until = text + w * (0.2f + 0.08f * dark);
+                }
                 BitmapShader tint = new BitmapShader(haze, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
                 Matrix grow = new Matrix();
                 grow.setScale(w / (float) BLUR_W, h / (float) BLUR_H);
@@ -255,13 +276,13 @@ public class BackdropView extends AppCompatImageView {
             if (portrait || floorAlways) {
                 // Mode terang: gambar gelap ke latar terang lebih mencolok, jadi jarak pudarnya lebih panjang
                 // dan selesai lebih tinggi supaya hitungan judul di kanan tetap terbaca.
-                float rise = light && floorAlways ? 0.08f : 0f, run = light && floorAlways ? 0.12f : 0f;
+                float rise = light && floorAlways ? 0.08f : 0f, run = light && floorAlways ? 0.04f : 0f;
                 paint.setShader(ease(0, h * (floorStart - rise - run), 0, h * (floorEnd - rise), root, 0, light ? 0xF4 : 0xE0));
                 canvas.drawRect(full, paint);
             }
             if (floorAlways) {
                 // Teks abu-abu di menu atas butuh selubung lebih tebal di mode terang.
-                paint.setShader(ease(0, h * (light ? 0.05f : 0.03f), 0, h * (light ? 0.24f : 0.2f), root, light ? 0xE4 : 0xB8, 0));
+                paint.setShader(ease(0, h * (light ? 0.065f : 0.03f), 0, h * (light ? 0.17f : 0.2f), root, light ? 0xEC : 0xB8, 0));
                 canvas.drawRect(full, paint);
             }
         }
