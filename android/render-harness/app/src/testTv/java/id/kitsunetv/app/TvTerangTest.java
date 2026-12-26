@@ -11,4 +11,5 @@ public class TvTerangTest extends TvRenderBase {
     @Test public void bingkaiFokus() throws Exception { bingkai("terang"); }
     @Test public void cobaLagi() throws Exception { cobaLagi("terang"); }
     @Test public void pasangBaru() throws Exception { pasangBaru("terang"); }
+    @Test public void sebagian() throws Exception { sebagian("terang"); }
 }

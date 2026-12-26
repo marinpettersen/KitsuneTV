@@ -256,6 +256,19 @@ public abstract class RenderBase {
         return out;
     }
 
+    /** Letak atas baris Beranda di layar, termasuk yang masih berupa kerangka. */
+    static int atasBaris(Activity a, String title) {
+        androidx.recyclerview.widget.RecyclerView rv = a.findViewById(R.id.rv_home_rows);
+        for (int i = 0; i < rv.getChildCount(); i++) {
+            View c = rv.getChildAt(i);
+            if (!title.contentEquals(((android.widget.TextView) c.findViewById(R.id.tv_home_row_title)).getText())) continue;
+            int[] at = new int[2];
+            c.getLocationOnScreen(at);
+            return at[1];
+        }
+        throw new AssertionError("baris tidak ada: " + title);
+    }
+
     static void click(Activity a, int id) {
         a.findViewById(id).performClick();
     }

@@ -166,6 +166,33 @@ public abstract class TvRenderBase extends RenderBase {
         }
     }
 
+    /** Jadwal terlambat: remote melewati kerangkanya, dan kartu yang difokus tidak berpindah saat jadwal masuk. */
+    void sebagian(String t) throws Exception {
+        for (String layout : new String[]{"modern", "grid", "klasik"}) {
+            System.setProperty("gagal./api/schedule", "100");
+            ActivityController<MainActivity> ctl = open(t, layout);
+            MainActivity a = ctl.get();
+            try {
+                for (int i = 0; i < 8 && !focusName(a).startsWith("BARIS Musim ini"); i++) key(a, "Bawah", D, "");
+                shot(a, t + "-17-sebagian-" + layout);
+                org.junit.Assert.assertTrue(focusName(a), focusName(a).startsWith("BARIS Musim ini"));
+                String before = focusName(a);
+                int top = atasBaris(a, "Musim ini");
+                gagal(0);
+                maju(35000);
+                org.junit.Assert.assertTrue(barisTampil(a).contains("Tayang hari ini"));
+                org.junit.Assert.assertEquals(before, focusName(a));
+                org.junit.Assert.assertEquals(top, atasBaris(a, "Musim ini"));
+                key(a, "Atas", U, "BARIS Tayang hari ini");
+                org.junit.Assert.assertTrue(focusName(a), focusName(a).startsWith("BARIS Tayang hari ini"));
+                shot(a, t + "-18-sebagian-terisi-" + layout);
+            } finally {
+                gagal(0);
+                ctl.pause().stop().destroy();
+            }
+        }
+    }
+
     /** Pemasangan baru: belum ada riwayat atau favorit, jadi awalnya hanya ada kerangka. Remote tetap bisa dipakai. */
     void pasangBaru(String t) throws Exception {
         for (String layout : new String[]{"modern", "grid"}) {

@@ -105,6 +105,31 @@ public class PhoneRenderTest extends RenderBase {
         }
     }
 
+    /** Baris yang sudah terisi tidak bergeser saat baris di atasnya baru masuk. */
+    @Test
+    @Config(qualifiers = "w360dp-h800dp-port-xhdpi")
+    public void barisTidakBergeser() throws Exception {
+        theme("gelap");
+        System.setProperty("gagal./api/schedule", "100");
+        ActivityController<MainActivity> ctl = Robolectric.buildActivity(MainActivity.class).setup();
+        MainActivity a = ctl.get();
+        try {
+            settle(5000);
+            org.junit.Assert.assertTrue(barisTampil(a).contains("Musim ini"));
+            org.junit.Assert.assertFalse(barisTampil(a).contains("Tayang hari ini"));
+            shot(a, "gelap-beranda-sebagian");
+            int before = atasBaris(a, "Musim ini");
+            gagal(0);
+            maju(35000);
+            org.junit.Assert.assertTrue(barisTampil(a).contains("Tayang hari ini"));
+            shot(a, "gelap-beranda-sebagian-terisi");
+            org.junit.Assert.assertEquals(before, atasBaris(a, "Musim ini"));
+        } finally {
+            gagal(0);
+            ctl.pause().stop().destroy();
+        }
+    }
+
     /** Jadwal kosong karena sumbernya gagal dicoba lagi; memuat setelah layar ditutup tidak membuat aplikasi berhenti. */
     @Test
     @Config(qualifiers = "w360dp-h800dp-port-xhdpi")

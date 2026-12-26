@@ -92,7 +92,7 @@ final class TvHomeRows {
     private final Host host;
     private final Row[] rows = new Row[ROWS.length];
     private final List<Row> shown = new ArrayList<>();
-    /** Baris katalog yang belum pernah berisi: tampil sebagai kerangka di bawah baris yang sudah jadi. */
+    /** Baris katalog yang belum pernah berisi: tampil sebagai kerangka di tempatnya sendiri. */
     private final List<Row> waiting = new ArrayList<>();
     private final RowsAdapter rowsAdapter = new RowsAdapter();
     private final RecyclerView.RecycledViewPool cardPool = new RecyclerView.RecycledViewPool();
@@ -797,8 +797,8 @@ final class TvHomeRows {
         for (Row row : rows) {
             if (personalOnly && !row.personal && row.failures == 0) continue;
             if (!row.personal && row.items.isEmpty() && !shown.contains(row) && !waiting.contains(row)) {
-                waiting.add(waitingIndex(row), row);
-                rowsAdapter.notifyItemInserted(shown.size() + waiting.indexOf(row));
+                waiting.add(row);
+                rowsAdapter.notifyItemInserted(adapterPosition(row));
             }
             row.failures = 0;
             request(row);
@@ -841,16 +841,12 @@ final class TvHomeRows {
             row.failures++;
             if (row.retry == null) row.retry = () -> request(row);
             if (!paused && home.getVisibility() == View.VISIBLE) rv.postDelayed(row.retry, delay);
-            int at = waiting.indexOf(row);
-            if (at >= 0) rowsAdapter.notifyItemChanged(shown.size() + at);
+            if (waiting.contains(row)) rowsAdapter.notifyItemChanged(adapterPosition(row));
         } else {
             row.failures = 0;
-            int at = waiting.indexOf(row);
-            if (at >= 0) {
-                waiting.remove(at);
-                rowsAdapter.notifyItemRemoved(shown.size() + at);
-            }
-            applyRow(row, list);
+            boolean skeleton = waiting.remove(row);
+            if (skeleton && list.isEmpty()) rowsAdapter.notifyItemRemoved(adapterPosition(row));
+            applyRow(row, list, skeleton);
         }
         showHeroPlaceholder();
         row.tried = true;
@@ -858,11 +854,12 @@ final class TvHomeRows {
         host.onFirstRowsLoaded();
     }
 
-    private int waitingIndex(Row row) {
+    /** Posisi baris di daftar: baris jadi dan kerangka berbaur menurut urutan ROWS, jadi baris tidak bergeser saat terisi. */
+    private int adapterPosition(Row row) {
         int at = 0;
         for (Row r : rows) {
             if (r == row) break;
-            if (waiting.contains(r)) at++;
+            if (shown.contains(r) || waiting.contains(r)) at++;
         }
         return at;
     }
@@ -945,21 +942,23 @@ final class TvHomeRows {
         }
     }
 
-    private void applyRow(Row row, List<JSONObject> list) {
+    /** @param skeleton baris ini tadinya tampil sebagai kerangka, jadi isinya menggantikan kerangka itu di tempat. */
+    private void applyRow(Row row, List<JSONObject> list, boolean skeleton) {
         row.items = list;
         if (grid && (row.title.equals("Musim ini") || row.title.equals("Tayang hari ini"))) bindBento();
         int idx = shown.indexOf(row);
         if (list.isEmpty()) {
             if (idx >= 0) {
+                int at = adapterPosition(row);
                 shown.remove(idx);
-                rowsAdapter.notifyItemRemoved(idx);
+                rowsAdapter.notifyItemRemoved(at);
             }
             return;
         }
         row.adapter.setData(list);
         if (idx >= 0) {
             // Baris sudah tampil: perbarui jumlah judul tanpa rebind (fokus tidak terganggu).
-            RecyclerView.ViewHolder vh = rv.findViewHolderForAdapterPosition(idx);
+            RecyclerView.ViewHolder vh = rv.findViewHolderForAdapterPosition(adapterPosition(row));
             if (vh instanceof RowHolder) bindCount((RowHolder) vh, row);
             return;
         }
@@ -970,7 +969,8 @@ final class TvHomeRows {
             if (shown.contains(r)) insertAt++;
         }
         shown.add(insertAt, row);
-        rowsAdapter.notifyItemInserted(insertAt);
+        if (skeleton) rowsAdapter.notifyItemChanged(adapterPosition(row));
+        else rowsAdapter.notifyItemInserted(adapterPosition(row));
         if (phone) {
             // HP: hero = sorotan dari baris "Musim ini" (5 judul pertama, digeser dengan jari).
             if (heroPager != null) {
@@ -1096,9 +1096,11 @@ final class TvHomeRows {
         if (v == null || rv.getVisibility() != View.VISIBLE) return null;
         View rowView = rv.findContainingItemView(v);
         if (rowView == null) return null;
-        int row = rv.getChildAdapterPosition(rowView);
+        int at = rv.getChildAdapterPosition(rowView);
         RecyclerView inner = rowView.findViewById(R.id.rv_home_row_items);
-        if (row == RecyclerView.NO_POSITION || inner == null) return null;
+        if (at == RecyclerView.NO_POSITION || inner == null) return null;
+        int row = shown.indexOf(rowsAdapter.rowAt(at));
+        if (row < 0) return null;
         View card = inner.findContainingItemView(v);
         if (card == null) return null;
         int col = inner.getChildAdapterPosition(card);
@@ -1106,7 +1108,7 @@ final class TvHomeRows {
     }
 
     private RecyclerView innerAt(int row) {
-        RecyclerView.ViewHolder vh = rv.findViewHolderForAdapterPosition(row);
+        RecyclerView.ViewHolder vh = rv.findViewHolderForAdapterPosition(adapterPosition(shown.get(row)));
         return vh == null ? null : vh.itemView.findViewById(R.id.rv_home_row_items);
     }
 
@@ -1114,7 +1116,7 @@ final class TvHomeRows {
         if (row < 0 || row >= shown.size()) return;
         RecyclerView inner = innerAt(row);
         if (inner == null) {
-            rv.scrollToPosition(row);
+            rv.scrollToPosition(adapterPosition(shown.get(row)));
             rv.post(() -> focusRowAtX(row, x));
             return;
         }
@@ -1136,7 +1138,7 @@ final class TvHomeRows {
         if (row < 0 || row >= shown.size()) return;
         RecyclerView inner = innerAt(row);
         if (inner == null) {
-            rv.scrollToPosition(row);
+            rv.scrollToPosition(adapterPosition(shown.get(row)));
             rv.post(() -> focusRowCol(row, col));
             return;
         }
@@ -1158,18 +1160,20 @@ final class TvHomeRows {
         @Override
         public long getItemId(int position) {
             Row r = rowAt(position);
-            int id = position < shown.size() ? 0 : rows.length;
-            for (int i = 0; i < rows.length; i++) if (rows[i] == r) return id + i;
+            for (int i = 0; i < rows.length; i++) if (rows[i] == r) return i;
             return position;
         }
 
         private Row rowAt(int position) {
-            return position < shown.size() ? shown.get(position) : waiting.get(position - shown.size());
+            for (Row r : rows) {
+                if ((shown.contains(r) || waiting.contains(r)) && position-- == 0) return r;
+            }
+            return null;
         }
 
         @Override
         public int getItemViewType(int position) {
-            return position < shown.size() ? 0 : 1;
+            return shown.contains(rowAt(position)) ? 0 : 1;
         }
 
         @NonNull
@@ -1187,15 +1191,13 @@ final class TvHomeRows {
 
         @Override
         public void onBindViewHolder(@NonNull RowHolder h, int position) {
-            if (position >= shown.size()) {
-                Row w = rowAt(position);
-                h.title.setText(w.title);
-                if (h.count != null) h.count.setText(w.failures > 1 ? "Mencoba lagi" : "Memuat");
+            Row r = rowAt(position);
+            h.title.setText(r.title);
+            if (!shown.contains(r)) {
+                if (h.count != null) h.count.setText(r.failures > 0 ? "Mencoba lagi" : "Memuat");
                 return;
             }
-            Row r = shown.get(position);
             h.row = r;
-            h.title.setText(r.title);
             bindCount(h, r);
             if (h.items.getAdapter() != r.adapter) h.items.swapAdapter(r.adapter, false);
             if (r.scrollState != null) {
@@ -1238,7 +1240,7 @@ final class TvHomeRows {
         android.widget.LinearLayout card = new android.widget.LinearLayout(activity);
         card.setOrientation(android.widget.LinearLayout.VERTICAL);
         int w = grid ? wideW : px(phone ? 108 : 132), side = px(grid ? 8 : phone ? 6 : 5);
-        RecyclerView.LayoutParams lp = new RecyclerView.LayoutParams(w, ViewGroup.LayoutParams.WRAP_CONTENT);
+        RecyclerView.LayoutParams lp = new RecyclerView.LayoutParams(w, grid ? ViewGroup.LayoutParams.WRAP_CONTENT : cardHeight(w));
         lp.setMargins(side, grid ? px(6) : phone ? 0 : px(5), side, px(grid ? 6 : phone ? 12 : 5));
         card.setLayoutParams(lp);
         card.addView(skeletonBlock(phone || grid ? 8 : 10), w, grid ? wideH : px(phone ? 144 : 160));
@@ -1251,6 +1253,15 @@ final class TvHomeRows {
             card.addView(skeletonBlock(3), line);
         }
         return card;
+    }
+
+    /** Tinggi kartu asli dengan judul dua baris, supaya baris di bawah kerangka tidak bergeser saat isinya masuk. */
+    private int cardHeight(int width) {
+        View card = rows[0].adapter.createViewHolder(rv, AnimeAdapter.VIEW_TYPE_ANIME).itemView;
+        ((TextView) card.findViewById(R.id.tv_title)).setText("A\nA");
+        ((TextView) card.findViewById(R.id.tv_meta)).setText("A");
+        card.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED);
+        return card.getMeasuredHeight();
     }
 
     private View skeletonBlock(float radiusDp) {
