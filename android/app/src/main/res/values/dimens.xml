@@ -37,4 +37,10 @@
     <dimen name="detail_synopsis_text_size">13.5sp</dimen>
     <dimen name="detail_meta_text_size">11sp</dimen>
     <dimen name="player_title_text_size">17sp</dimen>
+    <!-- Layar pembuka -->
+    <dimen name="splash_logo">104dp</dimen>
+    <dimen name="splash_logo_width">96dp</dimen>
+    <!-- Kanvas animasi pembuka 240x240; rubahnya 96x104, jadi splash_brand = splash_logo * 240 / 104 -->
+    <dimen name="splash_brand">240dp</dimen>
+    <dimen name="splash_bottom">72dp</dimen>
 </resources>

@@ -23,6 +23,7 @@
         android:hardwareAccelerated="true">
         <activity
             android:name=".MainActivity"
+            android:theme="@style/Theme.KitsuneTV.Launch"
             android:exported="true"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden">
             <intent-filter>
