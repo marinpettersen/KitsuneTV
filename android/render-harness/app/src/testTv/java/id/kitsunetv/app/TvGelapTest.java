@@ -13,4 +13,5 @@ public class TvGelapTest extends TvRenderBase {
     @Test public void cobaLagi() throws Exception { cobaLagi("gelap"); }
     @Test public void pasangBaru() throws Exception { pasangBaru("gelap"); }
     @Test public void sebagian() throws Exception { sebagian("gelap"); }
+    @Test public void pilihSumber() throws Exception { sumber("gelap"); }
 }

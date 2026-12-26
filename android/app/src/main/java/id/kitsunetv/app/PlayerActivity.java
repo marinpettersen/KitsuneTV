@@ -1489,6 +1489,29 @@ public class PlayerActivity extends Activity {
                         })
                         .build();
             }
+
+            @Override
+            protected void buildVideoRenderers(
+                    Context context,
+                    int extensionRendererMode,
+                    androidx.media3.exoplayer.mediacodec.MediaCodecSelector mediaCodecSelector,
+                    boolean enableDecoderFallback,
+                    Handler eventHandler,
+                    androidx.media3.exoplayer.video.VideoRendererEventListener eventListener,
+                    long allowedVideoJoiningTimeMs,
+                    ArrayList<androidx.media3.exoplayer.Renderer> out) {
+                // Renderer ekstensi (VP9/AV1) tidak dipakai (EXTENSION_RENDERER_MODE_OFF),
+                // jadi cukup satu renderer video.
+                out.add(new ResolutionSafeVideoRenderer(
+                        context,
+                        getCodecAdapterFactory(),
+                        mediaCodecSelector,
+                        allowedVideoJoiningTimeMs,
+                        enableDecoderFallback,
+                        eventHandler,
+                        eventListener,
+                        MAX_DROPPED_VIDEO_FRAME_COUNT_TO_NOTIFY));
+            }
         };
         renderersFactory.setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF)
                 .setEnableDecoderFallback(true)
@@ -4452,7 +4475,8 @@ public class PlayerActivity extends Activity {
 
             // Khusus Android TV: True Seamless Quality Switching
             // Tidak memanggil player.stop() atau player.prepare() agar pemutaran tidak terputus (tanpa black screen/spinner).
-            // SurfaceView dan hardware decoder otomatis menyesuaikan dimensi buffer pada batas segmen/GOP berikutnya.
+            // Decoder menyesuaikan dimensi pada batas segmen/GOP berikutnya. Decoder MStar tidak bisa
+            // melakukannya (gambar hitam), jadi ResolutionSafeVideoRenderer membuat decoder baru di sana.
             if (TvFocusHelper.isTv(this)) {
                 if (playerView != null) {
                     playerView.setResizeMode(currentResizeMode);
