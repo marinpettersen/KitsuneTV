@@ -173,6 +173,37 @@ public abstract class TvRenderBase extends RenderBase {
         ctl.pause().stop().destroy();
     }
 
+    /** Pilihan sumber streaming: tombol sejajar di dalam Menu. */
+    void sumber(String t) throws Exception {
+        ActivityController<MainActivity> ctl = open(t, "modern");
+        MainActivity a = ctl.get();
+        a.findViewById(R.id.btn_toggle_menu).performClick();
+        settle(1000);
+        android.app.Dialog menu = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        View decor = menu.getWindow().getDecorView();
+        menu.findViewById(R.id.cmd_item_tvmenu).requestFocus();
+        settle(300);
+        View n = decor.findFocus().focusSearch(View.FOCUS_DOWN);
+        n.requestFocus(View.FOCUS_DOWN);
+        settle(500);
+        System.out.println("SUMBER turun mendarat di yang dipakai " + "hianime".equals(decor.findFocus().getTag()));
+        shot(a, t + "-20-sumber-dipakai-fokus", menu);
+        decor.findViewWithTag("otakudesu").requestFocus();
+        settle(500);
+        shot(a, t + "-21-sumber-fokus-geser", menu);
+        decor.findViewWithTag("otakudesu").performClick();
+        settle(1000);
+        System.out.println("SUMBER dipilih " + decor.findViewWithTag("otakudesu").isSelected()
+                + ", fokus tetap " + (decor.findFocus() == decor.findViewWithTag("otakudesu")));
+        shot(a, t + "-22-sumber-diganti", menu);
+        View down = decor.findFocus().focusSearch(View.FOCUS_DOWN);
+        System.out.println("SUMBER turun ke " + (down != null && down.getId() == R.id.cmd_item_ai));
+        down.requestFocus(View.FOCUS_DOWN);
+        View up = down.focusSearch(View.FOCUS_UP);
+        System.out.println("SUMBER naik kembali ke yang dipakai " + (up != null && "otakudesu".equals(up.getTag())));
+        ctl.pause().stop().destroy();
+    }
+
     void modern(String t) throws Exception {
         ActivityController<MainActivity> ctl = open(t, "modern");
         shot(ctl.get(), t + "-08-modern");

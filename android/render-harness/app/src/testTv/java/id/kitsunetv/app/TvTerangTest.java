@@ -9,4 +9,5 @@ public class TvTerangTest extends TvRenderBase {
     @Test public void modernHome() throws Exception { modern("terang"); }
     @Test public void detail() throws Exception { detail("terang"); }
     @Test public void bingkaiFokus() throws Exception { bingkai("terang"); }
+    @Test public void pilihSumber() throws Exception { sumber("terang"); }
 }
