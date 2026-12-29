@@ -2404,7 +2404,7 @@ async def resolve(slug: str = Query(""), ep: int = Query(1), mode: str = Query("
                         pass
         elif active_source == "otakudesu":
             try:
-                got = await loop.run_in_executor(None, lambda: otaku.resolve_stream(slug, ep))
+                got = await _ensure_playable(await loop.run_in_executor(None, lambda: otaku.resolve_stream(slug, ep)))
             except Exception as e:
                 last_error = e
                 # Fallback ke hianime kalau user pakai auto
@@ -2435,7 +2435,7 @@ async def resolve(slug: str = Query(""), ep: int = Query(1), mode: str = Query("
                 # Fallback ke otakudesu jika hianime gagal
                 if source == "auto" or not source:
                     try:
-                        got = await loop.run_in_executor(None, lambda: otaku.resolve_stream(slug, ep))
+                        got = await _ensure_playable(await loop.run_in_executor(None, lambda: otaku.resolve_stream(slug, ep)))
                         active_source = "otakudesu"
                         cache_slug = f"otakudesu:{slug}"
                     except Exception:
@@ -2723,11 +2723,75 @@ async def proxy_video(url: str = Query(""), referer: str = Query(""), range: str
     from api.hianime import _host_from, _is_dpi_blocked_host
     host = _host_from(url)
     if _is_dpi_blocked_host(host):
-        return _SR(_pipe_desync_video(url, referer, range_header=range_header), media_type=media_type,
-                   headers=resp_headers)
+        pipe = _pipe_desync_video(url, referer, range_header=range_header)
+    else:
+        pipe = _pipe_video(url, referer, range_header=range_header)
+    return _SR(await _open_video_pipe(pipe), media_type=media_type, headers=resp_headers)
 
-    return _SR(_pipe_video(url, referer, range_header=range_header), media_type=media_type,
-               headers=resp_headers)
+
+async def _open_video_pipe(pipe):
+    """Tunggu potongan pertama sebelum menjawab klien, supaya penolakan server video menjadi 502.
+
+    Status respons streaming sudah terkirim sebelum generator berjalan. Tanpa langkah ini, jawaban
+    403 dari server video sampai ke pemutar sebagai 200.
+    """
+    from api.desync import UpstreamStatusError
+    try:
+        first = await pipe.__anext__()
+    except StopAsyncIteration:
+        raise HTTPException(status_code=502, detail="upstream mengirim jawaban kosong")
+    except UpstreamStatusError as e:
+        raise HTTPException(status_code=502, detail=str(e))
+
+    async def _body():
+        try:
+            yield first
+            async for chunk in pipe:
+                yield chunk
+        finally:
+            await pipe.aclose()
+    return _body()
+
+
+async def _ensure_playable(got: dict) -> dict:
+    """Pastikan server video benar-benar memberi isi video, bukan hanya playlist.
+
+    Otakudesu kadang memberi playlist yang sehat, tetapi berkas pembukanya (init) ditolak 403.
+    Mengambilnya lewat proxy yang sama dengan pemutar, jadi hasilnya ikut mengisi cache.
+    Bila pemeriksaan terlalu lama, sumber tetap dipakai: lambat bukan berarti rusak.
+    """
+    async def _probe():
+        import re as _re
+        import urllib.parse as _up
+        url, referer = got["master"], got.get("referer") or ""
+        for _ in range(2):  # master, lalu playlist kualitas
+            raw = await _get_m3u8_manifest_bytes(url, referer)
+            if raw is None:
+                raise HTTPException(status_code=502, detail="playlist ditolak")
+            text = raw.decode("utf-8", errors="replace")
+            init = _re.search(r'#EXT-X-MAP:[^\n]*URI="([^"]+)"', text)
+            entry = init.group(1) if init else next(
+                (ln for ln in text.splitlines() if ln and not ln.startswith("#")), "")
+            url = (_up.parse_qs(_up.urlsplit(entry).query).get("url") or [""])[0]
+            if not url:
+                raise HTTPException(status_code=502, detail="playlist kosong")
+            if init or "#EXT-X-STREAM-INF" not in text:
+                break
+        resp = await proxy_video(url=url, referer=referer, range="")
+        if hasattr(resp, "body_iterator"):
+            if init:
+                async for _chunk in resp.body_iterator:
+                    pass
+            else:
+                await resp.body_iterator.aclose()
+
+    try:
+        await asyncio.wait_for(_probe(), timeout=8.0)
+    except HTTPException as e:
+        raise RuntimeError(f"Video dari sumber ini ditolak servernya ({e.detail}). Coba sumber lain.")
+    except asyncio.TimeoutError:
+        pass
+    return got
 
 
 def _rewrite_m3u8_content(txt, base_url: str, referer: str) -> str:
