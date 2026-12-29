@@ -283,6 +283,10 @@ public abstract class TvRenderBase extends RenderBase {
         down.requestFocus(View.FOCUS_DOWN);
         View up = down.focusSearch(View.FOCUS_UP);
         System.out.println("SUMBER naik kembali ke yang dipakai " + (up != null && "otakudesu".equals(up.getTag())));
+        View last = decor.findViewWithTag("anipm");
+        last.requestFocus();
+        View right = last.focusSearch(View.FOCUS_RIGHT);
+        System.out.println("SUMBER kanan berhenti di ujung " + (right == null || right == last));
         ctl.pause().stop().destroy();
     }
 
