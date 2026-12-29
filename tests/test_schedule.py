@@ -273,3 +273,43 @@ async def test_schedule_7days_full_weekly(monkeypatch):
         assert d_all["total"] == 7
         for day_name in days_en:
             assert len(d_all[day_name]) == 1
+
+
+@pytest.mark.asyncio
+async def test_failed_schedule_is_not_cached(monkeypatch):
+    """AniList gagal saat pertama dibuka: jadwal kosong tidak boleh tersimpan 2 jam."""
+    saved = []
+
+    async def no_cache(key, ttl=None):
+        return None
+
+    async def save(key, payload):
+        saved.append(key)
+
+    monkeypatch.setattr(al, "anilist_schedules_range", lambda *a, **k: [])
+    monkeypatch.setattr(main, "get_browse_cache", no_cache)
+    monkeypatch.setattr(main, "set_browse_cache", save)
+    res = await main.anime_schedule(day="today")
+    data = res if isinstance(res, dict) else __import__("json").loads(res.body)
+    assert data["success"] and data["data"]["items"] == []
+    assert saved == []
+
+
+@pytest.mark.asyncio
+async def test_failed_season_is_not_cached(monkeypatch):
+    """AniList dan cadangannya kosong: musim kosong tidak boleh tersimpan 6 jam."""
+    saved = []
+
+    async def nothing(*a, **k):
+        return None
+
+    async def save(key, payload):
+        saved.append(key)
+
+    monkeypatch.setattr(main, "get_browse_cache", nothing)
+    monkeypatch.setattr(main, "set_browse_cache", save)
+    monkeypatch.setattr(main, "_season_total", nothing)
+    monkeypatch.setattr(al, "season_page", lambda *a, **k: {"pageInfo": {}, "media": []})
+    monkeypatch.setattr(main.hi, "browse", lambda *a, **k: {"items": [], "total_pages": 1})
+    await main.seasonal(which="now", season="", year=0, page=1, safe_mode=1)
+    assert saved == []
