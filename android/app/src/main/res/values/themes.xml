@@ -78,6 +78,16 @@
         <item name="android:windowLightNavigationBar">true</item>
     </style>
 
+    <!-- Dialog sistem di HP: tanpa ini DeviceDefault memakai warna dinamis HP (Android 12+). -->
+    <style name="Dialog.KitsuneTV" parent="android:Theme.DeviceDefault.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/bg_dialog_sistem</item>
+        <item name="android:colorAccent">?attr/kitAccent</item>
+        <item name="android:colorControlActivated">?attr/kitAccent</item>
+        <item name="android:textColorPrimary">?attr/kitText</item>
+        <item name="android:textColorSecondary">?attr/kitTextSecondary</item>
+        <item name="android:textColorAlertDialogListItem">?attr/kitText</item>
+    </style>
+
     <!-- Warna aksen (overlay di atas tema) -->
     <style name="Accent.Amber" parent=""><item name="kitAccent">#E8A25C</item></style>
     <style name="Accent.Putih" parent=""><item name="kitAccent">#F2F0EC</item></style>
