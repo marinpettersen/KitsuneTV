@@ -667,7 +667,7 @@
                     app:cornerRadius="16dp"
                     app:strokeColor="@color/border_soft"
                     app:strokeWidth="1dp"
-                    android:paddingHorizontal="2dp"
+                    android:paddingHorizontal="4dp"
                     android:maxLines="1"
                     android:textAllCaps="false" />
 
@@ -685,7 +685,7 @@
                     app:cornerRadius="16dp"
                     app:strokeColor="@color/border_soft"
                     app:strokeWidth="1dp"
-                    android:paddingHorizontal="2dp"
+                    android:paddingHorizontal="4dp"
                     android:maxLines="1"
                     android:textAllCaps="false" />
 
@@ -703,13 +703,14 @@
                     app:cornerRadius="16dp"
                     app:strokeColor="@color/border_soft"
                     app:strokeWidth="1dp"
-                    android:paddingHorizontal="2dp"
+                    android:paddingHorizontal="4dp"
                     android:maxLines="1"
                     android:textAllCaps="false" />
 
                 <Button
                     android:id="@+id/btn_portrait_pip"
                     android:layout_width="wrap_content"
+                    android:minWidth="0dp"
                     android:layout_height="34dp"
                     android:layout_marginEnd="6dp"
                     android:paddingHorizontal="10dp"
