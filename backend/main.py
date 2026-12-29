@@ -1276,7 +1276,8 @@ async def seasonal(which: str = Query("", pattern="^(now|prev|airing)$|^$"),
         # `total` = hitungan upstream seluruh halaman (total_items hanya halaman ini).
         _set_total(result, hi_total or await _season_total(season_name, season_year, status_in))
         _season_pages(result, page)
-        await set_browse_cache(key, result)
+        if items_out:  # kosong biasanya karena sumber gagal; jangan disimpan 6 jam
+            await set_browse_cache(key, result)
         return ok(result)
     except Exception as e:
         return fail(str(e))
@@ -1584,7 +1585,9 @@ async def anime_schedule(day: str = Query("today")):
                 "total": sum(len(v) for v in buckets.values()),
                 "cached": False,
             }
-            await set_browse_cache(cache_key, cached_data)
+            # Seminggu tanpa jadwal berarti AniList atau pencocokan judul sedang gagal; jangan disimpan 2 jam.
+            if cached_data["total"]:
+                await set_browse_cache(cache_key, cached_data)
 
         req_day = (day or "today").strip().lower()
         if req_day == "all":
