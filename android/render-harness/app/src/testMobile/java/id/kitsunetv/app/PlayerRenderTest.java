@@ -34,7 +34,9 @@ public class PlayerRenderTest extends RenderBase {
         ctl.setup();
         settle(1500);
         // Teks terpanjang yang dipakai aplikasi.
-        ((android.widget.Button) a.findViewById(R.id.btn_portrait_sub)).setText("Sub: ID");
+        // Di HP asli tombol PiP tampil, jadi tombol lain lebih sempit.
+        a.findViewById(R.id.btn_portrait_pip).setVisibility(android.view.View.VISIBLE);
+        ((android.widget.Button) a.findViewById(R.id.btn_portrait_sub)).setText("Sub: OFF");
         ((android.widget.Button) a.findViewById(R.id.btn_portrait_quality)).setText("1080P");
         settle(300);
         for (int id : new int[]{R.id.btn_portrait_sub, R.id.btn_portrait_quality, R.id.btn_portrait_speed, R.id.btn_portrait_sort}) {

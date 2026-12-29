@@ -667,7 +667,7 @@
                     app:cornerRadius="16dp"
                     app:strokeColor="@color/border_soft"
                     app:strokeWidth="1dp"
-                    android:paddingHorizontal="4dp"
+                    android:paddingHorizontal="2dp"
                     android:maxLines="1"
                     android:textAllCaps="false" />
 
@@ -685,7 +685,7 @@
                     app:cornerRadius="16dp"
                     app:strokeColor="@color/border_soft"
                     app:strokeWidth="1dp"
-                    android:paddingHorizontal="4dp"
+                    android:paddingHorizontal="2dp"
                     android:maxLines="1"
                     android:textAllCaps="false" />
 
@@ -703,7 +703,7 @@
                     app:cornerRadius="16dp"
                     app:strokeColor="@color/border_soft"
                     app:strokeWidth="1dp"
-                    android:paddingHorizontal="4dp"
+                    android:paddingHorizontal="2dp"
                     android:maxLines="1"
                     android:textAllCaps="false" />
 
