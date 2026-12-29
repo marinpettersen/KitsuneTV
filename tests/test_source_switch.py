@@ -30,6 +30,10 @@ def offline(monkeypatch):
     async def no_mal(**_):
         return ""
     monkeypatch.setattr(main, "_resolve_mal_id", no_mal)
+
+    async def playable(got):  # pemeriksaan video diuji di test_video_rejected_by_upstream.py
+        return got
+    monkeypatch.setattr(main, "_ensure_playable", playable)
     monkeypatch.setattr(aniskip, "get_cached_skip_times", lambda **_: None)
     monkeypatch.setattr(aniskip, "store_skip_times", lambda **_: None)
     monkeypatch.setattr(hi, "hianime_episodes", lambda s: [{"ep": 1, "ep_id": "1"}])

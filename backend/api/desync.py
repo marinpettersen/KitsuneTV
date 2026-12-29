@@ -264,6 +264,22 @@ def tls_desync_request(url: str, headers: dict = None, timeout: float = 10.0, _r
             pass
 
 
+class UpstreamStatusError(RuntimeError):
+    """Server video menjawab dengan status galat (mis. 403), jadi isinya bukan video."""
+
+    def __init__(self, status: int):
+        super().__init__(f"upstream {status}")
+        self.status = status
+
+
+def _parse_status(header_bytes: bytes) -> int:
+    parts = header_bytes.split(b"\r\n", 1)[0].split()
+    try:
+        return int(parts[1])
+    except (IndexError, ValueError):
+        return 0
+
+
 async def tls_desync_stream(url: str, headers: dict = None, chunk_size: int = 65536):
     """Async generator untuk streaming segmen video via desync TLS dengan proteksi anti socket-leak."""
     import asyncio
@@ -317,6 +333,9 @@ async def tls_desync_stream(url: str, headers: dict = None, chunk_size: int = 65
                             sep = buf.find(b"\r\n\r\n")
                             if sep >= 0:
                                 header_parsed = True
+                                status = _parse_status(buf[:sep])
+                                if status >= 300:
+                                    raise UpstreamStatusError(status)
                                 body_part = buf[sep + 4:]
                                 buf = b""
                                 if body_part:
@@ -325,6 +344,8 @@ async def tls_desync_stream(url: str, headers: dict = None, chunk_size: int = 65
                             yield chunk
                     except (ssl.SSLWantReadError, ssl.SSLZeroReturnError):
                         break
+            except UpstreamStatusError:
+                raise
             except Exception:
                 break
     finally:
