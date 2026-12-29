@@ -4320,9 +4320,13 @@ public class PlayerActivity extends Activity {
         return null;
     }
 
+    private int dialogTheme() {
+        return TvFocusHelper.isTv(this) ? android.R.style.Theme_DeviceDefault_Dialog_Alert : R.style.Dialog_KitsuneTV;
+    }
+
     private void showSpeedSelectorDialog() {
         if (TvFocusHelper.isTv(this)) { showSpeedSheetTv(); return; }
-        AlertDialog.Builder builder = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert);
+        AlertDialog.Builder builder = new AlertDialog.Builder(this, dialogTheme());
         builder.setTitle("Kecepatan Putar Video");
 
         int checkedItem = 2; // Default 1.0x (index 2)
@@ -4410,7 +4414,7 @@ public class PlayerActivity extends Activity {
             return;
         }
         if (TvFocusHelper.isTv(this)) { showQualitySheetTv(); return; }
-        AlertDialog.Builder builder = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert);
+        AlertDialog.Builder builder = new AlertDialog.Builder(this, dialogTheme());
         builder.setTitle("Pilih Resolusi Video");
 
         List<String> options = new ArrayList<>();
@@ -4619,7 +4623,7 @@ public class PlayerActivity extends Activity {
 
     private void showSubtitleSelectorDialog() {
         if (TvFocusHelper.isTv(this)) { showSubtitleSheetTv(); return; }
-        AlertDialog.Builder builder = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert);
+        AlertDialog.Builder builder = new AlertDialog.Builder(this, dialogTheme());
         builder.setTitle("Pengaturan Subtitle & Mesin Terjemahan");
 
         List<String> options = new ArrayList<>();
@@ -4997,7 +5001,7 @@ public class PlayerActivity extends Activity {
                         labels[i] = "[" + prov + "] " + it.optString("filename", "Subtitle #" + it.optString("file_id"))
                                 + (dl > 0 ? "  (" + dl + "×)" : "");
                     }
-                    AlertDialog.Builder b = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert);
+                    AlertDialog.Builder b = new AlertDialog.Builder(this, dialogTheme());
                     b.setTitle("Subtitle Bahasa Indonesia · Episode " + qEp);
                     b.setItems(labels, (dialog, which) -> {
                         if (which >= 0 && which < items.size()) {
@@ -5097,7 +5101,7 @@ public class PlayerActivity extends Activity {
 
     private void showCustomSubtitleUrlDialog() {
         if (TvFocusHelper.isTv(this)) { showCustomSubtitleUrlDialogTv(); return; }
-        AlertDialog.Builder b = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert);
+        AlertDialog.Builder b = new AlertDialog.Builder(this, dialogTheme());
         b.setTitle("Masukkan URL Subtitle");
         final EditText input = new EditText(this);
         input.setHint("https://example.com/sub.vtt atau .srt");
@@ -5349,7 +5353,7 @@ public class PlayerActivity extends Activity {
 
     private void showSubtitleStyleDialog() {
         if (TvFocusHelper.isTv(this)) { showSubtitleStyleSheetTv(); return; }
-        AlertDialog.Builder builder = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert);
+        AlertDialog.Builder builder = new AlertDialog.Builder(this, dialogTheme());
         builder.setTitle("Pengaturan Tampilan Subtitle");
 
         SharedPreferences sp = getSharedPreferences("kitsunetv_player_prefs", Context.MODE_PRIVATE);
@@ -5743,7 +5747,7 @@ public class PlayerActivity extends Activity {
         String cur = sp.getString("sub_pos", "low");
         int checked = "high".equals(cur) ? 2 : ("mid".equals(cur) ? 1 : 0);
 
-        TvFocusHelper.applyDialogTvFocus(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        TvFocusHelper.applyDialogTvFocus(new AlertDialog.Builder(this, dialogTheme())
                 .setTitle("Pilih Posisi Subtitle")
                 .setSingleChoiceItems(options, checked, (dialog, which) -> {
                     String val = which == 2 ? "high" : (which == 1 ? "mid" : "low");
@@ -5783,7 +5787,7 @@ public class PlayerActivity extends Activity {
         }
         // Posisi diambil saat menu dibuka, sebelum pengguna mulai memilih.
         final long anchorPos = player != null ? player.getCurrentPosition() : 0L;
-        TvFocusHelper.applyDialogTvFocus(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        TvFocusHelper.applyDialogTvFocus(new AlertDialog.Builder(this, dialogTheme())
                 .setTitle("Sinkronisasi Waktu Subtitle (Offset)")
                 .setSingleChoiceItems(options, checked, (dialog, which) -> {
                     if (which == 0) {
@@ -5869,7 +5873,7 @@ public class PlayerActivity extends Activity {
             ts.onClose = () -> { if (wasPlaying && player != null) player.setPlayWhenReady(true); };
             return;
         }
-        TvFocusHelper.applyDialogTvFocus(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        TvFocusHelper.applyDialogTvFocus(new AlertDialog.Builder(this, dialogTheme())
                 .setTitle("Baris mana yang baru saja diucapkan?")
                 .setSingleChoiceItems(labels, nearest, (dialog, which) -> {
                     long off = anchorPos - picks.get(which).startMs;
@@ -5894,7 +5898,7 @@ public class PlayerActivity extends Activity {
         String cur = sp.getString("sub_bg", "subtle");
         int checked = "transparent".equals(cur) ? 0 : ("medium".equals(cur) ? 2 : ("dark".equals(cur) ? 3 : 1));
 
-        TvFocusHelper.applyDialogTvFocus(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        TvFocusHelper.applyDialogTvFocus(new AlertDialog.Builder(this, dialogTheme())
                 .setTitle("Pilih Latar Belakang Subtitle")
                 .setSingleChoiceItems(options, checked, (dialog, which) -> {
                     String val = which == 0 ? "transparent" : (which == 2 ? "medium" : (which == 3 ? "dark" : "subtle"));
@@ -5950,7 +5954,7 @@ public class PlayerActivity extends Activity {
         }
 
         final String[] finalValues = values;
-        TvFocusHelper.applyDialogTvFocus(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        TvFocusHelper.applyDialogTvFocus(new AlertDialog.Builder(this, dialogTheme())
                 .setTitle("Pilih Ukuran Huruf Subtitle")
                 .setSingleChoiceItems(options, checked, (dialog, which) -> {
                     String val = (which >= 0 && which < finalValues.length) ? finalValues[which] : defaultSize;
@@ -5973,7 +5977,7 @@ public class PlayerActivity extends Activity {
         String cur = sp.getString("sub_wrap", "compact");
         int checked = "wide".equals(cur) ? 2 : ("medium".equals(cur) ? 1 : 0);
 
-        TvFocusHelper.applyDialogTvFocus(new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        TvFocusHelper.applyDialogTvFocus(new AlertDialog.Builder(this, dialogTheme())
                 .setTitle("Pilih Lebar / Tumpukan Subtitle")
                 .setSingleChoiceItems(options, checked, (dialog, which) -> {
                     String val = which == 2 ? "wide" : (which == 1 ? "medium" : "compact");
@@ -6473,7 +6477,7 @@ public class PlayerActivity extends Activity {
             return;
         }
 
-        AlertDialog.Builder builder = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert);
+        AlertDialog.Builder builder = new AlertDialog.Builder(this, dialogTheme());
         builder.setTitle("Lanjutkan Menonton?");
         builder.setMessage("Anda sebelumnya menonton episode ini hingga menit " + timeStr + ".\nLanjutkan dari posisi terakhir atau mulai dari awal?");
         builder.setPositiveButton("Lanjutkan (" + timeStr + ")", (dialog, which) -> resume.run());
@@ -6954,7 +6958,7 @@ public class PlayerActivity extends Activity {
     }
 
     private void showPlayerUnifiedSettingsDialog() {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert);
+        AlertDialog.Builder builder = new AlertDialog.Builder(this, dialogTheme());
         builder.setTitle("Pengaturan Pemutar");
 
         SharedPreferences sp = getSharedPreferences("kitsunetv_player_prefs", MODE_PRIVATE);
