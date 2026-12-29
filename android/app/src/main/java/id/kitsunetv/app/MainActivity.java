@@ -4129,7 +4129,7 @@ public class MainActivity extends Activity {
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             }
             String key = SOURCES[i][0];
-            LinearLayout chip = new LinearLayout(this);
+            LinearLayout chip = new SourceChip(this);
             chip.setTag(key);
             chip.setOrientation(LinearLayout.VERTICAL);
             chip.setGravity(Gravity.CENTER);
@@ -4154,6 +4154,11 @@ public class MainActivity extends Activity {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             if (i % columns < columns - 1) lp.setMarginEnd(dpToPx(6));
             lp.bottomMargin = dpToPx(6);
+            // Ujung kanan: fokus berhenti di sini, tidak melompat ke tombol tutup.
+            if (i % columns == columns - 1) {
+                chip.setId(View.generateViewId());
+                chip.setNextFocusRightId(chip.getId());
+            }
             line.addView(chip, lp);
         }
         TextView note = new TextView(this);
@@ -4172,7 +4177,7 @@ public class MainActivity extends Activity {
         return isAnipmSourcePreferred() ? "anipm" : currentPreferredSource;
     }
 
-    /** Terisi = sedang dipakai, garis tepi tebal = fokus remote. Keduanya tetap terbaca saat bertumpuk. */
+    /** Latar aksen tipis dan "Dipakai" = sedang dipakai, terisi penuh = fokus remote. */
     private void refreshSourceChips(Dialog menu) {
         String current = activeSource();
         for (String[] source : SOURCES) {
@@ -4182,27 +4187,51 @@ public class MainActivity extends Activity {
             ViewGroup chip = (ViewGroup) found;
             boolean active = source[0].equals(current);
             chip.setSelected(active);
-            int fill = active ? Palette.accent : Palette.surface;
+            android.graphics.drawable.Drawable solid = chipShape(Palette.accent, 0);
             android.graphics.drawable.StateListDrawable bg = new android.graphics.drawable.StateListDrawable();
-            bg.addState(new int[]{android.R.attr.state_focused},
-                    chipShape(fill, active ? Palette.text : Palette.accent, 3));
-            bg.addState(new int[]{}, chipShape(fill, active ? Palette.accent : Palette.border, 1));
-            chip.setBackground(bg);
+            bg.addState(new int[]{android.R.attr.state_focused}, solid);
+            bg.addState(new int[]{android.R.attr.state_pressed}, solid);
+            bg.addState(new int[]{}, active
+                    ? chipShape(Palette.alpha(Palette.accent, 0x30), 0)
+                    : chipShape(Palette.surface, Palette.border));
             TextView name = (TextView) chip.getChildAt(0);
             name.setText(source[1]);
-            name.setTextColor(active ? Palette.onAccent : Palette.text);
             TextView note = (TextView) chip.getChildAt(1);
             note.setText(active ? "✓ Dipakai" : source[2]);
-            note.setTextColor(active ? Palette.onAccent : Palette.textMuted);
+            chip.setBackground(bg);
+            chip.refreshDrawableState();
+            ((SourceChip) chip).paintText();
         }
     }
 
-    private android.graphics.drawable.Drawable chipShape(int fill, int stroke, int widthDp) {
+    /** Bentuk tombol sumber; stroke 0 berarti tanpa garis. */
+    private android.graphics.drawable.Drawable chipShape(int fill, int stroke) {
         android.graphics.drawable.GradientDrawable shape = new android.graphics.drawable.GradientDrawable();
         shape.setColor(fill);
         shape.setCornerRadius(dpToPx(8));
-        shape.setStroke(dpToPx(widthDp), stroke);
+        if (stroke != 0) shape.setStroke(dpToPx(1), stroke);
         return shape;
+    }
+
+    /** Tombol sumber: warna tulisan ikut berubah saat tombolnya terisi (fokus atau ditekan). */
+    private static final class SourceChip extends LinearLayout {
+        SourceChip(android.content.Context context) {
+            super(context);
+        }
+
+        @Override
+        protected void drawableStateChanged() {
+            super.drawableStateChanged();
+            paintText();
+        }
+
+        void paintText() {
+            if (getChildCount() < 2) return;
+            boolean filled = isFocused() || isPressed();
+            ((TextView) getChildAt(0)).setTextColor(filled ? Palette.onAccent : Palette.text);
+            ((TextView) getChildAt(1)).setTextColor(filled ? Palette.onAccent
+                    : isSelected() ? Palette.text : Palette.textMuted);
+        }
     }
 
     /** Baris tombol sumber: fokus dari atas atau bawah selalu mendarat di sumber yang dipakai. */
