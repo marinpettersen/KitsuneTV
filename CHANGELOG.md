@@ -15,6 +15,10 @@ Format versi menggunakan skema `MAJOR.MINOR.PATCH`:
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-29
+
+Versi naik PATCH (0.1.0 ke 0.1.1) atas keputusan pemilik proyek, walaupun rilis ini memuat fitur baru yang menurut SemVer seharusnya MINOR.
+
 ### Added
 - Pilihan sumber streaming di Menu: empat tombol (HiAnime, Otakudesu, AniChan, ani.pm) yang selalu terlihat, sejajar di TV dan dua kolom di HP, menggantikan tombol yang berputar satu per satu.
 - `android/render-harness`: merender layar HP dan TV ke PNG tanpa perangkat, sekaligus memeriksa fokus D-pad di Beranda Grid TV. Tanpa kenaikan versi: hanya alat uji, tidak ikut ke APK.
