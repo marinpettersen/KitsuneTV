@@ -3709,6 +3709,71 @@ async def _translate_with_fallback(cues, src, tgt, requested_mode="gtx"):
     return {"cues": cues, "level": "source", "error": last_err}
 
 
+# Batas tunggu pencarian subtitle Indonesia siap pakai. Lewat dari ini penonton mendapat terjemahan dulu;
+# pencarian tetap selesai di latar dan hasilnya dipakai saat episode dibuka lagi.
+_EXT_SUB_SEARCH_TIMEOUT = 15.0
+
+
+async def _find_indonesian_sub(title, slug, ep, season):
+    """Cari subtitle Indonesia di AnimeTosho dan OpenSubtitles bersamaan; AnimeTosho tetap diutamakan.
+    Return (cues, kandidat), atau ([], None) jika tidak ada."""
+    from api.translate import parse_vtt, log_translate
+    from api.animetosho import search_animetosho_indonesian, download_animetosho_sub_text
+    from api.opensubtitles import (
+        search_opensubtitles,
+        download_opensubtitle_text,
+        strip_opensubtitles_ads,
+        is_accurate_sub_title_match,
+    )
+
+    async def from_animetosho():
+        cands = await asyncio.to_thread(search_animetosho_indonesian, title=title, slug=slug, ep=ep, season=season)
+        if not cands:
+            return [], None
+        raw = await asyncio.to_thread(download_animetosho_sub_text, cands[0].get("url", ""), cands[0].get("file_id", ""))
+        return strip_opensubtitles_ads(parse_vtt(raw)), cands[0]
+
+    async def from_opensubtitles():
+        found = await asyncio.to_thread(search_opensubtitles, title=title, slug=slug, ep=ep, season=season, lang="id")
+        cands = [
+            c for c in found
+            if (c.get("lang") or "").lower() in ("id", "ind", "indonesian")
+            and is_accurate_sub_title_match(title or slug, c.get("filename", ""), target_season=season, target_ep=ep)
+        ]
+        if not cands:
+            if found:
+                log_translate(f"[Smart Fansub & Merge] Melewati kandidat OpenSubtitles karena tidak cocok dengan judul '{title}' S{season}E{ep}")
+            return [], None
+        raw = await asyncio.to_thread(
+            download_opensubtitle_text,
+            file_id=cands[0].get("file_id", ""),
+            url=cands[0].get("url", ""),
+            backup_url=cands[0].get("backup_url", ""),
+        )
+        return strip_opensubtitles_ads(parse_vtt(raw)), cands[0]
+
+    async def attempt(name, search):
+        try:
+            cues, cand = await search()
+            if cues:
+                log_translate(f"[Smart Fansub & Merge] Ditemukan di {name}: {cand.get('filename')}")
+                return cues, cand
+        except Exception as e:
+            log_translate(f"[Smart Fansub & Merge] Gagal pencarian {name}: {e}")
+        return [], None
+
+    at_task = asyncio.ensure_future(attempt("AnimeTosho", from_animetosho))
+    os_task = asyncio.ensure_future(attempt("OpenSubtitles", from_opensubtitles))
+    deadline = time.monotonic() + _EXT_SUB_SEARCH_TIMEOUT
+    for name, task in (("AnimeTosho", at_task), ("OpenSubtitles", os_task)):
+        await asyncio.wait({task}, timeout=max(0.0, deadline - time.monotonic()))
+        if not task.done():
+            log_translate(f"[Smart Fansub & Merge] {name} belum selesai dalam {_EXT_SUB_SEARCH_TIMEOUT:.0f} detik")
+        elif task.result()[0]:
+            return task.result()
+    return [], None
+
+
 async def _opensubtitles_merge_sub_job(
     url: str,
     referer: str,
@@ -3734,20 +3799,16 @@ async def _opensubtitles_merge_sub_job(
         estimate_optimal_offset,
         find_unmatched_builtin_cues,
         merge_opensubtitles_with_builtin,
-        call_gtx_translate,
         log_translate,
         automate_opensubtitles_pronouns,
         apply_universal_lexicon_id,
     )
     from api.animetosho import (
-        search_animetosho_indonesian,
         download_animetosho_sub_text,
     )
     from api.opensubtitles import (
-        search_opensubtitles,
         download_opensubtitle_text,
         strip_opensubtitles_ads,
-        is_accurate_sub_title_match,
         clean_title_And_season,
     )
 
@@ -3757,15 +3818,35 @@ async def _opensubtitles_merge_sub_job(
     inferred_s = clean_title_And_season(title or alt_title, slug)[1]
     actual_season = max(1, int(season if season > 0 else inferred_s))
 
-    # 1. Ambil subtitle bawaan anime (builtin_cues)
-    builtin_text = ""
-    builtin_cues = []
-    if url and url.startswith("http"):
+    # 1. Ambil subtitle bawaan anime, lalu langsung terjemahkan tanpa menunggu pencarian di langkah 2.
+    # Hasilnya dipakai sebagai pengisi celah (3) atau sebagai subtitle utama (4).
+    async def load_builtin():
+        if not (url and url.startswith("http")):
+            return []
         try:
-            builtin_text = await _fetch_sub_text(url, referer)
-            builtin_cues = merge_overlapping_cues(parse_vtt(builtin_text))
+            return merge_overlapping_cues(parse_vtt(await _fetch_sub_text(url, referer)))
         except Exception as e:
             log_translate(f"[Smart Fansub & Merge] Gagal mengambil subtitle bawaan: {e}")
+            return []
+
+    async def translate_builtin():
+        cues = await builtin_task
+        if not cues:
+            return None
+        if fallback_key_gtxplus:
+            cached = await _get_validated_subtitle_cache(fallback_key_gtxplus, lang=target_lang)
+            cached_cues = parse_vtt(cached) if cached else []
+            if len(cached_cues) == len(cues):
+                return {"cues": cached_cues, "level": "gtx+"}
+        tier = await _translate_with_fallback(cues, src or "en", target_lang, requested_mode="gtx+")
+        if fallback_key_gtxplus and tier.get("level") != "source":
+            text = build_vtt(tier["cues"])
+            if target_lang != "id" or _is_valid_id_subtitle(text):
+                await set_subtitle_cache(fallback_key_gtxplus, text)
+        return tier
+
+    builtin_task = asyncio.ensure_future(load_builtin())
+    translate_task = asyncio.ensure_future(translate_builtin())
 
     # 2. Cari & unduh subtitle khusus Bahasa Indonesia (AnimeTosho -> OpenSubtitles)
     picked_cand = None
@@ -3792,55 +3873,11 @@ async def _opensubtitles_merge_sub_job(
         except Exception as e:
             log_translate(f"[Smart Fansub & Merge] Gagal unduh file_id={os_file_id}: {e}")
 
-    # Kasus 2b: Pencarian otomatis AnimeTosho (prioritas 1) lalu OpenSubtitles (prioritas 2)
+    # Kasus 2b: Pencarian otomatis, bersamaan dengan pengambilan dan penerjemahan subtitle bawaan
     if not ext_cues and target_lang == "id":
-        try:
-            # 2b.1 Cek AnimeTosho
-            at_cands = await loop.run_in_executor(
-                None,
-                lambda: search_animetosho_indonesian(title=title or alt_title, slug=slug, ep=ep, season=actual_season),
-            )
-            if at_cands:
-                picked_cand = at_cands[0]
-                raw_txt = await loop.run_in_executor(
-                    None,
-                    lambda: download_animetosho_sub_text(picked_cand.get("url", ""), picked_cand.get("file_id", "")),
-                )
-                ext_cues = strip_opensubtitles_ads(parse_vtt(raw_txt))
-                if ext_cues:
-                    log_translate(f"[Smart Fansub & Merge] Ditemukan di AnimeTosho: {picked_cand.get('filename')}")
-        except Exception as e:
-            log_translate(f"[Smart Fansub & Merge] Gagal pencarian AnimeTosho: {e}")
+        ext_cues, picked_cand = await _find_indonesian_sub(title or alt_title, slug, ep, actual_season)
 
-        # 2b.2 Jika AnimeTosho belum tersedia, cari di OpenSubtitles (khusus ID)
-        if not ext_cues:
-            try:
-                os_cands = await loop.run_in_executor(
-                    None,
-                    lambda: search_opensubtitles(title=title or alt_title, slug=slug, ep=ep, season=actual_season, lang="id"),
-                )
-                id_os_cands = [
-                    c for c in os_cands
-                    if (c.get("lang") or "").lower() in ("id", "ind", "indonesian")
-                    and is_accurate_sub_title_match(title or alt_title or slug, c.get("filename", ""), target_season=actual_season, target_ep=ep)
-                ]
-                if not id_os_cands and os_cands:
-                    log_translate(f"[Smart Fansub & Merge] Melewati kandidat OpenSubtitles karena tidak cocok dengan judul '{title}' S{actual_season}E{ep}")
-                elif id_os_cands:
-                    picked_cand = id_os_cands[0]
-                    raw_txt = await loop.run_in_executor(
-                        None,
-                        lambda: download_opensubtitle_text(
-                            file_id=picked_cand.get("file_id", ""),
-                            url=picked_cand.get("url", ""),
-                            backup_url=picked_cand.get("backup_url", ""),
-                        ),
-                    )
-                    ext_cues = strip_opensubtitles_ads(parse_vtt(raw_txt))
-                    if ext_cues:
-                        log_translate(f"[Smart Fansub & Merge] Ditemukan di OpenSubtitles: {picked_cand.get('filename')}")
-            except Exception as e:
-                log_translate(f"[Smart Fansub & Merge] Gagal pencarian OpenSubtitles: {e}")
+    builtin_cues = await builtin_task
 
     # 3. Jika subtitle eksternal Bahasa Indonesia ditemukan, lakukan Smart Merge
     if ext_cues and target_lang == "id":
@@ -3855,11 +3892,11 @@ async def _opensubtitles_merge_sub_job(
             unmatched_idx, unmatched_cues = find_unmatched_builtin_cues(builtin_cues, ext_cues, offset=offset)
             if unmatched_cues and len(unmatched_cues) <= 180:
                 try:
-                    tr_gaps = await call_gtx_translate(unmatched_cues, src or "en", "id", mode="gtx+")
-                    for idx_b, tr_c in zip(unmatched_idx, tr_gaps):
-                        translated_gaps[idx_b] = tr_c.get("text", "")
-                except Exception:
-                    pass
+                    tier = await translate_task
+                    if tier["level"] != "source":
+                        translated_gaps = {i: tier["cues"][i].get("text", "") for i in unmatched_idx}
+                except Exception as e:
+                    log_translate(f"[Smart Fansub & Merge] Gagal menerjemahkan celah: {e}")
 
         merged_cues, stats = await asyncio.to_thread(
             merge_opensubtitles_with_builtin,
@@ -3889,10 +3926,8 @@ async def _opensubtitles_merge_sub_job(
 
     # 4. Fallback: Jika belum ada subtitle ID di AnimeTosho/OpenSubtitles, gunakan Smart GTX+ bawaan
     if builtin_cues:
-        tier = await _translate_with_fallback(builtin_cues, src or "en", target_lang, requested_mode="gtx+")
+        tier = await translate_task
         new_text = build_vtt(tier.get("cues") or builtin_cues)
-        if fallback_key_gtxplus and (target_lang != "id" or _is_valid_id_subtitle(new_text)):
-            await set_subtitle_cache(fallback_key_gtxplus, new_text)
         return new_text, {
             "level": "os_fallback_gtx+",
             "error": "Subtitle belum tersedia di AnimeTosho maupun OpenSubtitles, menggunakan Smart GTX+ Bawaan",

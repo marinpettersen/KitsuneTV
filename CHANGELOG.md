@@ -15,6 +15,9 @@ Format versi menggunakan skema `MAJOR.MINOR.PATCH`:
 
 ## [Unreleased]
 
+### Fixed
+- Subtitle Indonesia (Smart Fansub) muncul jauh lebih cepat saat episode pertama kali dibuka. Pencarian di AnimeTosho sebelumnya membuka halaman satu per satu dan mengulang halaman yang sama, sampai lebih dari satu menit. Kini tiap halaman dibuka sekali dan beberapa sekaligus, OpenSubtitles dicari bersamaan, dan subtitle bawaan langsung diterjemahkan tanpa menunggu pencarian. Pencarian ditunggu paling lama 15 detik; jika belum selesai, terjemahan ditampilkan dulu dan hasil pencarian dipakai saat episode dibuka lagi. Berlaku di semua platform. Kenaikan PATCH dilakukan saat rilis berikutnya.
+
 ## [0.1.1] - 2026-12-29
 
 Versi naik PATCH (0.1.0 ke 0.1.1) atas keputusan pemilik proyek, walaupun rilis ini memuat fitur baru yang menurut SemVer seharusnya MINOR.
