@@ -6510,6 +6510,8 @@ public class PlayerActivity extends Activity {
         if (exoBottomBar != null) {
             exoBottomBar.setBackgroundResource(R.drawable.bg_player_bottom_scrim);
         }
+        // Baris tombol kanan setinggi tombolnya; tanpa ini bar memotong bingkai fokus yang diperbesar.
+        if (exoBottomBar instanceof ViewGroup) ((ViewGroup) exoBottomBar).setClipChildren(false);
         ensureTvBarExtras();
 
         View posView = playerView.findViewById(androidx.media3.ui.R.id.exo_position);

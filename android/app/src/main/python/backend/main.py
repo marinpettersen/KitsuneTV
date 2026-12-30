@@ -984,6 +984,10 @@ async def _build_airing_payload(page, safe_mode_int):
             cnt_str = f"{rel_cnt}/?"
         else:
             cnt_str = ""
+        # Sumber sudah menyaring status=releasing, jadi "semua episode ada" bukan tanda tamat:
+        # total sebenarnya tidak diketahui. Tanpa ini kartu di "Masih tayang" berlabel Tamat.
+        if tot_cnt > 0 and rel_cnt >= tot_cnt:
+            tot_cnt, cnt_str = 0, f"{rel_cnt}/?"
 
         if _is_long_running(title, eps, 0, sub, slug):
             item_copy = dict(item)
@@ -998,11 +1002,10 @@ async def _build_airing_payload(page, safe_mode_int):
             long_running_items.append(item_copy)
         else:
             item_copy = dict(item)
-            is_fin = bool(item.get("is_finished")) or (tot_cnt > 0 and rel_cnt >= tot_cnt)
-            item_copy["badge"] = "TAMAT" if is_fin else "ONGOING"
+            item_copy["badge"] = "ONGOING"
             item_copy["is_long_running"] = False
-            item_copy["is_finished"] = is_fin
-            item_copy["status"] = "finished" if is_fin else "releasing"
+            item_copy["is_finished"] = False
+            item_copy["status"] = "releasing"
             item_copy["lane"] = "seasonal"
             item_copy["eps_released"] = rel_cnt
             item_copy["eps_total"] = tot_cnt

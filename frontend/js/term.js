@@ -405,7 +405,12 @@ var Tui = (function () {
      count:function(d, n){ return (d.total || n) + " episode · WIB"; }},
     {title:"Musim ini", view:"musim", load:function(){return window.KitsuneTV.seasonNow(1);},
      count:function(d){ return d.season ? titleCase(d.season) + (d.year ? " " + d.year : "") : ""; }},
-    {title:"Masih tayang", view:"lanjutan", load:function(){return window.KitsuneTV.stillAiring(1);}},
+    // Tanpa judul yang baru tamat; halaman "Masih tayang" memuatnya dengan judul bagian sendiri.
+    {title:"Masih tayang", view:"lanjutan", load:function(){return window.KitsuneTV.stillAiring(1).then(function(r){
+      if(!r || !r.data || !r.data.items) return r;
+      var airing = r.data.items.filter(function(a){ return !(a && a.is_finished); });
+      return Object.assign({}, r, {data: Object.assign({}, r.data, {items: airing})});
+    });}},
     {title:"Favorit", view:"favorit", load:function(){return window.KitsuneTV.bookmarks();}},
     {title:"Populer", view:"katalog", load:function(){return window.KitsuneTV.catalog(1);}}
   ];
