@@ -269,7 +269,7 @@ public class DetailActivity extends Activity {
         btnSortOrder.setOnClickListener(v -> {
             HapticHelper.performTick(v);
             isAscending = !isAscending;
-            btnSortOrder.setText(phone ? (isAscending ? "1–N" : "N–1") : isAscending ? "Urut 1 – N" : "Urut N – 1");
+            btnSortOrder.setText(tablet ? (isAscending ? "Urut 1–N" : "Urut N–1") : phone ? (isAscending ? "1–N" : "N–1") : isAscending ? "Urut 1 – N" : "Urut N – 1");
             updateEpisodeDisplay();
         });
 

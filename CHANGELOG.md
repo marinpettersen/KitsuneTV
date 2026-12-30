@@ -18,6 +18,9 @@ Format versi menggunakan skema `MAJOR.MINOR.PATCH`:
 ### Added
 - Tampilan tablet di aplikasi Android sesuai desain Figma "Tablet", mode gelap, terang, dan AMOLED, untuk layar dengan lebar terkecil 600dp ke atas. Menu berpindah ke nav rail di kiri; Beranda memakai kartu sorotan lebar dan baris poster yang sejajar; kisi Jelajah dan Koleksi 6 kolom saat mendatar dan 4 kolom saat tegak; Jadwal menjadi daftar dengan jam dan status tayang; hasil cari teratas tampil sebagai kartu besar; Detail dua kolom dengan panel "Mirip dengan ini"; Menu menjadi halaman dua kolom. Tata letak menyesuaikan saat tablet diputar. APK tetap satu untuk HP dan tablet; tampilan HP dan TV tidak berubah. Kontrol pemutar video masih memakai tampilan HP. Fitur baru (MINOR); nomor versi dinaikkan saat rilis berikutnya.
 
+### Changed
+- HP, tablet, dan TV: judul pesan kosong dan pesan gagal memuat kini memakai huruf kalimat, misalnya "Belum ada anime favorit". Tanpa kenaikan versi tersendiri.
+
 ### Fixed
 - Subtitle Indonesia (Smart Fansub) muncul jauh lebih cepat saat episode pertama kali dibuka. Pencarian di AnimeTosho sebelumnya membuka halaman satu per satu dan mengulang halaman yang sama, sampai lebih dari satu menit. Kini tiap halaman dibuka sekali dan beberapa sekaligus, OpenSubtitles dicari bersamaan, dan subtitle bawaan langsung diterjemahkan tanpa menunggu pencarian. Pencarian ditunggu paling lama 15 detik; jika belum selesai, terjemahan ditampilkan dulu dan hasil pencarian dipakai saat episode dibuka lagi. Berlaku di semua platform. Kenaikan PATCH dilakukan saat rilis berikutnya.
 

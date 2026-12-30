@@ -660,7 +660,7 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
-                android:drawableStart="@drawable/ic_ph_close"
+                android:drawableStart="@drawable/ic_tablet_trash"
                 android:drawablePadding="8dp"
                 android:drawableTint="#FFFFFFFF"
                 android:paddingHorizontal="20dp"

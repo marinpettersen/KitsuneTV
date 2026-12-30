@@ -3135,7 +3135,8 @@ public class MainActivity extends Activity {
                     tvBadge.setTextColor(isEnabled ? Palette.accent : Palette.textMuted);
                 }
                 if (tvDesc != null) {
-                    tvDesc.setText("Getaran saat menyentuh tombol. Getar ikut adegan: :haptic scene");
+                    tvDesc.setText(tablet ? "Getaran saat menyentuh tombol"
+                            : "Getaran saat menyentuh tombol. Getar ikut adegan: :haptic scene");
                 }
             };
             updateHapticUI.run();
@@ -3368,13 +3369,13 @@ public class MainActivity extends Activity {
             version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
         } catch (Exception ignored) {}
 
-        int[][] tampilan = {{R.id.cmd_item_amoled, R.drawable.ic_tab_season}, {R.id.cmd_item_accent, R.drawable.ic_star_outline},
-                {R.id.cmd_item_haptic, R.drawable.ic_ph_bookmark}};
-        int[][] aplikasi = {{R.id.cmd_item_update, R.drawable.ic_update}, {R.id.cmd_item_safemode, R.drawable.ic_lock}};
+        int[][] tampilan = {{R.id.cmd_item_amoled, R.drawable.ic_tablet_theme}, {R.id.cmd_item_accent, R.drawable.ic_tablet_accent},
+                {R.id.cmd_item_haptic, R.drawable.ic_tablet_vibrate}};
+        int[][] aplikasi = {{R.id.cmd_item_update, R.drawable.ic_ph_download}, {R.id.cmd_item_safemode, R.drawable.ic_tablet_lock}};
         int[][] tontonan = {{R.id.cmd_item_season, R.drawable.ic_ph_calendar}, {R.id.cmd_item_clear, R.drawable.ic_ph_filter}};
-        int[][] ai = {{R.id.cmd_item_ai, R.drawable.ic_info}, {R.id.cmd_item_logs, R.drawable.ic_tab_history}};
-        int[][] perangkat = {{R.id.cmd_item_sync, R.drawable.ic_tab_history}};
-        int[][] jaringan = {{R.id.cmd_item_ping, R.drawable.ic_server}};
+        int[][] ai = {{R.id.cmd_item_ai, R.drawable.ic_tablet_translate}, {R.id.cmd_item_logs, R.drawable.ic_tablet_log}};
+        int[][] perangkat = {{R.id.cmd_item_sync, R.drawable.ic_tablet_sync}};
+        int[][] jaringan = {{R.id.cmd_item_ping, R.drawable.ic_tablet_server}};
         java.util.Map<Integer, View> items = new java.util.HashMap<>();
         for (int[][] g : new int[][][]{tampilan, aplikasi, tontonan, ai, perangkat, jaringan}) {
             for (int[] it : g) items.put(it[0], dialog.findViewById(it[0]));
@@ -3401,7 +3402,13 @@ public class MainActivity extends Activity {
         addTabletMenuGroup(right, "Perangkat", perangkat, items);
         addTabletMenuGroup(right, "Jaringan", jaringan, items);
         if (source != null) {
-            ((TextView) ((ViewGroup) source).getChildAt(0)).setTextSize(13);
+            // Judul dan keterangannya segaris dengan grup lain.
+            TextView heading = (TextView) ((ViewGroup) source).getChildAt(0);
+            heading.setTextSize(13);
+            heading.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+            heading.setPadding(0, dpToPx(8), 0, dpToPx(8));
+            View note = ((ViewGroup) source).getChildAt(((ViewGroup) source).getChildCount() - 1);
+            note.setPadding(0, note.getPaddingTop(), 0, note.getPaddingBottom());
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.topMargin = dpToPx(12);
             right.addView(source, lp);
@@ -5189,7 +5196,7 @@ public class MainActivity extends Activity {
                             if (layoutEmptyState != null) {
                                 layoutEmptyState.setVisibility(View.VISIBLE);
                                 if (rvGrid != null) rvGrid.setVisibility(View.GONE);
-                                tvEmptyTitle.setText("Gagal Memuat Data");
+                                tvEmptyTitle.setText("Gagal memuat data");
                                 tvEmptyDesc.setText(err);
                             }
                         }
@@ -5419,20 +5426,20 @@ public class MainActivity extends Activity {
             if (layoutEmptyState != null) {
                 layoutEmptyState.setVisibility(View.VISIBLE);
                 if ("riwayat".equals(currentView)) {
-                    tvEmptyTitle.setText("Belum Ada Riwayat Tontonan");
+                    tvEmptyTitle.setText("Belum ada riwayat tontonan");
                     tvEmptyDesc.setText("Anime yang Anda tonton akan otomatis tercatat di sini.");
                 } else if ("favorit".equals(currentView)) {
-                    tvEmptyTitle.setText("Belum Ada Anime Favorit");
+                    tvEmptyTitle.setText("Belum ada anime favorit");
                     tvEmptyDesc.setText("Tandai anime favorit Anda dengan menekan tombol + Favorit pada halaman detail.");
                 } else if ("ditonton".equals(currentView)) {
                     tvEmptyTitle.setText("Belum ada yang selesai ditonton");
                     tvEmptyDesc.setText("Episode yang kamu tonton sampai habis akan tercatat di sini.");
                 } else if ("jadwal".equals(currentView)) {
                     String dayLabel = getScheduleDayLabel(currentScheduleDay);
-                    tvEmptyTitle.setText("Tidak Ada Jadwal Rilis");
+                    tvEmptyTitle.setText("Tidak ada jadwal rilis");
                     tvEmptyDesc.setText("Tidak ada rilis anime untuk hari " + dayLabel + " yang tersedia di aplikasi.");
                 } else {
-                    tvEmptyTitle.setText("Tidak Ada Anime Ditemukan");
+                    tvEmptyTitle.setText("Tidak ada anime ditemukan");
                     tvEmptyDesc.setText("Tidak ada judul anime yang cocok dengan filter atau pencarian ini.");
                 }
             }

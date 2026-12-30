@@ -265,7 +265,7 @@
                                 android:fontFamily="monospace"
                                 android:minWidth="0dp"
                                 android:paddingHorizontal="8dp"
-                                android:text="1–N"
+                                android:text="Urut 1–N"
                                 android:textAllCaps="false"
                                 android:textColor="@color/text_secondary"
                                 android:textSize="12sp" />
