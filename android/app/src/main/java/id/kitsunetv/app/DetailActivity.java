@@ -761,13 +761,18 @@ public class DetailActivity extends Activity {
     }
 
     private void loadEpisodes() {
+        loadEpisodes(0);
+    }
+
+    /** Permintaan pertama setelah aplikasi dibuka bisa lambat, jadi dicoba lagi sebelum dianggap gagal. */
+    private void loadEpisodes(int attempt) {
         if (pbLoading != null) pbLoading.setVisibility(View.VISIBLE);
         new Thread(() -> {
             try {
                 String u = "http://127.0.0.1:8767/api/anime/" + URLEncoder.encode(slug, "UTF-8") + "/episodes";
                 HttpURLConnection conn = (HttpURLConnection) new URL(u).openConnection();
                 conn.setConnectTimeout(10000);
-                conn.setReadTimeout(10000);
+                conn.setReadTimeout(30000);
                 BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
                 StringBuilder sb = new StringBuilder();
                 String line;
@@ -904,6 +909,13 @@ public class DetailActivity extends Activity {
                 }
             } catch (Exception e) {
                 runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (attempt < 2) {
+                        tvSlug.postDelayed(() -> {
+                            if (!isFinishing() && !isDestroyed()) loadEpisodes(attempt + 1);
+                        }, 2000);
+                        return;
+                    }
                     if (pbLoading != null) pbLoading.setVisibility(View.GONE);
                     Toast.makeText(this, "Gagal memuat episode: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                     tvSlug.setText("Gagal terhubung ke backend");

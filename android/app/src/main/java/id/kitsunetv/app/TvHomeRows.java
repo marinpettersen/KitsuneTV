@@ -955,9 +955,12 @@ final class TvHomeRows {
             }
             List<JSONObject> out = new ArrayList<>();
             if (arr == null) return out;
+            // Baris "Masih tayang" tanpa judul yang baru tamat; halaman Jelajah memuatnya dengan judul bagian sendiri.
+            boolean airingOnly = endpoint.contains("which=airing");
             for (int i = 0; i < arr.length() && out.size() < MAX_ITEMS_PER_ROW; i++) {
                 JSONObject it = arr.optJSONObject(i);
                 if (it == null || it.optBoolean("is_header", false)) continue;
+                if (airingOnly && it.optBoolean("is_finished", false)) continue;
                 if (safe && host.isAdultAnime(it)) continue;
                 out.add(it);
             }

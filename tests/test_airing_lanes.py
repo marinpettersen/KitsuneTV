@@ -255,3 +255,26 @@ async def test_airing_without_totals_yet_schedules_crawl(monkeypatch):
     assert "seasonal_total" not in data
     assert all("total" not in h for h in data["items"] if h.get("is_header"))
     assert scheduled == [1]
+
+
+@pytest.mark.asyncio
+async def test_releasing_titles_from_source_are_never_marked_finished(monkeypatch):
+    """Sumber sudah menyaring status=releasing; episode 'penuh' di kartunya bukan tanda tamat."""
+    import backend.main as bm
+
+    items = [
+        {"id": "new-show", "title": "New Show", "eps": 5, "sub": 5, "eps_released": 5, "eps_total": 5,
+         "eps_counter": "5/5", "is_finished": True, "status": "finished", "badge": "TAMAT"},
+        {"id": "one-piece-100", "title": "One Piece", "eps": 1150, "sub": 1150, "eps_released": 1150,
+         "eps_total": 1150, "eps_counter": "1150/1150", "is_finished": True},
+    ]
+    monkeypatch.setattr(bm.hi, "browse", lambda params, page=1: {"items": items, "total_pages": 1})
+    monkeypatch.setattr(bm.al, "recently_finished_page", lambda page, size: {"media": []})
+
+    payload = await bm._build_airing_payload(1, 1)
+    got = payload["seasonal"] + payload["long_running"]
+    assert len(got) == 2
+    for it in got:
+        assert it["is_finished"] is False, it
+        assert it["badge"] != "TAMAT", it
+        assert it["eps_counter"].endswith("/?"), it
