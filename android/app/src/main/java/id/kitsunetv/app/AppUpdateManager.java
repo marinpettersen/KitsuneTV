@@ -353,6 +353,7 @@ public class AppUpdateManager {
             dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
             int screenWidth = activity.getResources().getDisplayMetrics().widthPixels;
             int targetWidth = TvFocusHelper.isTv(activity) ? (int) (screenWidth * 0.65f) : screenWidth - (int) (32 * activity.getResources().getDisplayMetrics().density);
+            if (TabletUi.is(activity)) targetWidth = Math.min(targetWidth, TabletUi.px(activity, 480));
             dialog.getWindow().setLayout(targetWidth, ViewGroup.LayoutParams.WRAP_CONTENT);
         }
 

@@ -139,6 +139,14 @@ final class Palette {
         return 0;
     }
 
+    /** Warna aksen ke-i pada tema yang sedang dipakai. */
+    static int accentColor(Context c, int i) {
+        TypedArray t = c.obtainStyledAttributes((light ? ACCENT_STYLES_LIGHT : ACCENT_STYLES)[i], new int[]{R.attr.kitAccent});
+        int color = t.getColor(0, accent);
+        t.recycle();
+        return color;
+    }
+
     static int accentAlpha(int alpha) {
         return (accent & 0x00FFFFFF) | (alpha << 24);
     }

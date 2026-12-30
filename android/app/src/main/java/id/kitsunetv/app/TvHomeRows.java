@@ -116,6 +116,8 @@ final class TvHomeRows {
 
     /** HP (Figma Phone): kartu 108x144 dengan meta, hero kartu bergeser dengan titik, header 16dp. */
     private final boolean phone;
+    /** Tablet (Figma Tablet): baris HP dengan kartu 172x229 dan tepi 24dp. */
+    private final boolean tablet;
     private final PhoneHeroPager heroPager;
 
     TvHomeRows(Activity activity, RecyclerView rv, Host host) {
@@ -123,6 +125,7 @@ final class TvHomeRows {
         this.rv = rv;
         this.host = host;
         this.phone = !TvFocusHelper.isTv(activity);
+        this.tablet = TabletUi.is(activity);
         View parent = (View) rv.getParent();
         home = parent != null && parent.getId() == R.id.layout_tv_home ? parent : rv;
         // HP: tiap kartu sorotan punya view sendiri di heroPager, jadi field hero di bawah hanya untuk TV.
@@ -144,10 +147,10 @@ final class TvHomeRows {
                 (v, l, t, r, b, ol, ot, or, ob) -> heroImage.setTextRight(heroTextRight((ViewGroup) v)));
         float d = activity.getResources().getDisplayMetrics().density;
         density = d;
-        int cardW = Math.round((phone ? 108 : 132) * d);
+        int cardW = tablet ? TabletUi.cardWidthPx(activity) : Math.round((phone ? 108 : 132) * d);
         // 160dp: kartu + judul + zoom fokus harus muat di bawah hero (±230dp di layar 540dp).
         // HP: poster 108x144 sesuai Figma.
-        int posterH = Math.round((phone ? 144 : 160) * d);
+        int posterH = tablet ? cardW * 4 / 3 : Math.round((phone ? 144 : 160) * d);
         for (int i = 0; i < ROWS.length; i++) {
             AnimeAdapter a = new AnimeAdapter(activity);
             a.setCompactCard(cardW, posterH);
@@ -197,6 +200,17 @@ final class TvHomeRows {
                 rv.postDelayed(heroFromFocus, 260);
             }
         });
+    }
+
+    /** Tablet diputar: ukuran kartu mengikuti jumlah kolom yang baru. */
+    void resize() {
+        int cardW = TabletUi.cardWidthPx(activity);
+        for (Row r : rows) {
+            r.adapter.setCompactCard(cardW, cardW * 4 / 3);
+            r.adapter.notifyDataSetChanged();
+        }
+        rowsAdapter.notifyDataSetChanged();
+        if (heroPager != null) heroPager.resize();
     }
 
     void setVisible(boolean visible) {
@@ -1269,11 +1283,12 @@ final class TvHomeRows {
     private View skeletonCard() {
         android.widget.LinearLayout card = new android.widget.LinearLayout(activity);
         card.setOrientation(android.widget.LinearLayout.VERTICAL);
-        int w = grid ? wideW : px(phone ? 108 : 132), side = px(grid ? 8 : phone ? 6 : 5);
+        int w = tablet ? TabletUi.cardWidthPx(activity) : grid ? wideW : px(phone ? 108 : 132);
+        int side = px(tablet ? TabletUi.GAP_DP / 2 : grid ? 8 : phone ? 6 : 5);
         RecyclerView.LayoutParams lp = new RecyclerView.LayoutParams(w, grid ? ViewGroup.LayoutParams.WRAP_CONTENT : cardHeight(w));
         lp.setMargins(side, grid ? px(6) : phone ? 0 : px(5), side, px(grid ? 6 : phone ? 12 : 5));
         card.setLayoutParams(lp);
-        card.addView(skeletonBlock(phone || grid ? 8 : 10), w, grid ? wideH : px(phone ? 144 : 160));
+        card.addView(skeletonBlock(phone || grid ? 8 : 10), w, tablet ? w * 4 / 3 : grid ? wideH : px(phone ? 144 : 160));
         if (grid) return card;
         // Dua garis pengganti judul.
         for (int i = 0; i < 2; i++) {
@@ -1360,11 +1375,12 @@ final class TvHomeRows {
                 // Figma Phone: header 16sp medium + jumlah mono 12sp, tepi 16dp, jarak kartu 12dp.
                 View header = (View) title.getParent();
                 ViewGroup.MarginLayoutParams hlp = (ViewGroup.MarginLayoutParams) header.getLayoutParams();
-                hlp.leftMargin = hlp.rightMargin = Math.round(16 * density);
+                hlp.leftMargin = hlp.rightMargin = Math.round((tablet ? TabletUi.EDGE_DP : 16) * density);
                 hlp.bottomMargin = Math.round(10 * density);
                 header.setLayoutParams(hlp);
-                title.setTextSize(16);
-                items.setPadding(Math.round(10 * density), 0, Math.round(10 * density), 0);
+                title.setTextSize(tablet ? 18 : 16);
+                int edge = Math.round((tablet ? TabletUi.EDGE_DP - TabletUi.GAP_DP / 2 : 10) * density);
+                items.setPadding(edge, 0, edge, 0);
                 v.setPadding(0, Math.round(16 * density), 0, 0);
             }
             items.setRecycledViewPool(cardPool);

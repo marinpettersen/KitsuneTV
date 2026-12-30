@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tablet: pil 56x32 di belakang ikon nav rail, saat aktif atau ditekan. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_selected="true" android:drawable="@drawable/bg_tablet_nav_pill" />
+    <item android:state_pressed="true" android:drawable="@drawable/bg_tablet_nav_pill" />
+    <item android:state_focused="true" android:drawable="@drawable/bg_tablet_nav_pill" />
+</selector>

@@ -109,7 +109,9 @@ public class DetailActivity extends Activity {
         super.onCreate(savedInstanceState);
         newTvLayout = TvFocusHelper.useNewTvLayout(this);
         phone = !TvFocusHelper.isTv(this);
+        tablet = TabletUi.is(this);
         setContentView(newTvLayout ? R.layout.activity_detail_tv
+                : tablet ? R.layout.activity_detail_tablet
                 : phone ? R.layout.activity_detail_phone : R.layout.activity_detail);
 
         slug = getIntent().getStringExtra("slug");
@@ -245,6 +247,7 @@ public class DetailActivity extends Activity {
             int epSpan = getResources().getInteger(R.integer.episode_grid_columns);
             rvEpisodes.setLayoutManager(new GridLayoutManager(this, epSpan));
         }
+        if (tablet) layoutTablet();
         adapter = new EpisodeAdapter();
         rvEpisodes.setAdapter(adapter);
         if (TvFocusHelper.isTv(this)) {
@@ -293,6 +296,47 @@ public class DetailActivity extends Activity {
         loadSimilar();
         if (newTvLayout) loadBackdrop(ivPoster);
         else if (phone) loadBackdrop(findViewById(R.id.iv_detail_banner));
+    }
+
+    /** Tablet: dua kolom saat mendatar, satu kolom saat tegak; jumlah ubin episode mengikuti lebar kolomnya. */
+    private void layoutTablet() {
+        int width = getResources().getConfiguration().screenWidthDp;
+        boolean wide = width >= 900;
+        int edge = width >= 1100 ? 64 : 32;
+        View page = findViewById(R.id.layout_detail_page);
+        page.setPadding(TabletUi.px(this, edge), page.getPaddingTop(), TabletUi.px(this, edge), page.getPaddingBottom());
+        LinearLayout columns = findViewById(R.id.layout_detail_columns);
+        columns.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        View left = findViewById(R.id.layout_detail_episodes), right = findViewById(R.id.layout_detail_similar);
+        LinearLayout.LayoutParams llp = (LinearLayout.LayoutParams) left.getLayoutParams();
+        llp.width = wide ? 0 : ViewGroup.LayoutParams.MATCH_PARENT;
+        llp.weight = wide ? 1 : 0;
+        left.setLayoutParams(llp);
+        int side = width >= 1100 ? 392 : 320, gap = width >= 1100 ? 40 : 24;
+        LinearLayout.LayoutParams rlp = (LinearLayout.LayoutParams) right.getLayoutParams();
+        rlp.width = wide ? TabletUi.px(this, side) : ViewGroup.LayoutParams.MATCH_PARENT;
+        rlp.setMarginStart(wide ? TabletUi.px(this, gap) : 0);
+        rlp.topMargin = wide ? 0 : TabletUi.px(this, 24);
+        right.setLayoutParams(rlp);
+
+        int content = width - 2 * edge - (wide && right.getVisibility() != View.GONE ? side + gap : 0);
+        episodeSpan = Math.max(5, (content + 16) / 92); // ubin paling sempit 76dp + jarak 16dp
+        ((GridLayoutManager) rvEpisodes.getLayoutManager()).setSpanCount(episodeSpan);
+
+        // Selubung mengikuti teks: sinopsis paling lebar 600dp seperti di Figma.
+        int info = Math.min(width - 2 * edge - 212, 600);
+        TextView syn = findViewById(R.id.tv_detail_synopsis);
+        syn.setMaxWidth(TabletUi.px(this, info));
+        tvTitleFull.setMaxWidth(TabletUi.px(this, info));
+        ((TabletUi.Shade) findViewById(R.id.view_detail_shade)).setText(TabletUi.px(this, edge + 212 + info), true);
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (!tablet) return;
+        layoutTablet();
+        updateEpisodeDisplay();
     }
 
     /** Ganti banner dengan gambar latar HD 16:9 bila judul ini punya. */
@@ -363,7 +407,22 @@ public class DetailActivity extends Activity {
     private void showSimilar(List<JSONObject> items) {
         View section = findViewById(R.id.layout_detail_similar);
         RecyclerView rv = findViewById(R.id.rv_detail_similar);
-        if (section == null || rv == null || items.isEmpty()) return;
+        if (section == null || rv == null) return;
+        if (tablet) {
+            section.setVisibility(items.isEmpty() ? View.GONE : View.VISIBLE);
+            if (items.isEmpty()) {
+                layoutTablet(); // panel kosong: kisi episode memakai lebar penuh
+                updateEpisodeDisplay();
+                return;
+            }
+            AnimeAdapter list = new AnimeAdapter(this);
+            list.setRowLayout(R.layout.item_tablet_similar);
+            rv.setLayoutManager(new LinearLayoutManager(this));
+            rv.setAdapter(list);
+            list.setData(items);
+            return;
+        }
+        if (items.isEmpty()) return;
         float d = getResources().getDisplayMetrics().density;
         boolean tv = TvFocusHelper.isTv(this);
         AnimeAdapter a = new AnimeAdapter(this);
@@ -1066,13 +1125,13 @@ public class DetailActivity extends Activity {
                         }
                         hsvGenres.setVisibility(View.VISIBLE);
                     } else {
-                        hsvGenres.setVisibility(View.GONE);
+                        hsvGenres.setVisibility(tablet ? View.VISIBLE : View.GONE);
                     }
                 } catch (Exception ignored) {
-                    hsvGenres.setVisibility(View.GONE);
+                    hsvGenres.setVisibility(tablet ? View.VISIBLE : View.GONE);
                 }
             } else {
-                hsvGenres.setVisibility(View.GONE);
+                hsvGenres.setVisibility(tablet ? View.VISIBLE : View.GONE);
             }
         }
     }
@@ -1091,7 +1150,7 @@ public class DetailActivity extends Activity {
         layoutSynopsis.setVisibility(View.VISIBLE);
         tvSynopsis.setText(synopsisText.trim());
         isSynopsisExpanded = false;
-        final int defaultLines = phone || (TvFocusHelper.isTv(this) && !newTvLayout) ? 3 : 2;
+        final int defaultLines = (phone && !tablet) || (TvFocusHelper.isTv(this) && !newTvLayout) ? 3 : 2;
         tvSynopsis.setMaxLines(defaultLines);
         btnToggleSynopsis.setText(phone ? "Selengkapnya" : "Selengkapnya ▼");
 
@@ -1180,12 +1239,13 @@ public class DetailActivity extends Activity {
             // yang ditonton di luar 20 ubin pertama: langsung tampil semua.
             int last = lastPlayedEp();
             int idx = displayList.indexOf(last);
-            boolean cut = !showAllEpisodes && displayList.size() > 24 && idx < PHONE_EP_PREVIEW;
+            int preview = tablet ? 4 * episodeSpan : PHONE_EP_PREVIEW;
+            boolean cut = !showAllEpisodes && displayList.size() > preview + 4 && idx < preview;
             if (cut) {
                 String what = activeRange != null && !activeRange.isAll ? "(" + activeRange.label + ")"
                         : "(" + displayList.size() + " episode)";
                 showAllBtn.setText("Tampilkan semua " + what);
-                displayList = new ArrayList<>(displayList.subList(0, PHONE_EP_PREVIEW));
+                displayList = new ArrayList<>(displayList.subList(0, preview));
             }
             showAllBtn.setVisibility(cut ? View.VISIBLE : View.GONE);
         }
@@ -1195,6 +1255,9 @@ public class DetailActivity extends Activity {
     private static final int PHONE_EP_PREVIEW = 20;
     /** HP: tata letak Figma Phone (activity_detail_phone). */
     private boolean phone = false;
+    /** Tablet: tata letak Figma Tablet (activity_detail_tablet); jalur phone tetap dipakai kecuali disebut lain. */
+    private boolean tablet = false;
+    private int episodeSpan = 8;
     private boolean showAllEpisodes = false;
     private TextView showAllBtn;
 
@@ -1229,6 +1292,11 @@ public class DetailActivity extends Activity {
         }
         tvTypeBadge.setText(sb);
         tvTypeBadge.setVisibility(sb.length() > 0 ? View.VISIBLE : View.GONE);
+        LinearLayout stats = tablet ? findViewById(R.id.ll_detail_stats) : null;
+        if (stats == null) return;
+        stats.removeAllViews();
+        for (String part : parts) stats.addView(TabletUi.chip(this, part));
+        if (!parts.isEmpty()) hsvGenres.setVisibility(View.VISIBLE);
     }
 
     class EpisodeAdapter extends RecyclerView.Adapter<EpisodeAdapter.EpisodeViewHolder> {
@@ -1259,6 +1327,9 @@ public class DetailActivity extends Activity {
         public EpisodeViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             View view = LayoutInflater.from(parent.getContext()).inflate(tvLayout ? R.layout.item_episode_tv
                     : phone ? R.layout.item_episode_phone : R.layout.item_episode, parent, false);
+            if (tablet) ((ViewGroup.MarginLayoutParams) view.getLayoutParams()).setMargins(
+                    TabletUi.px(DetailActivity.this, 8), TabletUi.px(DetailActivity.this, 5),
+                    TabletUi.px(DetailActivity.this, 8), TabletUi.px(DetailActivity.this, 5));
             return new EpisodeViewHolder(view);
         }
 
@@ -1655,11 +1726,17 @@ public class DetailActivity extends Activity {
     private void updateBookmarkUI(boolean bookmarked) {
         this.isBookmarked = bookmarked;
         if (phone) {
-            android.widget.ImageView fav = findViewById(R.id.btn_detail_fav);
+            View fav = findViewById(R.id.btn_detail_fav);
             int icon = bookmarked ? R.drawable.ic_ph_heart_filled : R.drawable.ic_ph_heart;
             if (fav != null) {
-                fav.setImageResource(icon);
-                fav.setImageTintList(android.content.res.ColorStateList.valueOf(bookmarked ? Palette.accent : Palette.text));
+                android.content.res.ColorStateList tint = android.content.res.ColorStateList.valueOf(bookmarked ? Palette.accent : Palette.text);
+                if (fav instanceof android.widget.ImageView) {
+                    ((android.widget.ImageView) fav).setImageResource(icon);
+                    ((android.widget.ImageView) fav).setImageTintList(tint);
+                } else {
+                    ((TextView) fav).setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0);
+                    ((TextView) fav).setCompoundDrawableTintList(tint);
+                }
                 fav.setContentDescription(bookmarked ? "Hapus dari favorit" : "Tambah ke favorit");
             }
         }

@@ -48,12 +48,15 @@ final class PhoneHeroPager {
     private final Map<String, Boolean> favs = new HashMap<>();
     private String rowTitle = "";
     private boolean fromPool;
+    private final boolean tablet;
 
     PhoneHeroPager(Activity activity, RecyclerView rv, Dots dots, TvHomeRows home) {
         this.activity = activity;
         this.rv = rv;
         this.dots = dots;
         this.home = home;
+        tablet = TabletUi.is(activity);
+        dots.setInsideCard(tablet);
         lm = new LinearLayoutManager(activity, RecyclerView.HORIZONTAL, false) {
             @Override
             protected void calculateExtraLayoutSpace(@NonNull RecyclerView.State state, @NonNull int[] extra) {
@@ -85,8 +88,8 @@ final class PhoneHeroPager {
             rv.setBackground(null);
         } else if (rv.getBackground() == null) {
             float d = activity.getResources().getDisplayMetrics().density;
-            int side = Math.round(16 * d);
-            rv.setBackground(new android.graphics.drawable.InsetDrawable(card, side, Math.round(4 * d), side, 0));
+            int side = Math.round((tablet ? TabletUi.EDGE_DP : 16) * d);
+            rv.setBackground(new android.graphics.drawable.InsetDrawable(card, side, tablet ? 0 : Math.round(4 * d), side, 0));
             rv.setPadding(0, 0, 0, 0); // InsetDrawable ikut mengatur padding dan akan mempersempit kartu
         }
     }
@@ -110,6 +113,14 @@ final class PhoneHeroPager {
         dots.setCount(items.size(), index);
     }
 
+    /** Tablet diputar: ukur ulang kartu dan tetap di judul yang sama. */
+    void resize() {
+        if (items.isEmpty()) return;
+        int first = lm.findFirstVisibleItemPosition();
+        adapter.notifyDataSetChanged();
+        if (first >= 0) lm.scrollToPosition(first);
+    }
+
     /** Posisi gulir dalam satuan halaman, misalnya 2,5 = tepat di antara halaman 2 dan 3. */
     private float position() {
         int first = lm.findFirstVisibleItemPosition();
@@ -127,7 +138,7 @@ final class PhoneHeroPager {
         @NonNull
         @Override
         public Page onCreateViewHolder(@NonNull ViewGroup parent, int type) {
-            return new Page(activity.getLayoutInflater().inflate(R.layout.item_phone_hero, parent, false));
+            return new Page(activity.getLayoutInflater().inflate(tablet ? R.layout.item_tablet_hero : R.layout.item_phone_hero, parent, false));
         }
 
         @Override
@@ -151,7 +162,7 @@ final class PhoneHeroPager {
         private final TextView kicker = itemView.findViewById(R.id.tv_hero_kicker);
         private final TextView title = itemView.findViewById(R.id.tv_hero_title);
         private final TextView play = itemView.findViewById(R.id.btn_hero_play);
-        private final ImageView fav = itemView.findViewById(R.id.btn_hero_fav);
+        private final View fav = itemView.findViewById(R.id.btn_hero_fav);
         private final TextView info;
         private JSONObject item;
         private String imageKey = "";
@@ -162,9 +173,14 @@ final class PhoneHeroPager {
             // Gambar ikut sudut membulat kartu (tanpa ini sudut atas gambar tampak terpotong lurus).
             v.setClipToOutline(true);
             image.asStrip();
-            Shade shade = v.findViewById(R.id.view_hero_shade);
             View text = v.findViewById(R.id.layout_hero_info);
-            text.addOnLayoutChangeListener((x, l, t, r, b, ol, ot, or, ob) -> shade.setTextTop(t + kicker.getTop()));
+            if (tablet) {
+                TabletUi.Shade shade = v.findViewById(R.id.view_hero_shade);
+                text.addOnLayoutChangeListener((x, l, t, r, b, ol, ot, or, ob) -> shade.setText(r, false));
+            } else {
+                Shade shade = v.findViewById(R.id.view_hero_shade);
+                text.addOnLayoutChangeListener((x, l, t, r, b, ol, ot, or, ob) -> shade.setTextTop(t + kicker.getTop()));
+            }
             info = new TextView(activity);
             // Teks di atas gambar, jadi tetap terang di tema Terang.
             info.setTextColor(0xFFD6D3CD);
@@ -172,7 +188,7 @@ final class PhoneHeroPager {
             info.setTypeface(android.graphics.Typeface.MONOSPACE);
             info.setSingleLine(true);
             info.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            ((ViewGroup) v.findViewById(R.id.layout_hero_chips)).addView(info, new ViewGroup.LayoutParams(
+            if (!tablet) ((ViewGroup) v.findViewById(R.id.layout_hero_chips)).addView(info, new ViewGroup.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             v.setOnClickListener(x -> activity.startActivity(AnimeAdapter.detailIntent(activity, item)));
             v.findViewById(R.id.btn_hero_info).setOnClickListener(x -> v.performClick());
@@ -203,6 +219,7 @@ final class PhoneHeroPager {
             kicker.setText(fromPool ? "Sorotan musim ini" : rowTitle);
             info.setText(infoOf(o));
             info.setVisibility(info.length() == 0 ? View.GONE : View.VISIBLE);
+            if (tablet) bindTablet(o);
             bindImage(o, slug);
 
             Boolean known = "Favorit".equals(rowTitle) ? Boolean.TRUE : favs.get(slug);
@@ -211,6 +228,21 @@ final class PhoneHeroPager {
                 if (!favs.containsKey(slug)) favs.put(slug, on);
                 if (slug.equals(TvHomeRows.slugOf(item))) renderFav(Boolean.TRUE.equals(favs.get(slug)));
             });
+        }
+
+        /** Tablet: gambar mengisi tiga perempat kanan kartu, teks paling lebar 520dp atau sedikit di atas separuh kartu. */
+        private void bindTablet(JSONObject o) {
+            int card = TabletUi.px(activity, TabletUi.contentWidthDp(activity));
+            ((ViewGroup.MarginLayoutParams) image.getLayoutParams()).leftMargin = card / 4;
+            View text = itemView.findViewById(R.id.layout_hero_info);
+            // Tidak lebih sempit dari deret tombolnya (sekitar 390dp termasuk tepi kiri).
+            int w = Math.min(card, Math.max(TabletUi.px(activity, 400), Math.min(TabletUi.px(activity, 552), Math.round(card * 0.56f))));
+            text.getLayoutParams().width = w;
+            TabletUi.chips(itemView.findViewById(R.id.layout_hero_chips), o, w - text.getPaddingStart());
+            TextView synopsis = itemView.findViewById(R.id.tv_hero_synopsis);
+            synopsis.setText(o.optString("synopsis", ""));
+            synopsis.setVisibility(synopsis.length() == 0 ? View.GONE : View.VISIBLE);
+            itemView.requestLayout();
         }
 
         /** Banner dulu, lalu gambar HD 16:9 bila halaman ini masih menampilkan judul yang sama. */
@@ -233,8 +265,15 @@ final class PhoneHeroPager {
         }
 
         private void renderFav(boolean on) {
-            fav.setImageResource(on ? R.drawable.ic_ph_heart_filled : R.drawable.ic_ph_heart);
-            fav.setImageTintList(ColorStateList.valueOf(on ? Palette.accent : Palette.text));
+            int icon = on ? R.drawable.ic_ph_heart_filled : R.drawable.ic_ph_heart;
+            ColorStateList tint = ColorStateList.valueOf(on ? Palette.accent : Palette.text);
+            if (fav instanceof ImageView) {
+                ((ImageView) fav).setImageResource(icon);
+                ((ImageView) fav).setImageTintList(tint);
+            } else {
+                ((TextView) fav).setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0);
+                ((TextView) fav).setCompoundDrawableTintList(tint);
+            }
             fav.setContentDescription(on ? "Hapus dari favorit" : "Tambah ke favorit");
         }
     }
@@ -312,9 +351,15 @@ final class PhoneHeroPager {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private int count;
         private float position;
+        private boolean insideCard;
 
         public Dots(Context context, AttributeSet attrs) {
             super(context, attrs);
+        }
+
+        /** Tablet: rata kanan di atas gambar, warnanya tidak ikut tema. */
+        void setInsideCard(boolean on) {
+            insideCard = on;
         }
 
         void setCount(int n, int index) {
@@ -331,12 +376,13 @@ final class PhoneHeroPager {
         protected void onDraw(@NonNull Canvas canvas) {
             if (count < 2) return;
             float dp = getResources().getDisplayMetrics().density, top = getHeight() / 2f - 2 * dp;
-            float x = (getWidth() - (count * 8 + 8) * dp) / 2f, at = position % count;
+            float x = (getWidth() - (count * 8 + 8) * dp) / (insideCard ? 1f : 2f), at = position % count;
             for (int i = 0; i < count; i++) {
                 float far = Math.abs(i - at);
                 float on = Math.max(0, 1 - Math.min(far, count - far));
                 float w = (4 + 12 * on) * dp;
-                paint.setColor(ColorUtils.blendARGB(Palette.textHint, Palette.text, on));
+                paint.setColor(ColorUtils.blendARGB(insideCard ? 0x99FFFFFF : Palette.textHint,
+                        insideCard ? Palette.IMG_TEXT : Palette.text, on));
                 canvas.drawRoundRect(x, top, x + w, top + 4 * dp, 2 * dp, 2 * dp, paint);
                 x += w + 4 * dp;
             }

@@ -1,0 +1,673 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Layar utama tablet (flavor mobile, lebar terkecil 600dp ke atas), desain KitsuneTV halaman
+    "Tablet" di Figma: nav rail 80dp di kiri, judul dan kolom cari di atas, lalu konten.
+    Dipilih di MainActivity (TabletUi.is), bukan lewat layout-sw600dp, karena kualifier itu
+    mengalahkan layout-television. Id sama dengan activity_main.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="horizontal"
+    android:baselineAligned="false"
+    android:focusableInTouchMode="true"
+    android:background="@color/bg_root">
+
+    <!-- Nav rail: tab di atas, Cari dan Menu di bawah. Bergulir bila layarnya pendek. -->
+    <ScrollView
+        android:id="@+id/layout_tabs_segmented"
+        android:layout_width="80dp"
+        android:layout_height="match_parent"
+        android:background="@drawable/bg_tablet_rail"
+        android:fillViewport="true"
+        android:overScrollMode="never"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:id="@+id/layout_tabs_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="12dp">
+
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="80dp"
+                android:importantForAccessibility="no"
+                android:paddingBottom="18dp"
+                android:scaleType="center"
+                android:src="@drawable/ic_kitsune_mark" />
+
+            <TextView android:id="@+id/btn_tab_beranda" style="@style/TabletNavItem" android:text="Beranda" android:drawableTop="@drawable/ic_ph_home" />
+            <TextView android:id="@+id/btn_tab_musim" style="@style/TabletNavItem" android:text="Jelajah" android:drawableTop="@drawable/ic_ph_compass" />
+            <TextView android:id="@+id/btn_tab_airing" style="@style/TabletNavItem" android:text="Masih tayang" android:visibility="gone" />
+            <TextView android:id="@+id/btn_tab_jadwal" style="@style/TabletNavItem" android:text="Jadwal" android:drawableTop="@drawable/ic_ph_calendar" />
+            <TextView android:id="@+id/btn_tab_riwayat" style="@style/TabletNavItem" android:text="Koleksi" android:drawableTop="@drawable/ic_ph_bookmark" />
+            <TextView android:id="@+id/btn_tab_favorit" style="@style/TabletNavItem" android:text="Favorit" android:visibility="gone" />
+            <TextView android:id="@+id/btn_tab_katalog" style="@style/TabletNavItem" android:text="Katalog" android:visibility="gone" />
+            <TextView android:id="@+id/btn_tab_genre" style="@style/TabletNavItem" android:text="Genre" android:visibility="gone" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <TextView android:id="@+id/btn_header_search" style="@style/TabletNavItem" android:text="Cari" android:drawableTop="@drawable/ic_ph_search" />
+            <TextView android:id="@+id/btn_toggle_menu" style="@style/TabletNavItem" android:text="Menu" android:drawableTop="@drawable/ic_ph_menu" />
+        </LinearLayout>
+    </ScrollView>
+
+    <FrameLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical">
+
+            <!-- Beranda: cari di kiri, status backend di kanan. Halaman lain: judul di kiri, cari di kanan. -->
+            <LinearLayout
+                android:id="@+id/layout_header_root"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="24dp">
+
+                <LinearLayout
+                    android:id="@+id/layout_tv_brand"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:gravity="center_vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/tv_app_logo"
+                        android:layout_width="wrap_content"
+                        android:layout_height="match_parent"
+                        android:gravity="center_vertical"
+                        android:singleLine="true"
+                        android:ellipsize="end"
+                        android:textColor="@color/text_primary"
+                        android:textSize="24sp"
+                        android:fontFamily="sans-serif-medium" />
+
+                    <!-- Penanda TV tidak dipakai di tablet -->
+                    <TextView
+                        android:id="@+id/tv_badge_tv"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/layout_search_box"
+                    android:layout_width="400dp"
+                    android:layout_height="48dp"
+                    android:addStatesFromChildren="true"
+                    android:background="@drawable/bg_tablet_search"
+                    android:gravity="center_vertical"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="4dp">
+
+                    <EditText
+                        android:id="@+id/et_search"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="@null"
+                        android:drawableStart="@drawable/ic_ph_search"
+                        android:drawablePadding="10dp"
+                        android:drawableTint="@color/text_muted"
+                        android:hint="Cari judul anime"
+                        android:textColorHint="@color/text_hint"
+                        android:textColor="@color/text_primary"
+                        android:textSize="14sp"
+                        android:fontFamily="sans-serif"
+                        android:imeOptions="actionSearch|flagNoExtractUi"
+                        android:inputType="text"
+                        android:singleLine="true" />
+
+                    <TextView
+                        android:id="@+id/btn_clear_search"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:gravity="center"
+                        android:drawableTop="@drawable/ic_ph_close"
+                        android:drawableTint="@color/text_muted"
+                        android:paddingTop="9dp"
+                        android:contentDescription="Hapus pencarian"
+                        android:visibility="gone"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:background="?attr/selectableItemBackgroundBorderless" />
+                </LinearLayout>
+
+                <!-- "● lokal": status backend, hanya di Beranda -->
+                <TextView
+                    android:id="@+id/tv_status_ping"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="end"
+                    android:textColor="@color/text_muted"
+                    android:textSize="12sp"
+                    android:fontFamily="monospace" />
+
+                <ImageView
+                    android:id="@+id/btn_status_power"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:src="@drawable/ic_server"
+                    android:contentDescription="Status backend"
+                    android:visibility="gone" />
+
+                <!-- Mode pilih Koleksi: menggantikan kolom cari -->
+                <TextView
+                    android:id="@+id/btn_select_all"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:layout_marginEnd="-12dp"
+                    android:background="?attr/selectableItemBackground"
+                    android:gravity="center"
+                    android:paddingHorizontal="12dp"
+                    android:text="Pilih semua"
+                    android:textColor="@color/text_accent"
+                    android:textSize="14sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <!-- Keluaran perintah :cmd -->
+            <LinearLayout
+                android:id="@+id/layout_command_banner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="24dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_command_banner"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="8dp"
+                android:gravity="center_vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tv_command_output"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:textColor="@color/text_accent"
+                    android:textSize="@dimen/text_code"
+                    android:fontFamily="monospace" />
+
+                <Button
+                    android:id="@+id/btn_close_command_banner"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:drawableStart="@drawable/ic_close"
+                    android:drawableTint="@color/text_muted"
+                    android:padding="9dp" />
+            </LinearLayout>
+
+            <!-- Penanda filter aktif (Genre, musim, pencarian) -->
+            <LinearLayout
+                android:id="@+id/layout_active_filter"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="24dp"
+                android:layout_marginTop="12dp"
+                android:gravity="center_vertical"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="32dp"
+                    android:background="@drawable/bg_ph_chip"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="4dp"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:id="@+id/tv_active_filter_label"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp"
+                        android:fontFamily="sans-serif-medium" />
+
+                    <Button
+                        android:id="@+id/btn_clear_filter"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:layout_marginStart="2dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:drawableStart="@drawable/ic_close"
+                        android:drawableTint="@color/text_muted"
+                        android:padding="7dp" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <TextView
+                    android:id="@+id/btn_clear_history_all"
+                    android:layout_width="wrap_content"
+                    android:layout_height="32dp"
+                    android:background="@drawable/bg_ph_chip"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingHorizontal="12dp"
+                    android:text="Hapus semua"
+                    android:textColor="@color/text_danger"
+                    android:textSize="13sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <!-- Satu baris: chip Jelajah, segmen Koleksi, kartu hari, atau "Hasil untuk ..." di kiri; jumlah judul di kanan -->
+            <LinearLayout
+                android:id="@+id/layout_tablet_bar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="24dp"
+                android:layout_marginTop="16dp"
+                android:baselineAligned="false"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tv_tablet_result_title"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:singleLine="true"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="15sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:visibility="gone" />
+
+                <HorizontalScrollView
+                    android:id="@+id/layout_schedule_days"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:scrollbars="none"
+                    android:overScrollMode="never"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:id="@+id/layout_sub_chips"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+
+                        <TextView android:id="@+id/btn_day_senin" style="@style/PhoneChip" android:text="Senin" />
+                        <TextView android:id="@+id/btn_day_selasa" style="@style/PhoneChip" android:text="Selasa" />
+                        <TextView android:id="@+id/btn_day_rabu" style="@style/PhoneChip" android:text="Rabu" />
+                        <TextView android:id="@+id/btn_day_kamis" style="@style/PhoneChip" android:text="Kamis" />
+                        <TextView android:id="@+id/btn_day_jumat" style="@style/PhoneChip" android:text="Jumat" />
+                        <TextView android:id="@+id/btn_day_sabtu" style="@style/PhoneChip" android:text="Sabtu" />
+                        <TextView android:id="@+id/btn_day_minggu" style="@style/PhoneChip" android:text="Minggu" />
+                    </LinearLayout>
+                </HorizontalScrollView>
+
+                <LinearLayout
+                    android:id="@+id/layout_section_header"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:id="@+id/tv_section_title"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/tv_item_count"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="16dp"
+                        android:singleLine="true"
+                        android:textColor="@color/text_muted"
+                        android:textSize="12sp"
+                        android:fontFamily="monospace" />
+
+                    <TextView
+                        android:id="@+id/btn_filter_catalog"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:visibility="gone" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Jadwal: tanggal dan jumlah tayangan di atas daftar -->
+            <LinearLayout
+                android:id="@+id/layout_tablet_schedule"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="24dp"
+                android:layout_marginTop="12dp"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tv_tablet_schedule_date"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:singleLine="true"
+                    android:ellipsize="end"
+                    android:textColor="@color/text_muted"
+                    android:textSize="12sp"
+                    android:fontFamily="monospace" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:id="@+id/tv_tablet_schedule_title"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:singleLine="true"
+                        android:ellipsize="end"
+                        android:textColor="@color/text_primary"
+                        android:textSize="18sp"
+                        android:fontFamily="sans-serif-medium" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Urut waktu · WIB"
+                        android:textColor="@color/text_muted"
+                        android:textSize="12sp"
+                        android:fontFamily="monospace" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <View
+                android:id="@+id/space_tablet_stage"
+                android:layout_width="match_parent"
+                android:layout_height="16dp" />
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1">
+
+                <!-- Beranda: kartu hero + baris (Lanjutkan menonton, Tayang hari ini, ...) dalam satu gulir.
+                     Di bawah grid agar saat Beranda tidak tampil, sentuhan tetap ke grid. -->
+                <androidx.core.widget.NestedScrollView
+                    android:id="@+id/sv_phone_home"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:fillViewport="true"
+                    android:overScrollMode="never"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:id="@+id/layout_tv_home"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingBottom="16dp">
+
+                        <!-- Sorotan musim ini: satu kartu per halaman (item_tablet_hero), titik pager di dalam kartu -->
+                        <FrameLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="320dp">
+
+                            <androidx.recyclerview.widget.RecyclerView
+                                android:id="@+id/rv_hero_pager"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:focusable="false"
+                                android:nestedScrollingEnabled="false"
+                                android:overScrollMode="never" />
+
+                            <view
+                                class="id.kitsunetv.app.PhoneHeroPager$Dots"
+                                android:id="@+id/layout_hero_dots"
+                                android:layout_width="match_parent"
+                                android:layout_height="16dp"
+                                android:layout_gravity="bottom"
+                                android:layout_marginHorizontal="56dp"
+                                android:layout_marginBottom="18dp" />
+                        </FrameLayout>
+
+                        <androidx.recyclerview.widget.RecyclerView
+                            android:id="@+id/rv_home_rows"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:nestedScrollingEnabled="false"
+                            android:overScrollMode="never" />
+                    </LinearLayout>
+                </androidx.core.widget.NestedScrollView>
+
+                <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+                    android:id="@+id/swipe_refresh_layout"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent">
+
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent">
+
+                        <androidx.recyclerview.widget.RecyclerView
+                            android:id="@+id/rv_anime_grid"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:paddingHorizontal="12dp"
+                            android:paddingBottom="24dp"
+                            android:clipToPadding="false"
+                            android:layoutAnimation="@anim/grid_layout_animation"
+                            android:scrollbars="none" />
+
+                        <LinearLayout
+                            android:id="@+id/layout_loading_state"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center"
+                            android:gravity="center"
+                            android:orientation="vertical"
+                            android:visibility="visible">
+
+                            <ProgressBar
+                                android:id="@+id/pb_central_loading"
+                                android:layout_width="36dp"
+                                android:layout_height="36dp"
+                                android:indeterminateTint="@color/accent_cyan" />
+
+                            <TextView
+                                android:id="@+id/tv_loading_label"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="10dp"
+                                android:text="Memuat…"
+                                android:textColor="@color/text_muted"
+                                android:textSize="13sp"
+                                android:fontFamily="sans-serif" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/layout_empty_state"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:gravity="center"
+                            android:orientation="vertical"
+                            android:padding="24dp"
+                            android:visibility="gone">
+
+                            <ImageView
+                                android:id="@+id/iv_empty_anime_mascot"
+                                android:layout_width="72dp"
+                                android:layout_height="72dp"
+                                android:layout_marginBottom="12dp"
+                                android:src="@drawable/ic_anime_mascot_empty"
+                                android:contentDescription="@null" />
+
+                            <TextView
+                                android:id="@+id/tv_empty_title"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Belum ada judul di sini"
+                                android:textColor="@color/text_primary"
+                                android:textSize="16sp"
+                                android:fontFamily="sans-serif-medium" />
+
+                            <TextView
+                                android:id="@+id/tv_empty_desc"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:gravity="center"
+                                android:textColor="@color/text_muted"
+                                android:textSize="13sp"
+                                android:fontFamily="sans-serif" />
+
+                            <TextView
+                                android:id="@+id/btn_empty_retry"
+                                android:layout_width="wrap_content"
+                                android:layout_height="48dp"
+                                android:layout_marginTop="16dp"
+                                android:background="@drawable/bg_ph_btn_secondary"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:gravity="center"
+                                android:paddingHorizontal="20dp"
+                                android:text="Muat ulang"
+                                android:textColor="@color/text_primary"
+                                android:textSize="15sp"
+                                android:fontFamily="sans-serif-medium" />
+                        </LinearLayout>
+                    </FrameLayout>
+                </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+            </FrameLayout>
+
+            <!-- Paginasi ringkas (hanya saat lebih dari satu halaman) -->
+            <LinearLayout
+                android:id="@+id/layout_pagination"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/btn_prev_page"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_ph_chip"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingHorizontal="14dp"
+                    android:text="Sebelumnya"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="13sp"
+                    android:fontFamily="sans-serif-medium" />
+
+                <TextView
+                    android:id="@+id/tv_page_indicator"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginHorizontal="12dp"
+                    android:gravity="center"
+                    android:text="Hal 1"
+                    android:textColor="@color/text_muted"
+                    android:textSize="12sp"
+                    android:fontFamily="monospace" />
+
+                <TextView
+                    android:id="@+id/btn_next_page"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_ph_chip"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingHorizontal="14dp"
+                    android:text="Berikutnya"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="13sp"
+                    android:fontFamily="sans-serif-medium" />
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <!-- Mode pilih Koleksi: bilah aksi melayang di atas kisi, nav rail tetap tampil -->
+        <LinearLayout
+            android:id="@+id/layout_select_actions"
+            android:layout_width="wrap_content"
+            android:layout_height="66dp"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="16dp"
+            android:background="@drawable/bg_tablet_select_bar"
+            android:clickable="true"
+            android:elevation="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="20dp"
+            android:paddingEnd="9dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/tv_tablet_select_count"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="112dp"
+                android:accessibilityLiveRegion="polite"
+                android:textColor="@color/text_secondary"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/btn_select_cancel"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginStart="24dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingHorizontal="20dp"
+                android:text="Batal"
+                android:textColor="@color/text_primary"
+                android:textSize="15sp"
+                android:fontFamily="sans-serif-medium" />
+
+            <TextView
+                android:id="@+id/btn_select_delete"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginStart="12dp"
+                android:background="@drawable/bg_ph_btn_danger"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:drawableStart="@drawable/ic_ph_close"
+                android:drawablePadding="8dp"
+                android:drawableTint="#FFFFFFFF"
+                android:paddingHorizontal="20dp"
+                android:text="Hapus"
+                android:textColor="#FFFFFFFF"
+                android:textSize="15sp"
+                android:fontFamily="sans-serif-medium" />
+        </LinearLayout>
+    </FrameLayout>
+</LinearLayout>

@@ -5450,7 +5450,7 @@ public class PlayerActivity extends Activity {
             dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
             int width = TvFocusHelper.isTv(this)
                     ? Math.min((int) (getResources().getDisplayMetrics().density * 700), (int) (getResources().getDisplayMetrics().widthPixels * 0.85f))
-                    : ViewGroup.LayoutParams.MATCH_PARENT;
+                    : TabletUi.is(this) ? TabletUi.px(this, 560) : ViewGroup.LayoutParams.MATCH_PARENT;
             dialog.getWindow().setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
         }
 
