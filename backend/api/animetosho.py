@@ -14,8 +14,11 @@ import html
 import json
 import lzma
 import re
+import threading
 import time
 import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
+
 import httpx
 
 from config import HI_UA
@@ -23,6 +26,11 @@ from api.desync import tls_desync_request, _resolve_host
 
 _AT_SEARCH_CACHE = {}
 _AT_TEXT_CACHE = {}
+
+# Jumlah permintaan AnimeTosho yang boleh berjalan bersamaan dalam satu pencarian
+_AT_WORKERS = 6
+_at_client = None
+_at_client_lock = threading.Lock()
 
 # Daftar hostname resmi & IP CDN fallback
 _AT_HOSTS = ["feed.animetosho.net", "animetosho.net"]
@@ -53,6 +61,15 @@ def _clean_anime_title(title: str, slug: str = "") -> list:
     return titles or ["Anime"]
 
 
+def _get_client():
+    """Client httpx bersama agar koneksi TLS dipakai ulang antar permintaan."""
+    global _at_client
+    with _at_client_lock:
+        if _at_client is None:
+            _at_client = httpx.Client(follow_redirects=True)
+        return _at_client
+
+
 def _http_get_raw(url: str, headers: dict = None, timeout: float = 8.0) -> bytes:
     """Ambil response bytes via httpx dengan fallback ke tls_desync_request."""
     hdrs = {"User-Agent": HI_UA}
@@ -60,10 +77,9 @@ def _http_get_raw(url: str, headers: dict = None, timeout: float = 8.0) -> bytes
         hdrs.update(headers)
 
     try:
-        with httpx.Client(follow_redirects=True, timeout=timeout) as client:
-            r = client.get(url, headers=hdrs)
-            if r.status_code == 200 and r.content:
-                return r.content
+        r = _get_client().get(url, headers=hdrs, timeout=timeout)
+        if r.status_code == 200 and r.content:
+            return r.content
     except Exception:
         pass
 
@@ -133,89 +149,107 @@ def search_animetosho_indonesian(title: str, slug: str = "", ep: int = 1, season
             queries.append(f"{c_title} {ep:02d}")
             queries.append(f"{c_title} E{ep:02d}")
 
+    # Titik dua dan huruf besar tidak memengaruhi hasil AnimeTosho, jadi kueri kembar cukup dikirim sekali
+    unique = {}
+    for q in queries:
+        unique.setdefault(re.sub(r"[\s:]+", " ", q).lower(), q)
+    queries = list(unique.values())
+
     results = []
     seen_urls = set()
+    seen_ids = set()
+    complete = True
 
-    for q in queries:
-        if results:
-            break
-        q_enc = urllib.parse.quote(q)
-        api_url = f"https://feed.animetosho.net/json?q={q_enc}"
-        raw_json = _http_get_raw(api_url, timeout=7.0)
-        if not raw_json:
-            continue
-
-        try:
-            items = json.loads(raw_json.decode("utf-8", errors="replace"))
-        except Exception:
-            continue
-
-        if not isinstance(items, list):
-            continue
-
-        # Periksa rilis torrent teratas yang paling relevan (hingga 12 item)
-        for item in items[:12]:
-            t_title = item.get("title") or item.get("torrent_name") or ""
-            t_id = item.get("id")
-            if not t_id or not t_title:
+    pool = ThreadPoolExecutor(max_workers=_AT_WORKERS)
+    try:
+        feeds = [
+            pool.submit(_http_get_raw, f"https://feed.animetosho.net/json?q={urllib.parse.quote(q)}", timeout=7.0)
+            for q in queries
+        ]
+        for feed in feeds:
+            try:
+                items = json.loads(feed.result().decode("utf-8", errors="replace"))
+            except Exception:
+                complete = False
                 continue
 
-            # Verifikasi kecocokan nomor season jika terdeteksi di torrent
-            t_season = _extract_file_season_num(t_title)
-            if t_season > 0 and t_season != season:
+            if not isinstance(items, list):
                 continue
 
-            # Verifikasi kecocokan nomor episode eksplisit di torrent
-            t_ep = _extract_file_episode_num(t_title)
-            if t_ep > 0 and t_ep != ep:
-                continue
-
-            # Verifikasi ketat kecocokan judul anime agar subtitle tidak tertukar
-            if not any(is_accurate_sub_title_match(c_title, t_title, target_season=season, target_ep=ep) for c_title in clean_titles):
-                continue
-
-            v_url = f"https://animetosho.net/view/{t_id}"
-            v_html_bytes = _http_get_raw(v_url, timeout=6.0)
-            if not v_html_bytes:
-                continue
-
-            v_html = v_html_bytes.decode("utf-8", errors="replace")
-            # Ekstrak semua link subtitle attachment
-            matches = re.findall(
-                r'<a[^>]+href=[\"\'](/download/\d+/subs/file/(\d+))[\"\'][^>]*>([^<]+)</a>',
-                v_html,
-            )
-
-            for href, file_id, label in matches:
-                clean_lbl = html.unescape(label).strip()
-                if not _is_indonesian_subtitle_label(clean_lbl):
+            # Periksa rilis torrent teratas yang paling relevan (hingga 12 item)
+            views = []
+            for item in items[:12]:
+                t_title = item.get("title") or item.get("torrent_name") or ""
+                t_id = item.get("id")
+                # Rilis yang sama muncul di banyak kueri; halamannya cukup dibuka sekali
+                if not t_id or not t_title or t_id in seen_ids:
                     continue
 
-                full_url = f"https://animetosho.net{href}"
-                if full_url in seen_urls:
+                # Verifikasi kecocokan nomor season jika terdeteksi di torrent
+                t_season = _extract_file_season_num(t_title)
+                if t_season > 0 and t_season != season:
                     continue
-                seen_urls.add(full_url)
 
-                # Ekstrak nama fansub / rilis
-                m_group = re.match(r"^\[([^\]]+)\]", t_title)
-                group_name = m_group.group(1) if m_group else "Fansub"
+                # Verifikasi kecocokan nomor episode eksplisit di torrent
+                t_ep = _extract_file_episode_num(t_title)
+                if t_ep > 0 and t_ep != ep:
+                    continue
 
-                is_ass = "ass" in clean_lbl.lower()
-                results.append({
-                    "id": f"at_{file_id}",
-                    "file_id": file_id,
-                    "filename": f"{group_name} - {primary_title} S{season:02d}E{ep:02d} ({clean_lbl})",
-                    "label": f"[{group_name}] {clean_lbl}",
-                    "lang": "id",
-                    "format": "ass" if is_ass else "srt",
-                    "url": full_url,
-                    "torrent_title": t_title,
-                    "source": "AnimeTosho",
-                    "score": 150 + (20 if is_ass else 0) + (10 if "judas" in group_name.lower() or "subsplease" in group_name.lower() or "erai" in group_name.lower() else 0),
-                })
+                # Verifikasi ketat kecocokan judul anime agar subtitle tidak tertukar
+                if not any(is_accurate_sub_title_match(c_title, t_title, target_season=season, target_ep=ep) for c_title in clean_titles):
+                    continue
+
+                seen_ids.add(t_id)
+                views.append((t_title, pool.submit(_http_get_raw, f"https://animetosho.net/view/{t_id}", timeout=6.0)))
+
+            for t_title, view in views:
+                v_html = view.result().decode("utf-8", errors="replace")
+                if not v_html:
+                    complete = False
+                    continue
+
+                # Ekstrak semua link subtitle attachment
+                matches = re.findall(
+                    r'<a[^>]+href=[\"\'](/download/\d+/subs/file/(\d+))[\"\'][^>]*>([^<]+)</a>',
+                    v_html,
+                )
+
+                for href, file_id, label in matches:
+                    clean_lbl = html.unescape(label).strip()
+                    if not _is_indonesian_subtitle_label(clean_lbl):
+                        continue
+
+                    full_url = f"https://animetosho.net{href}"
+                    if full_url in seen_urls:
+                        continue
+                    seen_urls.add(full_url)
+
+                    # Ekstrak nama fansub / rilis
+                    m_group = re.match(r"^\[([^\]]+)\]", t_title)
+                    group_name = m_group.group(1) if m_group else "Fansub"
+
+                    is_ass = "ass" in clean_lbl.lower()
+                    results.append({
+                        "id": f"at_{file_id}",
+                        "file_id": file_id,
+                        "filename": f"{group_name} - {primary_title} S{season:02d}E{ep:02d} ({clean_lbl})",
+                        "label": f"[{group_name}] {clean_lbl}",
+                        "lang": "id",
+                        "format": "ass" if is_ass else "srt",
+                        "url": full_url,
+                        "torrent_title": t_title,
+                        "source": "AnimeTosho",
+                        "score": 150 + (20 if is_ass else 0) + (10 if "judas" in group_name.lower() or "subsplease" in group_name.lower() or "erai" in group_name.lower() else 0),
+                    })
+
+            if results:
+                break
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
 
     results.sort(key=lambda x: x["score"], reverse=True)
-    if results:
+    # Hasil kosong hanya disimpan bila semua permintaan berhasil, supaya gangguan jaringan tidak ikut tersimpan
+    if results or complete:
         _AT_SEARCH_CACHE[cache_key] = (results, time.time())
     return results
 
