@@ -5,7 +5,7 @@
             <solid android:color="#2A2620" />
             <stroke
                 android:width="2dp"
-                android:color="@color/text_accent" />
+                android:color="@color/accent_cyan" />
         </shape>
     </item>
     <item android:state_pressed="true">

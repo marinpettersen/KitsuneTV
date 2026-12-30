@@ -367,7 +367,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="12dp"
                         android:text="Aktif"
-                        android:textColor="@color/accent_cyan"
+                        android:textColor="@color/text_accent"
                         android:textSize="@dimen/text_caption"
                         android:fontFamily="sans-serif-medium" />
                 </LinearLayout>
@@ -426,7 +426,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="12dp"
                         android:text="Aktif"
-                        android:textColor="@color/accent_cyan"
+                        android:textColor="@color/text_accent"
                         android:textSize="@dimen/text_caption"
                         android:fontFamily="sans-serif-medium" />
                 </LinearLayout>

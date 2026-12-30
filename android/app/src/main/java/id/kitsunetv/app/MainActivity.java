@@ -1896,7 +1896,7 @@ public class MainActivity extends Activity {
             TextView row = new TextView(this);
             row.setText(TV_YEAR_LABELS[k]);
             row.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-            row.setTextColor(k == checked ? Palette.accent : Palette.text);
+            row.setTextColor(k == checked ? Palette.accentText : Palette.text);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dpToPx(14), 0, dpToPx(14), 0);
             row.setBackgroundResource(R.drawable.bg_tv_sidebar_item);
@@ -2277,7 +2277,7 @@ public class MainActivity extends Activity {
         layoutCommandBanner.animate().cancel();
         layoutCommandBanner.setAlpha(1.0f);
         tvCommandOutput.setText(message);
-        tvCommandOutput.setTextColor(isError ? Palette.danger : Palette.accent);
+        tvCommandOutput.setTextColor(isError ? Palette.danger : Palette.accentText);
         layoutCommandBanner.setVisibility(View.VISIBLE);
 
         bannerHandler.removeCallbacks(hideBannerRunnable);
@@ -3095,7 +3095,7 @@ public class MainActivity extends Activity {
                 boolean isEnabled = sp.getBoolean("pref_safemode", true);
                 if (tvBadge != null) {
                     tvBadge.setText(isEnabled ? "Aktif" : "Mati");
-                    tvBadge.setTextColor(isEnabled ? Palette.accent : Palette.textMuted);
+                    tvBadge.setTextColor(isEnabled ? Palette.accentText : Palette.textMuted);
                 }
                 if (tvDesc != null) {
                     tvDesc.setText(isEnabled
@@ -3132,7 +3132,7 @@ public class MainActivity extends Activity {
                 boolean isEnabled = sp.getBoolean("pref_general_haptic", sp.getBoolean("pref_haptic", true));
                 if (tvBadge != null) {
                     tvBadge.setText(isEnabled ? "Aktif" : "Mati");
-                    tvBadge.setTextColor(isEnabled ? Palette.accent : Palette.textMuted);
+                    tvBadge.setTextColor(isEnabled ? Palette.accentText : Palette.textMuted);
                 }
                 if (tvDesc != null) {
                     tvDesc.setText(tablet ? "Getaran saat menyentuh tombol"
@@ -3165,7 +3165,7 @@ public class MainActivity extends Activity {
                 String mode = TvFocusHelper.homeLayout(this);
                 if (tvBadge != null) {
                     tvBadge.setText(homeLayoutLabel(mode));
-                    tvBadge.setTextColor("klasik".equals(mode) ? Palette.textMuted : Palette.accent);
+                    tvBadge.setTextColor("klasik".equals(mode) ? Palette.textMuted : Palette.accentText);
                 }
             };
             updateUI.run();
@@ -3203,7 +3203,7 @@ public class MainActivity extends Activity {
         View itemAmoled = dialog.findViewById(R.id.cmd_item_amoled);
         if (amoledBadge != null) {
             amoledBadge.setText(Palette.THEME_LABELS[Palette.themeIndex(themeSp)]);
-            amoledBadge.setTextColor(Palette.accent);
+            amoledBadge.setTextColor(Palette.accentText);
         }
         if (itemAmoled != null) itemAmoled.setOnClickListener(v -> {
             int next = (Palette.themeIndex(themeSp) + 1) % Palette.THEME_KEYS.length;
@@ -4684,7 +4684,7 @@ public class MainActivity extends Activity {
         if (tab == null) return;
         if (phoneKit) {
             // Navigasi bawah HP: ikon 20dp di atas label 11sp, aktif = aksen.
-            int c = active ? Palette.accent : Palette.textMuted;
+            int c = active ? Palette.accentText : Palette.textMuted;
             if (tablet) tab.setSelected(active); // pil di belakang ikon dari bg_tablet_nav_item
             else tab.setBackground(null);
             tab.setTextColor(c);
@@ -4712,7 +4712,7 @@ public class MainActivity extends Activity {
             tab.setBackgroundResource(active ? R.drawable.bg_tab_active : R.drawable.bg_tab_inactive);
         }
         // Sidebar TV (desain KitsuneTV): tab aktif berupa pil aksen dengan teks & ikon aksen.
-        int color = active ? (isVerticalSidebar && TvFocusHelper.isTv(this) ? Palette.accent : Palette.text) : Palette.textMuted;
+        int color = active ? (isVerticalSidebar && TvFocusHelper.isTv(this) ? Palette.accentText : Palette.text) : Palette.textMuted;
         tab.setTextColor(color);
         if (TvFocusHelper.isTv(this) && !isVerticalSidebar) {
             updateTvTabSpannable(tab, active);
@@ -4819,7 +4819,7 @@ public class MainActivity extends Activity {
         }
 
         if (btnHeaderHistory != null) {
-            btnHeaderHistory.setTextColor(isRiwayat ? Palette.accent : Palette.textSecondary);
+            btnHeaderHistory.setTextColor(isRiwayat ? Palette.accentText : Palette.textSecondary);
         }
         if (phoneKit) updatePhoneHeader();
     }
@@ -4874,13 +4874,13 @@ public class MainActivity extends Activity {
         int at = name.length() + 1;
         s.setSpan(new android.text.style.TypefaceSpan("monospace"), at, s.length(), 0);
         s.setSpan(new android.text.style.RelativeSizeSpan(0.92f), at, s.length(), 0);
-        s.setSpan(new android.text.style.ForegroundColorSpan(active ? Palette.accent : Palette.textMuted), at, s.length(), 0);
+        s.setSpan(new android.text.style.ForegroundColorSpan(active ? Palette.accentText : Palette.textMuted), at, s.length(), 0);
         chip.setText(s);
         chip.setMaxLines(2);
         chip.setSelected(active); // dibacakan pembaca layar
         chip.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         chip.setLineSpacing(dpToPx(2), 1f);
-        chip.setTextColor(active ? Palette.accent : Palette.textSecondary);
+        chip.setTextColor(active ? Palette.accentText : Palette.textSecondary);
         chip.setBackgroundResource(active ? R.drawable.bg_tablet_day_active : R.drawable.bg_tablet_day);
         int pad = dpToPx(TabletUi.contentWidthDp(this) >= 700 ? 14 : 8);
         chip.setPadding(pad, 0, pad, 0);
@@ -5372,9 +5372,12 @@ public class MainActivity extends Activity {
         tvItemCount.setText(count + " judul" + (koleksiEdit && count > 0 && TvFocusHelper.isTv(this) ? " · tahan OK untuk opsi" : "")
                 + (ctx.isEmpty() ? "" : (phoneKit && koleksi ? " " : " · ") + ctx));
         adapter.setOptionsEnabled(koleksiEdit);
+        if (phoneKit) {
+            adapter.setRowLayout(!"jadwal".equals(currentView) ? 0
+                    : tablet ? R.layout.item_tablet_schedule : R.layout.item_phone_schedule);
+        }
         if (tablet) {
             boolean jadwal = "jadwal".equals(currentView);
-            adapter.setRowLayout(jadwal ? R.layout.item_tablet_schedule : 0);
             adapter.setTopResult("cari".equals(currentView) && currentPage == 1);
             if (jadwal) updateTabletSchedule(count);
         }

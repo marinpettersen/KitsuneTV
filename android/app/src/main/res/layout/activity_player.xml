@@ -94,7 +94,7 @@
             android:layout_marginStart="12dp"
             android:max="100"
             android:progress="50"
-            android:progressTint="@color/text_accent" />
+            android:progressTint="@color/accent_cyan" />
 
         <TextView
             android:id="@+id/tv_osd_val"
@@ -157,7 +157,7 @@
             android:layout_width="32dp"
             android:layout_height="32dp"
             android:indeterminate="true"
-            android:indeterminateTint="@color/text_accent" />
+            android:indeterminateTint="@color/accent_cyan" />
 
         <TextView
             android:id="@+id/tv_buffering_text"
@@ -226,7 +226,7 @@
             android:layout_width="16dp"
             android:layout_height="16dp"
             android:indeterminate="true"
-            android:indeterminateTint="@color/text_accent" />
+            android:indeterminateTint="@color/accent_cyan" />
 
         <TextView
             android:id="@+id/tv_sub_loading"
@@ -249,7 +249,7 @@
         android:layout_marginEnd="32dp"
         android:layout_marginBottom="72dp"
         android:backgroundTint="@color/hud_background"
-        app:strokeColor="@color/text_accent"
+        app:strokeColor="@color/accent_cyan"
         app:strokeWidth="1.5dp"
         app:cornerRadius="4dp"
         app:icon="@drawable/ic_skip_next"
@@ -564,7 +564,7 @@
         android:layout_gravity="start|center_vertical"
         android:layout_marginStart="24dp"
         android:backgroundTint="@color/hud_background"
-        app:strokeColor="@color/text_accent"
+        app:strokeColor="@color/accent_cyan"
         app:strokeWidth="1.5dp"
         app:cornerRadius="4dp"
         app:icon="@drawable/ic_lock"
@@ -738,7 +738,7 @@
                     android:textColor="@color/text_accent"
                     android:backgroundTint="@color/bg_surface_elevated"
                     app:cornerRadius="16dp"
-                    app:strokeColor="@color/text_accent"
+                    app:strokeColor="@color/accent_cyan"
                     app:strokeWidth="1dp" />
             </LinearLayout>
         </LinearLayout>

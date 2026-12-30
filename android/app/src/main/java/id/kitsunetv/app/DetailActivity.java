@@ -1288,7 +1288,7 @@ public class DetailActivity extends Activity {
             }
             int st = sb.length();
             sb.append(part);
-            if (part.startsWith("★")) sb.setSpan(new android.text.style.ForegroundColorSpan(Palette.accent), st, st + 1, 0);
+            if (part.startsWith("★")) sb.setSpan(new android.text.style.ForegroundColorSpan(Palette.accentText), st, st + 1, 0);
         }
         tvTypeBadge.setText(sb);
         tvTypeBadge.setVisibility(sb.length() > 0 ? View.VISIBLE : View.GONE);
@@ -1342,7 +1342,7 @@ public class DetailActivity extends Activity {
                 // Last played episode: Apple System Blue (Nomor Saja) / Flat Electric Cyan
                 holder.card.setCardBackgroundColor(Palette.accentAlpha(0x24));
                 holder.card.setStrokeColor(Palette.accent);
-                holder.tvTitle.setTextColor(Palette.accent);
+                holder.tvTitle.setTextColor(Palette.accentText);
                 holder.tvTitle.setTypeface(null, android.graphics.Typeface.BOLD);
                 holder.tvBadge.setVisibility(View.GONE);
             } else if (cachedWatchedSet.contains(ep)) {
@@ -1391,7 +1391,7 @@ public class DetailActivity extends Activity {
             h.card.setCardBackgroundColor(watched ? Palette.bgRoot : (Palette.light ? Palette.surface : Palette.surfaceElevated));
             h.card.setStrokeColor(Palette.border);
             h.tvTitle.setTypeface(android.graphics.Typeface.MONOSPACE);
-            h.tvTitle.setTextColor(watched ? Palette.textMuted : current ? Palette.accent : Palette.text);
+            h.tvTitle.setTextColor(watched ? Palette.textMuted : current ? Palette.accentText : Palette.text);
             if (h.check != null) {
                 // app:tint tidak berlaku di ImageView biasa (Activity bukan AppCompat): warnai di sini.
                 ((android.widget.ImageView) h.check).setColorFilter(Palette.textMuted);
@@ -1503,7 +1503,7 @@ public class DetailActivity extends Activity {
             } else if (isSel) {
                 holder.card.setCardBackgroundColor(Palette.accentAlpha(0x24));
                 holder.card.setStrokeColor(Palette.accent);
-                holder.tvLabel.setTextColor(Palette.accent);
+                holder.tvLabel.setTextColor(Palette.accentText);
             } else {
                 holder.card.setCardBackgroundColor(Palette.surface);
                 holder.card.setStrokeColor(Palette.border);
@@ -1641,7 +1641,7 @@ public class DetailActivity extends Activity {
             if (phone) {
                 // warna sudah diatur di atas
             } else if ("PREQUEL".equalsIgnoreCase(relType)) {
-                holder.tvBadge.setTextColor(Palette.accent); // Cyan
+                holder.tvBadge.setTextColor(Palette.accentText); // Cyan
             } else if ("SEQUEL".equalsIgnoreCase(relType)) {
                 holder.tvBadge.setTextColor(0xFFC084FC); // Purple
             } else if ("MOVIE".equalsIgnoreCase(relFormat)) {
@@ -1729,7 +1729,7 @@ public class DetailActivity extends Activity {
             View fav = findViewById(R.id.btn_detail_fav);
             int icon = bookmarked ? R.drawable.ic_ph_heart_filled : R.drawable.ic_ph_heart;
             if (fav != null) {
-                android.content.res.ColorStateList tint = android.content.res.ColorStateList.valueOf(bookmarked ? Palette.accent : Palette.text);
+                android.content.res.ColorStateList tint = android.content.res.ColorStateList.valueOf(bookmarked ? Palette.accentText : Palette.text);
                 if (fav instanceof android.widget.ImageView) {
                     ((android.widget.ImageView) fav).setImageResource(icon);
                     ((android.widget.ImageView) fav).setImageTintList(tint);
@@ -1760,13 +1760,13 @@ public class DetailActivity extends Activity {
             }
         } else {
             btnBookmark.setText("+ Favorit");
-            btnBookmark.setTextColor(Palette.accent);
+            btnBookmark.setTextColor(Palette.accentText);
             btnBookmark.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Palette.surfaceElevated));
             if (btnBookmark instanceof com.google.android.material.button.MaterialButton) {
                 com.google.android.material.button.MaterialButton mb = (com.google.android.material.button.MaterialButton) btnBookmark;
                 mb.setAllCaps(false);
                 mb.setIconResource(R.drawable.ic_star_outline);
-                mb.setIconTint(android.content.res.ColorStateList.valueOf(Palette.accent));
+                mb.setIconTint(android.content.res.ColorStateList.valueOf(Palette.accentText));
             }
         }
     }

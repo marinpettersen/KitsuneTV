@@ -4951,7 +4951,7 @@ public class PlayerActivity extends Activity {
         final TvSheet loading = TvFocusHelper.isTv(this)
                 ? showTvSheet("Subtitle Bahasa Indonesia", "Episode " + ep,
                         java.util.Arrays.asList(new SheetItem("Mencari di AnimeTosho dan OpenSubtitles…")
-                                .icon(R.drawable.ic_sheet_refresh).tint(Palette.accent),
+                                .icon(R.drawable.ic_sheet_refresh).tint(Palette.accentText),
                                 new SheetItem("").skeleton(), new SheetItem("").skeleton(),
                                 new SheetItem("").skeleton(), new SheetItem("").skeleton()),
                         this::showOpenSubtitlesSearchDialog, 440, new String[]{"Back", "Batal"})
@@ -7404,7 +7404,7 @@ public class PlayerActivity extends Activity {
             // Ikon garis dari Figma: ✓ aksen 18dp, › redup 16dp
             ImageView m = new ImageView(this);
             m.setImageResource(it.checked ? R.drawable.ic_sheet_check : R.drawable.ic_sheet_chevron_right);
-            m.setColorFilter(it.checked ? Palette.accent : Palette.textHint);
+            m.setColorFilter(it.checked ? Palette.accentText : Palette.textHint);
             int sz = dpToPx(it.checked ? 18 : 16);
             LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(sz, sz);
             mlp.leftMargin = dpToPx(12);
@@ -7537,7 +7537,7 @@ public class PlayerActivity extends Activity {
     private EpStripAdapter epStripAdapter;
     /** Tombol yang DOWN-nya menutup strip: UP-nya ditelan agar tidak memunculkan kontrol. */
     private int epStripSwallowUpKey = -1;
-    private int epText, epMuted, epSurface, epElevated, epBorder, epAccent;
+    private int epText, epMuted, epSurface, epElevated, epBorder, epAccent, epAccentText;
     private final Runnable hideEpStripRunnable = this::hideEpisodeStrip;
 
     /** Indeks episode yang sedang diputar di episodeList (atau episode berikutnya yang terdekat). */
@@ -7689,6 +7689,7 @@ public class PlayerActivity extends Activity {
         epElevated = Palette.surfaceElevated;
         epBorder = Palette.border;
         epAccent = Palette.accent;
+        epAccentText = Palette.accentText;
         if (light) Palette.restyle(this, false);
     }
 
@@ -7802,7 +7803,7 @@ public class PlayerActivity extends Activity {
             h.label.setTextColor(epText);
             h.label.setTypeface(cur ? Typeface.create("sans-serif-medium", Typeface.NORMAL) : Typeface.DEFAULT);
             h.sub.setText(cur ? "Sedang diputar" : watched ? "Sudah ditonton" : "");
-            h.sub.setTextColor(cur ? epAccent : epMuted);
+            h.sub.setTextColor(cur ? epAccentText : epMuted);
             h.sub.setVisibility(cur || watched ? View.VISIBLE : View.GONE);
             GradientDrawable on = new GradientDrawable();
             on.setCornerRadius(dpToPx(10));
@@ -8433,11 +8434,11 @@ public class PlayerActivity extends Activity {
             TextView val = v.findViewWithTag("ps_value");
             if (val != null) {
                 val.setText(n ? "Aktif" : "Mati");
-                val.setTextColor(n ? Palette.accent : Palette.textSecondary);
+                val.setTextColor(n ? Palette.accentText : Palette.textSecondary);
             }
         });
         TextView tv = toggle.findViewWithTag("ps_value");
-        if (tv != null && anipmOn) tv.setTextColor(Palette.accent);
+        if (tv != null && anipmOn) tv.setTextColor(Palette.accentText);
         addSheetRow(d, rows, R.drawable.ic_play, "Pindah ke ani.pm sekarang", "", false, () -> openAnipm(ANIPM_MANUAL));
 
         d.show();
@@ -8871,10 +8872,10 @@ public class PlayerActivity extends Activity {
                 holder.card.setCardBackgroundColor(0xFF2A2620);
                 holder.card.setStrokeColor(Palette.accent);
                 holder.card.setStrokeWidth(dpToPx(1));
-                holder.tvTitle.setTextColor(Palette.accent);
+                holder.tvTitle.setTextColor(Palette.accentText);
                 holder.tvBadge.setVisibility(View.VISIBLE);
                 holder.tvBadge.setText("MEMUTAR");
-                holder.tvBadge.setTextColor(Palette.accent);
+                holder.tvBadge.setTextColor(Palette.accentText);
             } else if (watchedSet.contains(itemEp)) {
                 // Watched episode
                 holder.card.setCardBackgroundColor(0xFF18181C);
@@ -8946,7 +8947,7 @@ public class PlayerActivity extends Activity {
             if (isSel) {
                 holder.card.setCardBackgroundColor(0xFF2A2620);
                 holder.card.setStrokeColor(Palette.accent);
-                holder.tvLabel.setTextColor(Palette.accent);
+                holder.tvLabel.setTextColor(Palette.accentText);
             } else {
                 holder.card.setCardBackgroundColor(Palette.surfaceElevated);
                 holder.card.setStrokeColor(0xFF2C2C34);

@@ -266,7 +266,7 @@ final class PhoneHeroPager {
 
         private void renderFav(boolean on) {
             int icon = on ? R.drawable.ic_ph_heart_filled : R.drawable.ic_ph_heart;
-            ColorStateList tint = ColorStateList.valueOf(on ? Palette.accent : Palette.text);
+            ColorStateList tint = ColorStateList.valueOf(on ? Palette.accentText : Palette.text);
             if (fav instanceof ImageView) {
                 ((ImageView) fav).setImageResource(icon);
                 ((ImageView) fav).setImageTintList(tint);

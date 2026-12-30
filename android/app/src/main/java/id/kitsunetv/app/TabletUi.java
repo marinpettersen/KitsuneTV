@@ -77,7 +77,7 @@ final class TabletUi {
     static TextView chip(Context c, String text) {
         TextView t = new TextView(c);
         SpannableString s = new SpannableString(text);
-        if (text.startsWith("★")) s.setSpan(new ForegroundColorSpan(Palette.accent), 0, 1, 0);
+        if (text.startsWith("★")) s.setSpan(new ForegroundColorSpan(Palette.accentText), 0, 1, 0);
         t.setText(s);
         t.setTextColor(Palette.textSecondary);
         t.setTextSize(12);

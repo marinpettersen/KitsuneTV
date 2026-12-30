@@ -9,6 +9,8 @@
     <attr name="kitGlass" format="color" />
     <attr name="kitGlassStroke" format="color" />
     <attr name="kitAccent" format="color" />
+    <!-- Aksen untuk teks dan ikon: sama dengan kitAccent di tema gelap, lebih gelap di Terang (kontras 4,5:1). -->
+    <attr name="kitAccentText" format="color" />
     <!-- Teks dan warna status (ikut tema: gelap/terang/AMOLED) -->
     <attr name="kitText" format="color" />
     <attr name="kitTextSecondary" format="color" />

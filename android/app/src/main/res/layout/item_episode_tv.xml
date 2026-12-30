@@ -58,7 +58,7 @@
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
                 android:layout_weight="0.5"
-                android:background="@color/text_accent" />
+                android:background="@color/accent_cyan" />
 
             <View
                 android:id="@+id/v_ep_progress_rest"

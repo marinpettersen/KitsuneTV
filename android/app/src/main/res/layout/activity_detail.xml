@@ -50,7 +50,7 @@
             android:layout_height="20dp"
             android:layout_marginEnd="6dp"
             android:visibility="gone"
-            android:indeterminateTint="@color/text_accent" />
+            android:indeterminateTint="@color/accent_cyan" />
     </LinearLayout>
 
     <!-- Hero Card Banner -->
@@ -243,12 +243,12 @@
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     app:icon="@drawable/ic_star_outline"
-                    app:iconTint="@color/accent_cyan"
+                    app:iconTint="@color/text_accent"
                     app:iconPadding="6dp"
                     app:iconSize="15dp"
                     app:iconGravity="textStart"
                     android:text="+ Favorit"
-                    android:textColor="@color/accent_cyan"
+                    android:textColor="@color/text_accent"
                     android:backgroundTint="@color/bg_surface_elevated"
                     android:textSize="@dimen/text_subhead"
                     android:fontFamily="sans-serif-medium"
@@ -257,7 +257,7 @@
                     android:nextFocusUp="@+id/btn_back"
                     android:nextFocusDown="@+id/btn_sort_order"
                     android:nextFocusLeft="@+id/btn_quick_play"
-                    app:strokeColor="@color/text_accent"
+                    app:strokeColor="@color/accent_cyan"
                     app:strokeWidth="1dp"
                     app:cornerRadius="10dp"
                     android:paddingHorizontal="14dp" />
@@ -408,7 +408,7 @@
             android:layout_width="wrap_content"
             android:layout_height="32dp"
             android:text="Urut 1 – N"
-            android:textColor="@color/accent_cyan"
+            android:textColor="@color/text_accent"
             android:backgroundTint="@color/bg_surface_elevated"
             android:textSize="@dimen/text_badge"
             android:fontFamily="sans-serif-medium"
