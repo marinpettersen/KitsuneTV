@@ -280,6 +280,8 @@ public class PlayerActivity extends Activity {
     private int activeGestureZone = 0; // 0 = none / deadzone, 1 = brightness (left edge), 2 = volume (right edge)
     private long pendingResumePosMs = -1;
     private boolean hasPromptedResume = false;
+    private int loadedEp = -1; // episode yang videonya sudah siap; sebelum itu posisi pemutar belum berarti
+    private long unansweredResumeMs = 0; // posisi di dialog Lanjutkan yang belum dijawab
     private long lastProgressSaveMs = 0;
     private View btnScreenLock;
     private View btnScreenUnlock;
@@ -1727,6 +1729,7 @@ public class PlayerActivity extends Activity {
                         player.seekTo(pendingResumePosMs);
                         pendingResumePosMs = -1;
                     }
+                    loadedEp = ep;
                     if (hapticGenerator == null && player != null) {
                         int sessionId = player.getAudioSessionId();
                         if (sessionId != C.AUDIO_SESSION_ID_UNSET && sessionId > 0) {
@@ -3793,6 +3796,13 @@ public class PlayerActivity extends Activity {
 
     private void applyCurrentStream() {
         if (rawStreamUrl.isEmpty()) return;
+
+        // Video dimuat ulang di tengah episode (misalnya tautan terputus): lanjut dari posisi tadi, bukan dari awal.
+        if (loadedEp == ep && player != null && pendingResumePosMs <= 0 && unansweredResumeMs == 0) {
+            long at = player.getCurrentPosition();
+            if (at > 0) pendingResumePosMs = at;
+        }
+        loadedEp = -1;
 
         if (layoutBuffering != null) {
             layoutBuffering.setVisibility(View.VISIBLE);
@@ -6380,11 +6390,15 @@ public class PlayerActivity extends Activity {
     private void recordWatchProgress(boolean force) {
         // Setelah pindah ke ani.pm, posisi ExoPlayer (0) tidak boleh menimpa progres.
         if (anipmLaunched || player == null || slug == null || slug.isEmpty()) return;
+        // Video belum siap: posisinya masih 0 dan akan menghapus posisi tersimpan.
+        if (loadedEp != ep) return;
+        long pos = player.getCurrentPosition();
+        // Dialog Lanjutkan belum dijawab: video baru berjalan dari awal, posisi tersimpan masih yang benar.
+        if (pos < unansweredResumeMs) return;
         long now = System.currentTimeMillis();
         if (!force && (now - lastProgressSaveMs < 5000)) return;
         lastProgressSaveMs = now;
 
-        long pos = player.getCurrentPosition();
         long dur = player.getDuration();
         if (pos <= 0 && !force) return;
 
@@ -6491,7 +6505,9 @@ public class PlayerActivity extends Activity {
         long sec = savedMs / 1000;
         String timeStr = String.format("%02d:%02d", sec / 60, sec % 60);
 
+        unansweredResumeMs = savedMs;
         Runnable resume = () -> {
+            unansweredResumeMs = 0;
             pendingResumePosMs = savedMs;
             if (player != null && player.getPlaybackState() == Player.STATE_READY) {
                 player.seekTo(savedMs);
@@ -6499,6 +6515,7 @@ public class PlayerActivity extends Activity {
             }
         };
         Runnable restart = () -> {
+            unansweredResumeMs = 0;
             pendingResumePosMs = 0;
             try {
                 SharedPreferences sp = getSharedPreferences("kitsunetv_player_prefs", Context.MODE_PRIVATE);
@@ -8826,6 +8843,7 @@ public class PlayerActivity extends Activity {
         recordWatchProgress(true);
         ep = targetEp;
         hasPromptedResume = false;
+        unansweredResumeMs = 0;
         pendingResumePosMs = -1;
         checkAndPromptResume();
 
