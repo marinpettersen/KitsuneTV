@@ -363,7 +363,7 @@ final class TabletPlayer {
      */
     static final class StylePanel extends FrameLayout {
         static final int WIDTH_DP = 400;
-        private static final String[] POS = {"low", "lowest", "mid", "high"}, BG = {"subtle", "thin", "dark", "transparent"},
+        private static final String[] POS = {"lowest", "low", "mid", "high"}, BG = {"transparent", "thin", "subtle", "dark"},
                 SIZE = {"small", "medium", "large", "xlarge", "xxlarge", "jumbo", "max"}, WRAP = {"compact", "medium", "wide"};
         private static final float[] SIZE_SP = {14, 16, 19, 22, 26, 30, 36};
 
@@ -427,8 +427,8 @@ final class TabletPlayer {
             card.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
 
             section("Posisi", "Jarak dari tepi bawah video", "sub_pos", "low", POS,
-                    "Bawah · 22dp", "Sangat bawah · 10dp", "Sedang · 40dp", "Tinggi · 58dp");
-            section("Latar", "Opasitas kotak di belakang teks", "sub_bg", "subtle", BG, "30%", "15%", "70%", "Tanpa");
+                    "Sangat bawah · 10dp", "Bawah · 22dp", "Sedang · 40dp", "Tinggi · 58dp");
+            section("Latar", "Opasitas kotak di belakang teks", "sub_bg", "subtle", BG, "Tanpa", "15%", "30%", "70%");
             String[] sizes = new String[SIZE.length];
             for (int i = 0; i < sizes.length; i++) sizes[i] = Math.round(SIZE_SP[i]) + "sp";
             section("Ukuran", "Ukuran huruf subtitle", "sub_size", "large", SIZE, sizes);
