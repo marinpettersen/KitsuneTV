@@ -135,6 +135,110 @@ public class PlayerBehaviorTest extends RenderBase {
         ctl.pause().stop().destroy();
     }
 
+    private static final long TERSIMPAN = 754_000L;
+
+    /** Pemutar ditutup sebelum videonya siap: posisi tonton terakhir tidak boleh menjadi 0. */
+    @Test
+    @Config(qualifiers = TEGAK)
+    public void keluarSebelumVideoSiapMenjagaPosisi() throws Exception {
+        simpan(1, TERSIMPAN);
+        ActivityController<PlayerActivity> ctl = buka(1);
+        ctl.setup();
+        settle(300);
+        set(ctl.get(), "anipmLaunched", false);
+        ctl.pause().stop().destroy();
+        assertEquals(TERSIMPAN, posisi(1));
+    }
+
+    /** Pindah episode lalu keluar: posisi episode lama tidak boleh tercatat di episode baru yang belum dimuat. */
+    @Test
+    @Config(qualifiers = TEGAK)
+    public void pindahEpisodeMenjagaPosisi() throws Exception {
+        simpan(2, TERSIMPAN);
+        ActivityController<PlayerActivity> ctl = buka(1);
+        ctl.setup();
+        settle(300);
+        PlayerActivity a = ctl.get();
+        streamDatang(a);
+        siap(a);
+        ((Player) field(a, "player")).seekTo(300_000L);
+        set(a, "anipmLaunched", false);
+        java.lang.reflect.Method m = PlayerActivity.class.getDeclaredMethod("switchEpisode", int.class);
+        m.setAccessible(true);
+        m.invoke(a, 2);
+        assertEquals("episode lama tersimpan", 300_000L, posisi(1));
+        ctl.pause();
+        assertEquals("episode baru tidak tertimpa", TERSIMPAN, posisi(2));
+        set(a, "anipmLaunched", true);
+        ctl.stop().destroy();
+    }
+
+    /** Dialog Lanjutkan belum dijawab: video yang sempat berjalan dari awal tidak menghapus posisi tersimpan. */
+    @Test
+    @Config(qualifiers = TEGAK)
+    public void dialogLanjutkanBelumDijawabMenjagaPosisi() throws Exception {
+        simpan(1, TERSIMPAN);
+        ActivityController<PlayerActivity> ctl = buka(1);
+        ctl.setup();
+        settle(300);
+        PlayerActivity a = ctl.get();
+        streamDatang(a);
+        siap(a);
+        ((Player) field(a, "player")).seekTo(5_000L);
+        set(a, "anipmLaunched", false);
+        ctl.pause();
+        assertEquals("belum dijawab", TERSIMPAN, posisi(1));
+        set(a, "anipmLaunched", true);
+        android.app.AlertDialog d = (android.app.AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        d.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).performClick();
+        idle(100);
+        ctl.resume();
+        siap(a); // video contoh tidak ada, jadi pemutar sempat memuat ulang
+        set(a, "anipmLaunched", false);
+        ((Player) field(a, "player")).seekTo(5_000L);
+        ctl.pause();
+        assertEquals("mulai dari awal dipilih", 5_000L, posisi(1));
+        set(a, "anipmLaunched", true);
+        ctl.stop().destroy();
+    }
+
+    /** Tautan video terputus di tengah episode dan dimuat ulang: lanjut dari posisi tadi. */
+    @Test
+    @Config(qualifiers = TEGAK)
+    public void muatUlangMenjagaPosisi() throws Exception {
+        ActivityController<PlayerActivity> ctl = buka(1);
+        ctl.setup();
+        settle(300);
+        PlayerActivity a = ctl.get();
+        streamDatang(a);
+        siap(a);
+        ((Player) field(a, "player")).seekTo(300_000L);
+        streamDatang(a);
+        siap(a);
+        assertEquals(300_000L, ((Player) field(a, "player")).getCurrentPosition());
+        ctl.pause().stop().destroy();
+    }
+
+    @SuppressWarnings("unchecked")
+    /** Kabari listener pemutar bahwa video siap; harness tidak punya video asli. */
+    private static void siap(PlayerActivity a) throws Exception {
+        Object exo = field(a, "player");
+        java.lang.reflect.Field f = exo.getClass().getDeclaredField("listeners");
+        f.setAccessible(true);
+        ((androidx.media3.common.util.ListenerSet<Player.Listener>) f.get(exo))
+                .sendEvent(Player.EVENT_PLAYBACK_STATE_CHANGED, l -> l.onPlaybackStateChanged(Player.STATE_READY));
+    }
+
+    private static android.content.SharedPreferences prefs() {
+        return ApplicationProvider.getApplicationContext().getSharedPreferences("kitsunetv_player_prefs", android.content.Context.MODE_PRIVATE);
+    }
+
+    private static void simpan(int ep, long pos) {
+        prefs().edit().putLong("prog_black-clover_" + ep, pos).putLong("dur_black-clover_" + ep, 1_440_000L).commit();
+    }
+
+    private static long posisi(int ep) { return prefs().getLong("prog_black-clover_" + ep, -1); }
+
     private static ActivityController<PlayerActivity> buka(int ep) throws Exception {
         Intent i = new Intent(ApplicationProvider.getApplicationContext(), PlayerActivity.class)
                 .putExtra("slug", "black-clover").putExtra("title", "Black Clover").putExtra("ep", ep);
