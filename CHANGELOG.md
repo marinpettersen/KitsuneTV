@@ -26,6 +26,8 @@ Format versi menggunakan skema `MAJOR.MINOR.PATCH`:
 - HP, tablet, dan TV: judul pesan kosong dan pesan gagal memuat kini memakai huruf kalimat, misalnya "Belum ada anime favorit". Tanpa kenaikan versi tersendiri.
 
 ### Fixed
+- HP, pemutar: satu ketukan pada video kini memunculkan tombol bersama bilah judul, dan ketukan berikutnya menyembunyikan keduanya. Sebelumnya ketukan yang sama dihitung dua kali, sehingga saat mendatar bilah judul langsung hilang lagi, dan saat tegak tombolnya bisa muncul lagi setelah disembunyikan. Bilah judul juga tetap tampil selama tombol tampil, misalnya saat video dijeda. Kenaikan PATCH dilakukan saat rilis berikutnya.
+- HP dan TV, pemutar: suara tidak lagi dobel karena dua pemutar berjalan bersamaan. Ketukan ganda pada episode atau tombol putar hanya membuka satu pemutar, video baru menutup video lama yang masih di jendela kecil (PiP), dan video yang baru siap setelah pemutar ditinggal tidak mulai berputar di latar. Kenaikan PATCH dilakukan saat rilis berikutnya.
 - Subtitle Indonesia (Smart Fansub) muncul jauh lebih cepat saat episode pertama kali dibuka. Pencarian di AnimeTosho sebelumnya membuka halaman satu per satu dan mengulang halaman yang sama, sampai lebih dari satu menit. Kini tiap halaman dibuka sekali dan beberapa sekaligus, OpenSubtitles dicari bersamaan, dan subtitle bawaan langsung diterjemahkan tanpa menunggu pencarian. Pencarian ditunggu paling lama 15 detik; jika belum selesai, terjemahan ditampilkan dulu dan hasil pencarian dipakai saat episode dibuka lagi. Berlaku di semua platform. Kenaikan PATCH dilakukan saat rilis berikutnya.
 
 ## [0.1.1] - 2026-12-29

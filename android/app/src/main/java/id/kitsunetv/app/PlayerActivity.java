@@ -221,6 +221,10 @@ public class PlayerActivity extends Activity {
     private boolean isSceneHapticEnabled = false; // Haptic scene audio dimatikan
     private boolean isTimeBarListenerAttached = false;
     private volatile boolean isVideoPlaying = false;
+    private boolean inForeground; // di depan, atau tampil di jendela kecil (PiP)
+    private boolean playOnResume; // video siap saat pemutar ditinggal; mulai begitu kembali
+    /** Pemutar yang masih hidup. Hanya satu yang boleh ada, supaya suaranya tidak dobel. */
+    private static java.lang.ref.WeakReference<PlayerActivity> current = new java.lang.ref.WeakReference<>(null);
     private volatile boolean isInOpEd = false;
     private Object hapticGenerator;
     private int currentAudioSessionId = C.AUDIO_SESSION_ID_UNSET;
@@ -686,6 +690,7 @@ public class PlayerActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         Palette.apply(this, true);
         super.onCreate(savedInstanceState);
+        closePreviousPlayer();
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         boolean isTvOrLandscape = TvFocusHelper.isTv(this) || getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
         if (isTvOrLandscape) {
@@ -1307,7 +1312,7 @@ public class PlayerActivity extends Activity {
         super.onConfigurationChanged(newConfig);
         updateLayoutForOrientation(newConfig.orientation);
         // Kontrol yang sudah tampil tidak memberi kabar lagi, jadi bilah atasnya dimunculkan di sini.
-        if (isTabletLandscape() && playerView != null && playerView.isControllerFullyVisible()) showTopBarBriefly();
+        if (!TvFocusHelper.isTv(this) && playerView != null && playerView.isControllerFullyVisible()) showTopBarBriefly();
     }
 
     private void exitLandscapeFullscreen() {
@@ -1856,38 +1861,8 @@ public class PlayerActivity extends Activity {
 
     private void setupGestureControls() {
         gestureDetector = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
-            @Override
-            public boolean onSingleTapConfirmed(MotionEvent e) {
-                boolean isLandscape = TvFocusHelper.isTv(PlayerActivity.this) || getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
-                if (!isLandscape) {
-                    if (playerView != null) {
-                        if (playerView.isControllerFullyVisible()) {
-                            playerView.hideController();
-                        } else {
-                            playerView.showController();
-                        }
-                    }
-                    return true;
-                }
-                // Tablet: bilah atas selalu mengikuti kontrol bawah (listener kontrol); diubah lagi di sini malah menyembunyikannya.
-                if (isTabletLandscape()) return true;
-                // Toggle visibility top bar (Khusus landscape / TV)
-                if (layoutTopBar != null) {
-                    if (layoutTopBar.getVisibility() == View.VISIBLE) {
-                        layoutTopBar.setVisibility(View.GONE);
-                        applySystemUiVisibility();
-                    } else {
-                        layoutTopBar.setVisibility(View.VISIBLE);
-                        handler.postDelayed(() -> {
-                            if (player != null && player.isPlaying()) {
-                                layoutTopBar.setVisibility(View.GONE);
-                                applySystemUiVisibility();
-                            }
-                        }, 4000);
-                    }
-                }
-                return true;
-            }
+            // Satu ketukan sudah ditangani PlayerView (tampil/sembunyi kontrol), dan bilah atas mengikuti kontrol
+            // lewat ControllerVisibilityListener. Mengubahnya lagi di sini membatalkan ketukan yang sama.
 
             @Override
             public boolean onDoubleTap(MotionEvent e) {
@@ -2149,10 +2124,11 @@ public class PlayerActivity extends Activity {
 
     private final Runnable hideTopBarRunnable = this::hideTopBarWithControls;
 
-    /** Tablet: bilah atas pergi bersama tombol bawah, dan tetap ada selama kontrol bertahan (misalnya saat dijeda). */
+    /** HP dan tablet: bilah atas pergi bersama tombol bawah, dan tetap ada selama kontrol bertahan (misalnya saat dijeda). */
     private void hideTopBarWithControls() {
-        if (isTabletLandscape() && playerView != null && playerView.isControllerFullyVisible()) {
-            handler.postDelayed(hideTopBarRunnable, 300);
+        if (!TvFocusHelper.isTv(this) && playerView != null && playerView.isControllerFullyVisible()) {
+            // Tablet: cek lagi sampai kontrol pergi. HP: listener kontrol yang menyembunyikannya.
+            if (isTabletLandscape()) handler.postDelayed(hideTopBarRunnable, 300);
             return;
         }
         hideTopBar();
@@ -3809,6 +3785,12 @@ public class PlayerActivity extends Activity {
         finish();
     }
 
+    /** Alamat video bisa baru datang setelah pemutar ditinggal; suaranya tidak boleh mulai di latar. */
+    private void playWhenForeground() {
+        playOnResume = !inForeground;
+        if (inForeground) player.play();
+    }
+
     private void applyCurrentStream() {
         if (rawStreamUrl.isEmpty()) return;
 
@@ -3874,7 +3856,7 @@ public class PlayerActivity extends Activity {
             }
 
             player.prepare();
-            player.play();
+            playWhenForeground();
             try {
                 player.setPlaybackParameters(new PlaybackParameters(currentPlaybackSpeed));
             } catch (Throwable ignored) {}
@@ -6053,6 +6035,7 @@ public class PlayerActivity extends Activity {
     public void onPictureInPictureModeChanged(boolean isInPictureInPictureMode, Configuration newConfig) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
         if (isInPictureInPictureMode) {
+            inForeground = true;
             closeTabletStyle();
             hideEpisodeStrip();
             if (playerView != null) {
@@ -6108,12 +6091,24 @@ public class PlayerActivity extends Activity {
         }
     }
 
+    /** Pemutar lama masih hidup bila sedang di jendela kecil (PiP) atau baru tertutup pemutar ini. */
+    private void closePreviousPlayer() {
+        PlayerActivity old = current.get();
+        current = new java.lang.ref.WeakReference<>(this);
+        if (old == null || old.isDestroyed()) return;
+        old.inForeground = false;
+        old.recordWatchProgress(true);
+        if (old.player != null) old.player.pause();
+        old.finish();
+    }
+
     @Override
     protected void onPause() {
         super.onPause();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode()) {
             return;
         }
+        inForeground = false;
         if (isHoldingSpeed) stopHoldingSpeed();
         if (isHoldingRewind) stopHoldingRewind();
         isVideoPlaying = false;
@@ -6131,6 +6126,7 @@ public class PlayerActivity extends Activity {
         super.onStop();
         // onStop dipanggil saat jendela PiP ditutup atau layar dimatikan.
         // Hentikan pemutaran secara mutlak tanpa early-return isInPictureInPictureMode!
+        inForeground = false;
         isVideoPlaying = false;
         recordWatchProgress(true);
         if (player != null) {
@@ -6149,6 +6145,11 @@ public class PlayerActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        inForeground = true;
+        if (playOnResume && player != null) {
+            playOnResume = false;
+            player.play();
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode()) {
             return;
         }

@@ -112,6 +112,9 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         if (!"dub".equalsIgnoreCase(rawMode)) rawMode = "sub";
 
         Intent intent = new Intent(context, DetailActivity.class);
+        // Ketukan ganda tidak membuka Detail dua kali (dan memutar otomatis dua kali).
+        // Dari Detail ke judul lain tetap perlu layar baru, jadi tandanya tidak dipasang di sana.
+        if (!(context instanceof DetailActivity)) intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
         intent.putExtra("slug", itemSlug);
         intent.putExtra("mode", rawMode);
         intent.putExtra("title", item.optString("title", "Tanpa Judul"));
