@@ -5,7 +5,7 @@ def SRC = file(findProperty("sumber") ?: "${rootDir}/../app/src")
 android {
   namespace 'id.kitsunetv.app'
   compileSdk 34
-  defaultConfig { applicationId 'id.kitsunetv.app'; minSdk 24; targetSdk 34 }
+  defaultConfig { applicationId 'id.kitsunetv.app'; minSdk 24; targetSdk 34; versionName '0.1.1' }
   flavorDimensions 'layar'
   productFlavors {
     mobile { dimension 'layar' }
@@ -29,7 +29,7 @@ android {
       all {
         systemProperty 'robolectric.graphicsMode', 'NATIVE'
         systemProperty 'shotdir', project.findProperty("hasil") ?: "${buildDir}/shots"
-        ['banner', 'poster', 'backdrop'].each { if (project.hasProperty(it)) systemProperty it, project.property(it) }
+        ['banner', 'poster', 'backdrop', 'art'].each { if (project.hasProperty(it)) systemProperty it, project.property(it) }
         maxHeapSize = '2g'
         maxParallelForks = 2
         systemProperty 'robolectric.pixelCopyRenderMode', 'hardware'

@@ -26,11 +26,25 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
 
     /** HP: kartu poster Figma (item_anime_card_phone). TV tetap item_anime_card. */
     private final boolean phone;
+    /** Tablet: kartu yang sama dengan jarak 24dp dan teks lebih besar. */
+    private final boolean tablet;
 
     public AnimeAdapter(Context context) {
         this.context = context;
         this.phone = !TvFocusHelper.isTv(context);
+        this.tablet = TabletUi.is(context);
     }
+
+    // Tablet: daftar baris (Jadwal, "Mirip dengan ini") dan kartu hasil pencarian teratas.
+    static final int VIEW_TYPE_ROW = 3, VIEW_TYPE_TOP = 4;
+    private int rowLayout = 0;
+    private boolean topResult = false;
+
+    /** Tampilkan semua judul sebagai baris dengan layout ini; 0 = kartu poster biasa. Panggil sebelum setData. */
+    void setRowLayout(int layout) { rowLayout = layout; }
+    /** Judul pertama tampil sebagai kartu lebar. Panggil sebelum setData. */
+    void setTopResult(boolean on) { topResult = on; }
+    boolean isFullWidth(int position) { return getItemViewType(position) != VIEW_TYPE_ANIME; }
 
     // Mode pilih Koleksi di HP: ketuk kartu untuk memilih, bilah bawah menghapus yang terpilih.
     public interface OnSelectionChanged { void onSelectionChanged(int count); }
@@ -186,6 +200,8 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
     @Override
     public int getItemViewType(int position) {
         if (isHeader(position)) return VIEW_TYPE_HEADER;
+        if (rowLayout != 0) return VIEW_TYPE_ROW;
+        if (topResult && position == 0) return VIEW_TYPE_TOP;
         return wideWidthPx > 0 ? VIEW_TYPE_WIDE : VIEW_TYPE_ANIME;
     }
 
@@ -195,6 +211,11 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         if (viewType == VIEW_TYPE_HEADER) {
             View view = LayoutInflater.from(context).inflate(R.layout.item_lane_header, parent, false);
             return new HeaderViewHolder(view);
+        } else if (viewType == VIEW_TYPE_ROW || viewType == VIEW_TYPE_TOP) {
+            AnimeViewHolder vh = new AnimeViewHolder(LayoutInflater.from(context).inflate(
+                    viewType == VIEW_TYPE_TOP ? R.layout.item_tablet_top_result : rowLayout, parent, false));
+            TabletUi.round(vh.ivPoster, 8);
+            return vh;
         } else if (viewType == VIEW_TYPE_WIDE) {
             View view = LayoutInflater.from(context).inflate(R.layout.item_home_wide, parent, false);
             view.getLayoutParams().width = wideWidthPx;
@@ -222,6 +243,12 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             if (phone) {
                 View posterBox = (View) vh.ivPoster.getParent();
                 posterBox.setClipToOutline(true);
+            }
+            if (tablet) {
+                ViewGroup.MarginLayoutParams mlp = (ViewGroup.MarginLayoutParams) view.getLayoutParams();
+                mlp.leftMargin = mlp.rightMargin = TabletUi.px(context, TabletUi.GAP_DP / 2f);
+                mlp.bottomMargin = TabletUi.px(context, 16);
+                vh.tvTitle.setTextSize(14);
             }
             return vh;
         }
@@ -263,6 +290,21 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             bindWide(holder, item);
             bindActions(holder, item);
             return;
+        }
+        if (holder.getItemViewType() == VIEW_TYPE_ROW) {
+            bindRow(holder, item);
+            bindActions(holder, item);
+            return;
+        }
+        if (holder.getItemViewType() == VIEW_TYPE_TOP) {
+            bindTop(holder, item);
+            return;
+        }
+        if (tablet && compactWidthPx > 0 && holder.itemView.getLayoutParams().width != compactWidthPx) {
+            // Tablet diputar: kartu daur ulang masih memakai ukuran posisi sebelumnya.
+            holder.itemView.getLayoutParams().width = compactWidthPx;
+            ((View) holder.ivPoster.getParent()).getLayoutParams().height = compactPosterHeightPx;
+            holder.itemView.requestLayout();
         }
         String title = item.optString("title", "Tanpa Judul");
         String poster = item.optString("poster", "");
@@ -507,6 +549,55 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         ImageLoader.load(wideImage(item), h.ivPoster, size.width, size.height);
     }
 
+    /** Baris tablet: Jadwal (punya jam dan status tayang) atau "Mirip dengan ini". */
+    private void bindRow(AnimeViewHolder h, JSONObject item) {
+        h.tvTitle.setText(item.optString("title", "Tanpa Judul"));
+        ImageLoader.load(largePoster(item), h.ivPoster);
+        TextView time = h.itemView.findViewById(R.id.tv_row_time);
+        List<String> parts = new ArrayList<>();
+        String type = item.optString("type", "").toUpperCase(Locale.ROOT);
+        double score = item.optDouble("score", 0);
+        if (time == null) {
+            if (!type.isEmpty()) parts.add(type);
+            String studio = item.optString("studio", ""), year = item.optString("year", "");
+            if (!studio.isEmpty()) parts.add(studio);
+            else if (!year.isEmpty()) parts.add(year);
+        } else {
+            time.setText(item.optString("time", "").replace('.', ':'));
+            int ep = item.optInt("episode", 0);
+            if (ep > 0) parts.add("Ep " + ep);
+            if (!type.isEmpty()) parts.add(type);
+            long now = System.currentTimeMillis() / 1000, at = item.optLong("airing_at", 0);
+            TabletUi.bindAiring(h.itemView.findViewById(R.id.tv_row_status), at, now);
+            h.itemView.setBackgroundResource(TabletUi.isAiring(at, now) ? R.drawable.bg_tablet_row_now : R.drawable.bg_tablet_row);
+        }
+        if (score > 0) parts.add("★ " + String.format(Locale.US, "%.1f", score));
+        h.tvMeta.setText(android.text.TextUtils.join(" · ", parts));
+    }
+
+    /** Kartu hasil pencarian teratas di tablet. */
+    private void bindTop(AnimeViewHolder h, JSONObject item) {
+        h.tvTitle.setText(item.optString("title", "Tanpa Judul"));
+        ImageLoader.load(largePoster(item), h.ivPoster);
+        TabletUi.chips(h.itemView.findViewById(R.id.layout_hero_chips), item,
+                TabletUi.px(context, TabletUi.contentWidthDp(context) - 222));
+        ((TextView) h.itemView.findViewById(R.id.tv_hero_synopsis)).setText(item.optString("synopsis", ""));
+        h.itemView.findViewById(R.id.tv_top_more).setVisibility(items.size() > 1 ? View.VISIBLE : View.GONE);
+        View.OnClickListener open = v -> {
+            HapticHelper.performClick(v);
+            Intent i = detailIntent(context, item);
+            if (v.getId() == R.id.btn_hero_play) i.putExtra("autoplay", true);
+            context.startActivity(i);
+        };
+        for (int id : new int[]{R.id.layout_top_card, R.id.btn_hero_play, R.id.btn_hero_info}) {
+            h.itemView.findViewById(id).setOnClickListener(open);
+        }
+    }
+
+    private static String largePoster(JSONObject item) {
+        return item.optString("poster", "").replace("/cover/medium/", "/cover/large/").replace("/cover/small/", "/cover/large/");
+    }
+
     /** Banner lanskap AniList bila ada, selain itu cover resolusi tinggi yang dipotong. */
     static String wideImage(JSONObject item) {
         String img = item.optString("banner", "");
@@ -537,7 +628,7 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         }
         h.tvMeta.setVisibility(View.VISIBLE);
         h.tvMeta.setTypeface(android.graphics.Typeface.MONOSPACE);
-        h.tvMeta.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 11);
+        h.tvMeta.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, tablet ? 12 : 11);
 
         int episode = item.optInt("episode", 0);
         boolean newEp = episode > 0 && item.optBoolean("new_episode", false);
@@ -577,7 +668,9 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
             StringBuilder m = new StringBuilder();
             if (sc > 0) m.append("★ ").append(String.format(Locale.US, "%.1f", sc));
             // Kartu baris Beranda (108dp) terlalu sempit untuk tipe; cukup skor dan jumlah episode.
-            boolean narrow = compactWidthPx > 0 && sc > 0;
+            // Tablet: hanya di layar kecil atau saat huruf sistem diperbesar.
+            boolean narrow = sc > 0 && (tablet ? TabletUi.cardWidthPx(context) < 150 * context.getResources().getDisplayMetrics().scaledDensity
+                    : compactWidthPx > 0);
             if (!type.isEmpty() && !narrow) m.append(m.length() > 0 ? " · " : "").append(type);
             if (!eps.isEmpty() && !"0".equals(eps) && !"?".equals(eps)) m.append(m.length() > 0 ? " · " : "").append(eps).append(" eps");
             else if (!cnt.isEmpty()) m.append(m.length() > 0 ? " · " : "").append("Ep ").append(cnt);

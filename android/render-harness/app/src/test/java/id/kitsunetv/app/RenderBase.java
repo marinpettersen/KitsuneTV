@@ -57,6 +57,10 @@ public abstract class RenderBase {
 
     /** Gambar contoh buatan sendiri: nama berawalan b = banner lebar (bl = rasio banner AniList 1900x400), selain itu poster tegak. */
     static byte[] image(String name) {
+        File art = new File(System.getProperty("art", "/tidak-ada"), name);
+        if (art.isFile()) {
+            try { return java.nio.file.Files.readAllBytes(art.toPath()); } catch (IOException e) { throw new RuntimeException(e); }
+        }
         boolean wide = name.startsWith("b");
         int w = wide ? 1280 : 460, h = wide ? 540 : 650;
         if (name.startsWith("bl")) { w = 1900; h = 400; }
@@ -75,6 +79,32 @@ public abstract class RenderBase {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         b.compress(Bitmap.CompressFormat.PNG, 100, out);
         return out.toByteArray();
+    }
+
+    /**
+     * -Part=folder: ganti data contoh per judul dengan isi meta.json di folder itu (judul -> poster, banner, sinopsis),
+     * supaya tangkapan layar untuk ditinjau memakai gambar yang cocok dengan judulnya.
+     */
+    static String gambarAsli(String json) {
+        try {
+            JSONObject o = new JSONObject(json);
+            gambarAsli(o, new JSONObject(new String(java.nio.file.Files.readAllBytes(
+                    new File(System.getProperty("art"), "meta.json").toPath()), "UTF-8")));
+            return o.toString();
+        } catch (Exception e) { throw new RuntimeException(e); }
+    }
+
+    private static void gambarAsli(Object node, JSONObject meta) throws Exception {
+        if (node instanceof org.json.JSONArray) {
+            for (int i = 0; i < ((org.json.JSONArray) node).length(); i++) gambarAsli(((org.json.JSONArray) node).get(i), meta);
+        } else if (node instanceof JSONObject) {
+            JSONObject o = (JSONObject) node, m = meta.optJSONObject(o.optString("title"));
+            for (java.util.Iterator<String> it = o.keys(); it.hasNext(); ) gambarAsli(o.get(it.next()), meta);
+            if (m != null) for (java.util.Iterator<String> it = m.keys(); it.hasNext(); ) {
+                String k = it.next();
+                o.put(k, m.get(k));
+            }
+        }
     }
 
     static final class FakeConn extends HttpURLConnection {
@@ -143,6 +173,7 @@ public abstract class RenderBase {
             } else {
                 body = raw.getBytes("UTF-8");
             }
+            if (System.getProperty("art") != null) body = gambarAsli(new String(body, "UTF-8")).getBytes("UTF-8");
             responseCode = 200;
         }
 

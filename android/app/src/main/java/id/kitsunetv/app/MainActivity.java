@@ -39,6 +39,7 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
+import android.view.WindowManager;
 import android.widget.ImageView;
 import android.widget.ScrollView;
 import android.widget.LinearLayout;
@@ -163,7 +164,11 @@ public class MainActivity extends Activity {
     private String phoneChipGroup = "";
     private View layoutSelectActions;
     private TextView btnSelectAll, btnSelectDelete;
-    private ImageView btnHeaderSearch;
+    private View btnHeaderSearch;
+    /** Tablet (Figma Tablet): kerangka activity_main_tablet; jalur phoneKit tetap dipakai kecuali disebut lain. */
+    private boolean tablet = false;
+    /** Halaman Menu tablet yang sedang terbuka; null bila tidak. */
+    private Dialog tabletMenu;
     private TextView btnDaySenin, btnDaySelasa, btnDayRabu, btnDayKamis, btnDayJumat, btnDaySabtu, btnDayMinggu;
     private String currentScheduleDay = "today"; // "monday".."sunday" | "today" | "yesterday" | "tomorrow"
     private String currentScheduleActualDay = ""; // actual weekday key dari backend (misal "thursday")
@@ -217,7 +222,8 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         Palette.apply(this);
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
+        tablet = TabletUi.is(this);
+        setContentView(tablet ? R.layout.activity_main_tablet : R.layout.activity_main);
         // Root layout sudah menggambar bg_root penuh layar; windowBackground yang sama
         // hanya menambah 1 lapisan overdraw full-screen tiap frame (berat di GPU MT5867).
         getWindow().setBackgroundDrawable(null);
@@ -347,7 +353,7 @@ public class MainActivity extends Activity {
             });
         }
 
-        int spanCount = getResources().getInteger(R.integer.anime_grid_columns);
+        int spanCount = tablet ? TabletUi.columns(this) : getResources().getInteger(R.integer.anime_grid_columns);
         final boolean tvGrid = TvFocusHelper.isTv(this);
         GridLayoutManager glm = new GridLayoutManager(this, spanCount) {
             @Override
@@ -369,7 +375,7 @@ public class MainActivity extends Activity {
         glm.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
             @Override
             public int getSpanSize(int position) {
-                return (adapter != null && adapter.isHeader(position)) ? glm.getSpanCount() : 1;
+                return (adapter != null && adapter.isFullWidth(position)) ? glm.getSpanCount() : 1;
             }
         });
         rvGrid.setLayoutManager(glm);
@@ -920,7 +926,7 @@ public class MainActivity extends Activity {
         dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         int width = TvFocusHelper.isTv(this)
                 ? Math.min(dpToPx(700), (int) (getResources().getDisplayMetrics().widthPixels * 0.80f))
-                : ViewGroup.LayoutParams.MATCH_PARENT;
+                : tablet ? dpToPx(560) : ViewGroup.LayoutParams.MATCH_PARENT;
         dialog.getWindow().setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
     }
 
@@ -953,6 +959,15 @@ public class MainActivity extends Activity {
     private void updateStatusPingLabel(int state) {
         lastBackendState = state;
         if (tvStatusPing == null) return;
+        if (tablet) {
+            // Tablet: hanya di Beranda, sejajar kolom cari.
+            String text = state == 1 ? "lokal" : state == 0 ? "memeriksa" : "offline";
+            android.text.SpannableString s = new android.text.SpannableString("● " + text);
+            s.setSpan(new android.text.style.ForegroundColorSpan(
+                    state == 1 ? Palette.success : state == 0 ? Palette.warning : Palette.danger), 0, 1, 0);
+            tvStatusPing.setText(s);
+            return;
+        }
         boolean sidebar = !tvTopMenu && TvFocusHelper.isTv(this) && layoutTvSidebar != null;
         if (!tvTopMenu && !(sidebar && isTvSidebarExpanded)) {
             tvStatusPing.setVisibility(View.GONE);
@@ -1564,6 +1579,10 @@ public class MainActivity extends Activity {
         if (btnHeaderSearch != null) btnHeaderSearch.setOnClickListener(v -> {
             HapticHelper.performTick(v);
             if (layoutSearchBox == null) return;
+            if (tablet) { // kolom cari selalu tampil
+                activateSearchInput();
+                return;
+            }
             boolean show = layoutSearchBox.getVisibility() != View.VISIBLE;
             layoutSearchBox.setVisibility(show ? View.VISIBLE : View.GONE);
             if (show) activateSearchInput();
@@ -1595,7 +1614,7 @@ public class MainActivity extends Activity {
     private void enterSelectionMode(JSONObject first) {
         adapter.setSelectionMode(true, first);
         if (layoutSelectActions != null) layoutSelectActions.setVisibility(View.VISIBLE);
-        if (layoutTabsSegmented != null) layoutTabsSegmented.setVisibility(View.GONE);
+        if (layoutTabsSegmented != null && !tablet) layoutTabsSegmented.setVisibility(View.GONE);
         updatePhoneHeader();
     }
 
@@ -1611,6 +1630,10 @@ public class MainActivity extends Activity {
     private void updatePhoneHeader() {
         if (tvAppLogo == null) return;
         boolean selecting = adapter != null && adapter.isSelectionMode();
+        if (tablet) {
+            updateTabletHeader(selecting);
+            return;
+        }
         if (selecting) {
             int n = adapter.getSelectedItems().size();
             tvAppLogo.setText(n + " dipilih");
@@ -1639,6 +1662,92 @@ public class MainActivity extends Activity {
         if (btnSelectAll != null) btnSelectAll.setVisibility(selecting ? View.VISIBLE : View.GONE);
     }
 
+    /** Tablet: judul dan kolom cari di atas, baris chip di bawahnya, Cari dan Menu di nav rail. */
+    private void updateTabletHeader(boolean selecting) {
+        boolean home = "beranda".equals(currentView), cari = "cari".equals(currentView);
+        boolean jadwal = "jadwal".equals(currentView);
+        int n = selecting ? adapter.getSelectedItems().size() : 0;
+        tvAppLogo.setText(selecting ? n + " dipilih" : cari ? "Cari" : getTabTitleString(getActiveTabButton()));
+        tvAppLogo.setTextSize(TypedValue.COMPLEX_UNIT_SP, selecting ? 22 : 24);
+        tvAppLogo.setCompoundDrawablesRelativeWithIntrinsicBounds(selecting ? R.drawable.ic_ph_close : 0, 0, 0, 0);
+        tvAppLogo.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(Palette.text));
+        tvAppLogo.setCompoundDrawablePadding(dpToPx(16));
+        layoutTvBrand.setVisibility(home ? View.GONE : View.VISIBLE);
+        tvStatusPing.setVisibility(home ? View.VISIBLE : View.GONE);
+        layoutSearchBox.setVisibility(selecting ? View.GONE : View.VISIBLE);
+        // Di layar tegak kolom cari menyempit supaya judul halaman tetap muat.
+        layoutSearchBox.getLayoutParams().width = dpToPx(Math.min(400, TabletUi.contentWidthDp(this) - 180));
+        if (btnSelectAll != null) btnSelectAll.setVisibility(selecting ? View.VISIBLE : View.GONE);
+        if (btnSelectDelete != null) {
+            btnSelectDelete.setText(n > 0 ? "Hapus (" + n + ")" : "Hapus");
+            btnSelectDelete.setAlpha(n > 0 ? 1f : 0.5f);
+        }
+        ((TextView) findViewById(R.id.tv_tablet_select_count)).setText(n + " judul dipilih");
+        // Baris terakhir kisi tetap bisa digulir ke atas bilah aksi yang melayang.
+        rvGrid.setPadding(rvGrid.getPaddingLeft(), rvGrid.getPaddingTop(), rvGrid.getPaddingRight(), dpToPx(selecting ? 98 : 24));
+
+        TextView result = findViewById(R.id.tv_tablet_result_title);
+        result.setText("Hasil untuk \u201C" + currentSearchQuery + "\u201D");
+        result.setVisibility(cari ? View.VISIBLE : View.GONE);
+        findViewById(R.id.layout_tablet_bar).setVisibility(home ? View.GONE : View.VISIBLE);
+        findViewById(R.id.layout_tablet_schedule).setVisibility(jadwal ? View.VISIBLE : View.GONE);
+        findViewById(R.id.space_tablet_stage).getLayoutParams().height = dpToPx(jadwal ? 10 : home ? 16 : 20);
+        tvItemCount.setVisibility(jadwal ? View.GONE : View.VISIBLE);
+        setTabAppearance((TextView) btnHeaderSearch, cari);
+        setTabAppearance(btnToggleMenu, false);
+    }
+
+    /** Tablet: tanggal di atas daftar Jadwal, misalnya "Kamis, 18 Desember 2026 · 12 judul tayang". */
+    private void updateTabletSchedule(int count) {
+        int i = scheduleDayIndex();
+        java.util.Calendar day = scheduleDate(i);
+        java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("EEEE, d MMMM yyyy", new java.util.Locale("id", "ID"));
+        f.setTimeZone(day.getTimeZone());
+        ((TextView) findViewById(R.id.tv_tablet_schedule_date)).setText(f.format(day.getTime()) + " · " + count + " judul tayang");
+        ((TextView) findViewById(R.id.tv_tablet_schedule_title)).setText(i == todayIndex() ? "Tayang hari ini"
+                : "Tayang hari " + getScheduleDayLabel(SCHEDULE_KEYS[i]));
+    }
+
+    private static final String[] SCHEDULE_KEYS = {"monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"};
+
+    private static java.util.Calendar wib() {
+        return java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Jakarta"));
+    }
+
+    /** 0 = Senin, menurut WIB seperti backend. */
+    private static int todayIndex() {
+        return (wib().get(java.util.Calendar.DAY_OF_WEEK) + 5) % 7;
+    }
+
+    /** Hari yang sedang ditampilkan di Jadwal, 0 = Senin. */
+    private int scheduleDayIndex() {
+        int i = java.util.Arrays.asList(SCHEDULE_KEYS).indexOf(currentScheduleDay);
+        if (i >= 0) return i;
+        int shift = "yesterday".equals(currentScheduleDay) ? 6 : "tomorrow".equals(currentScheduleDay) ? 1 : 0;
+        return (todayIndex() + shift) % 7;
+    }
+
+    /** Tanggal hari ke-i di minggu berjalan. */
+    private static java.util.Calendar scheduleDate(int i) {
+        java.util.Calendar c = wib();
+        c.add(java.util.Calendar.DAY_OF_MONTH, i - todayIndex());
+        return c;
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (!tablet) return;
+        ((GridLayoutManager) rvGrid.getLayoutManager()).setSpanCount(TabletUi.columns(this));
+        adapter.notifyDataSetChanged();
+        if (tvHome != null) tvHome.resize();
+        updateTabButtons();
+        if (tabletMenu != null) {
+            tabletMenu.dismiss();
+            showCommandHelpDialog();
+        }
+    }
+
     /** Koleksi = kontrol segmen selebar layar; Jelajah/Jadwal = deret chip bergeser. */
     private void stylePhoneChipRow(boolean koleksi) {
         if (!(layoutScheduleDays instanceof HorizontalScrollView)) return;
@@ -1651,6 +1760,25 @@ public class MainActivity extends Activity {
         if (!group.equals(phoneChipGroup)) {
             phoneChipGroup = group;
             if (!"jadwal".equals(group)) hsv.post(() -> hsv.scrollTo(0, 0));
+        }
+        if (tablet) {
+            // Figma Tablet: segmen Koleksi 420dp di kiri, jumlah judul di kanan; chip dan kartu hari mengisi sisa baris.
+            boolean fill = koleksi || "jadwal".equals(group);
+            hsv.setFillViewport(fill);
+            LinearLayout.LayoutParams hlp = (LinearLayout.LayoutParams) hsv.getLayoutParams();
+            hlp.width = koleksi ? dpToPx(Math.min(420, TabletUi.contentWidthDp(this) - 170)) : 0;
+            hlp.weight = koleksi ? 0 : 1;
+            hsv.setLayoutParams(hlp);
+            View count = findViewById(R.id.layout_section_header);
+            LinearLayout.LayoutParams clp = (LinearLayout.LayoutParams) count.getLayoutParams();
+            clp.width = koleksi ? 0 : ViewGroup.LayoutParams.WRAP_CONTENT;
+            clp.weight = koleksi ? 1 : 0;
+            count.setLayoutParams(clp);
+            ((LinearLayout) count).setGravity(Gravity.CENTER_VERTICAL | Gravity.END);
+            int p = koleksi ? dpToPx(4) : 0;
+            row.setBackgroundResource(koleksi ? R.drawable.bg_tablet_segment : 0);
+            row.setPadding(p, p, p, p);
+            return;
         }
         if (koleksi) {
             row.setBackgroundResource(R.drawable.bg_ph_segment);
@@ -1674,10 +1802,10 @@ public class MainActivity extends Activity {
         if (koleksi) {
             lp.width = 0;
             lp.weight = 1;
-            lp.height = dpToPx(38);
+            lp.height = dpToPx(tablet ? 40 : 38);
             lp.setMarginEnd(0);
             chip.setLayoutParams(lp);
-            chip.setBackgroundResource(active ? R.drawable.bg_ph_segment_active : 0);
+            chip.setBackgroundResource(!active ? 0 : tablet ? R.drawable.bg_tablet_segment_active : R.drawable.bg_ph_segment_active);
             chip.setTextColor(active ? Palette.text : Palette.textMuted);
             chip.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0);
             chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
@@ -2093,7 +2221,7 @@ public class MainActivity extends Activity {
             exitSelectionMode();
             return;
         }
-        if (phoneKit && layoutSearchBox != null && layoutSearchBox.getVisibility() == View.VISIBLE
+        if (phoneKit && !tablet && layoutSearchBox != null && layoutSearchBox.getVisibility() == View.VISIBLE
                 && !"cari".equals(currentView)) {
             if (etSearch != null) etSearch.clearFocus();
             hideKeyboard();
@@ -2235,7 +2363,8 @@ public class MainActivity extends Activity {
         if (layoutActiveFilter == null || tvActiveFilterLabel == null) return;
         if (phoneKit) {
             // HP: genre, tahun dan koleksi sudah tampil di chip/segmen; bilah hanya untuk cari & filter katalog.
-            boolean cari = "cari".equals(currentView);
+            // Tablet: hasil cari sudah punya judul sendiri di baris chip.
+            boolean cari = "cari".equals(currentView) && !tablet;
             boolean kat = "katalog".equals(currentView) && isCatalogFilterActive();
             layoutActiveFilter.setVisibility(cari || kat ? View.VISIBLE : View.GONE);
             if (cari) tvActiveFilterLabel.setText("Hasil cari \u201C" + currentSearchQuery + "\u201D");
@@ -2281,8 +2410,10 @@ public class MainActivity extends Activity {
     private void resetFiltersToTab(String targetTab) {
         if (phoneKit) {
             exitSelectionMode();
+            if (tabletMenu != null) tabletMenu.dismiss();
             if (layoutSearchBox != null && !"cari".equals(targetTab)) {
-                layoutSearchBox.setVisibility(View.GONE);
+                if (tablet) etSearch.clearFocus();
+                else layoutSearchBox.setVisibility(View.GONE);
                 hideKeyboard();
             }
         }
@@ -3004,7 +3135,8 @@ public class MainActivity extends Activity {
                     tvBadge.setTextColor(isEnabled ? Palette.accent : Palette.textMuted);
                 }
                 if (tvDesc != null) {
-                    tvDesc.setText("Getaran saat menyentuh tombol. Getar ikut adegan: :haptic scene");
+                    tvDesc.setText(tablet ? "Getaran saat menyentuh tombol"
+                            : "Getaran saat menyentuh tombol. Getar ikut adegan: :haptic scene");
                 }
             };
             updateHapticUI.run();
@@ -3132,6 +3264,7 @@ public class MainActivity extends Activity {
         }
         if (TvFocusHelper.isTv(this)) restyleTvMenu(dialog);
         addSourceChips(dialog);
+        if (tablet) setupTabletMenu(dialog);
 
         dialog.show();
     }
@@ -3188,6 +3321,204 @@ public class MainActivity extends Activity {
         }
         View first = items.get(R.id.cmd_item_amoled);
         if (first != null) first.requestFocus();
+    }
+
+    /**
+     * Menu tablet (Figma Tablet): halaman dua kolom di kanan nav rail, bukan dialog di tengah. Nav rail tetap
+     * bisa disentuh; memilih tab lain menutup halaman ini. Baris dan perilakunya sama dengan Menu HP.
+     */
+    private void setupTabletMenu(Dialog dialog) {
+        ViewGroup list = dialog.findViewById(R.id.layout_menu_items);
+        Window window = dialog.getWindow();
+        if (list == null || window == null) return;
+        int rail = dpToPx(TabletUi.RAIL_DP), edge = dpToPx(TabletUi.EDGE_DP);
+        window.setBackgroundDrawable(new ColorDrawable(Palette.bgRoot));
+        window.setGravity(Gravity.END | Gravity.TOP);
+        window.setLayout(getResources().getDisplayMetrics().widthPixels - rail, ViewGroup.LayoutParams.MATCH_PARENT);
+        window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        window.addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL);
+        window.setWindowAnimations(0); // berpindah halaman seperti tab lain
+        dialog.setCanceledOnTouchOutside(false);
+        tabletMenu = dialog;
+        dialog.setOnDismissListener(d -> {
+            tabletMenu = null;
+            updateTabButtons();
+        });
+        for (TextView t : navTabs()) setTabAppearance(t, false);
+        setTabAppearance((TextView) btnHeaderSearch, false);
+        setTabAppearance(btnToggleMenu, true);
+
+        View root = ((ViewGroup) dialog.findViewById(android.R.id.content)).getChildAt(0);
+        root.setBackground(null);
+        root.setPadding(edge, dpToPx(12), edge, 0);
+        View close = dialog.findViewById(R.id.btn_close_help_dialog);
+        ViewGroup header = (ViewGroup) close.getParent();
+        close.setVisibility(View.GONE);
+        TextView title = (TextView) header.getChildAt(0);
+        title.setTextSize(24);
+        title.setGravity(Gravity.CENTER_VERTICAL);
+        title.getLayoutParams().height = dpToPx(48);
+        dialog.findViewById(R.id.tv_menu_subtitle).setVisibility(View.GONE);
+        View scroll = (View) list.getParent(); // 360dp di dialog HP; di sini setinggi layar
+        scroll.getLayoutParams().height = ViewGroup.LayoutParams.MATCH_PARENT;
+        scroll.setVerticalScrollBarEnabled(false);
+
+        View source = list.findViewWithTag("source_chips");
+        String version = "";
+        try {
+            version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception ignored) {}
+
+        int[][] tampilan = {{R.id.cmd_item_amoled, R.drawable.ic_tablet_theme}, {R.id.cmd_item_accent, R.drawable.ic_tablet_accent},
+                {R.id.cmd_item_haptic, R.drawable.ic_tablet_vibrate}};
+        int[][] aplikasi = {{R.id.cmd_item_update, R.drawable.ic_ph_download}, {R.id.cmd_item_safemode, R.drawable.ic_tablet_lock}};
+        int[][] tontonan = {{R.id.cmd_item_season, R.drawable.ic_ph_calendar}, {R.id.cmd_item_clear, R.drawable.ic_ph_filter}};
+        int[][] ai = {{R.id.cmd_item_ai, R.drawable.ic_tablet_translate}, {R.id.cmd_item_logs, R.drawable.ic_tablet_log}};
+        int[][] perangkat = {{R.id.cmd_item_sync, R.drawable.ic_tablet_sync}};
+        int[][] jaringan = {{R.id.cmd_item_ping, R.drawable.ic_tablet_server}};
+        java.util.Map<Integer, View> items = new java.util.HashMap<>();
+        for (int[][] g : new int[][][]{tampilan, aplikasi, tontonan, ai, perangkat, jaringan}) {
+            for (int[] it : g) items.put(it[0], dialog.findViewById(it[0]));
+        }
+        list.removeAllViews();
+        LinearLayout columns = new LinearLayout(this);
+        columns.setBaselineAligned(false);
+        boolean two = TabletUi.contentWidthDp(this) >= 700;
+        columns.setOrientation(two ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        LinearLayout left = new LinearLayout(this), right = new LinearLayout(this);
+        for (LinearLayout c : new LinearLayout[]{left, right}) {
+            c.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(two ? 0 : ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT, two ? 1 : 0);
+            if (two && c == left) lp.setMarginEnd(dpToPx(32));
+            columns.addView(c, lp);
+        }
+        list.addView(columns, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        addTabletMenuGroup(left, "Tampilan", tampilan, items);
+        addTabletMenuGroup(left, "Aplikasi", aplikasi, items);
+        addTabletMenuGroup(left, "Tontonan", tontonan, items);
+        addTabletMenuGroup(right, "Terjemahan AI", ai, items);
+        addTabletMenuGroup(right, "Perangkat", perangkat, items);
+        addTabletMenuGroup(right, "Jaringan", jaringan, items);
+        if (source != null) {
+            // Judul dan keterangannya segaris dengan grup lain.
+            TextView heading = (TextView) ((ViewGroup) source).getChildAt(0);
+            heading.setTextSize(13);
+            heading.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+            heading.setPadding(0, dpToPx(8), 0, dpToPx(8));
+            View note = ((ViewGroup) source).getChildAt(((ViewGroup) source).getChildCount() - 1);
+            note.setPadding(0, note.getPaddingTop(), 0, note.getPaddingBottom());
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = dpToPx(12);
+            right.addView(source, lp);
+        }
+        TextView foot = new TextView(this);
+        foot.setText("KitsuneTV " + version + " · lokal di perangkat ini");
+        foot.setTypeface(android.graphics.Typeface.MONOSPACE);
+        foot.setTextSize(12);
+        foot.setTextColor(Palette.textHint);
+        foot.setPadding(0, dpToPx(20), 0, dpToPx(24));
+        (two ? left : right).addView(foot);
+        addAccentDots(dialog, items.get(R.id.cmd_item_accent));
+    }
+
+    /** Judul grup lalu satu kartu berisi barisnya, dipisah garis tipis. */
+    private void addTabletMenuGroup(LinearLayout column, String title, int[][] group, java.util.Map<Integer, View> items) {
+        TextView h = new TextView(this);
+        h.setText(title);
+        h.setTextColor(Palette.textMuted);
+        h.setTextSize(13);
+        h.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+        h.setPadding(0, dpToPx(20), 0, dpToPx(8));
+        column.addView(h);
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackgroundResource(R.drawable.bg_tablet_card);
+        card.setPadding(dpToPx(1), dpToPx(1), dpToPx(1), dpToPx(1));
+        TabletUi.round(card, 16);
+        column.addView(card, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        int indent = dpToPx(34); // lebar ikon + jaraknya
+        for (int[] it : group) {
+            View item = items.get(it[0]);
+            if (!(item instanceof LinearLayout)) continue;
+            if (card.getChildCount() > 0) {
+                View line = new View(this);
+                line.setBackgroundColor(Palette.border);
+                LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(1));
+                llp.setMargins(dpToPx(54), 0, dpToPx(20), 0);
+                card.addView(line, llp);
+            }
+            TypedValue ripple = new TypedValue();
+            getTheme().resolveAttribute(android.R.attr.selectableItemBackground, ripple, true);
+            item.setBackgroundResource(ripple.resourceId);
+            item.setPadding(dpToPx(20), dpToPx(10), dpToPx(20), dpToPx(10));
+            item.setMinimumHeight(dpToPx(56));
+            ((LinearLayout) item).setGravity(Gravity.CENTER_VERTICAL);
+            ((ViewGroup.MarginLayoutParams) item.getLayoutParams()).bottomMargin = 0;
+            List<TextView> tvs = new ArrayList<>();
+            collectTextViews(item, tvs);
+            for (int i = 0; i < tvs.size(); i++) {
+                TextView t = tvs.get(i);
+                String text = t.getText().toString();
+                if (i == 0) {
+                    Drawable d = ContextCompat.getDrawable(this, it[1]);
+                    if (d != null) {
+                        d = d.mutate();
+                        d.setBounds(0, 0, dpToPx(20), dpToPx(20));
+                        d.setTint(Palette.textMuted);
+                        t.setCompoundDrawablesRelative(d, null, null, null);
+                    }
+                    t.setCompoundDrawablePadding(dpToPx(14));
+                    t.setTextSize(15);
+                } else if (text.startsWith(":")) {
+                    t.setVisibility(View.GONE); // perintah terminal
+                } else if (t.getParent() == item) {
+                    t.setPadding(indent, 0, 0, 0); // keterangan sejajar judul
+                    t.setTextSize(12);
+                } else {
+                    t.setTypeface(null, android.graphics.Typeface.NORMAL);
+                    t.setTextSize(14);
+                }
+            }
+            card.addView(item);
+        }
+    }
+
+    /** Tablet: warna aksen dipilih langsung dari titik warnanya, tidak berputar satu per satu. */
+    private void addAccentDots(Dialog dialog, View row) {
+        View badge = dialog.findViewById(R.id.tv_accent_badge);
+        if (badge == null || row == null) return;
+        SharedPreferences sp = getSharedPreferences(Palette.PREFS, MODE_PRIVATE);
+        int current = Palette.accentIndex(sp);
+        LinearLayout line = (LinearLayout) badge.getParent();
+        badge.setVisibility(View.GONE);
+        row.setClickable(false);
+        row.setFocusable(false);
+        for (int i = 0; i < Palette.ACCENT_KEYS.length; i++) {
+            String key = Palette.ACCENT_KEYS[i];
+            android.graphics.drawable.GradientDrawable dot = new android.graphics.drawable.GradientDrawable();
+            dot.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            dot.setColor(Palette.accentColor(this, i));
+            dot.setSize(dpToPx(16), dpToPx(16));
+            android.graphics.drawable.GradientDrawable ring = new android.graphics.drawable.GradientDrawable();
+            ring.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            if (i == current) ring.setStroke(dpToPx(2), Palette.text);
+            ImageView v = new ImageView(this);
+            v.setImageDrawable(dot);
+            v.setScaleType(ImageView.ScaleType.CENTER);
+            v.setBackground(new android.graphics.drawable.InsetDrawable(ring, dpToPx(9), dpToPx(11), dpToPx(9), dpToPx(11)));
+            v.setPadding(0, 0, 0, 0);
+            v.setSelected(i == current);
+            v.setContentDescription("Warna aksen " + Palette.ACCENT_LABELS[i]);
+            v.setOnClickListener(x -> {
+                if (x.isSelected()) return;
+                sp.edit().putString(Palette.KEY_ACCENT, key).apply();
+                dialog.dismiss();
+                recreate();
+            });
+            line.addView(v, new LinearLayout.LayoutParams(dpToPx(44), dpToPx(48)));
+        }
     }
 
     private void addTvMenuGroup(ViewGroup list, String title, int[][] group, java.util.Map<Integer, View> items, boolean firstGroup) {
@@ -4354,7 +4685,8 @@ public class MainActivity extends Activity {
         if (phoneKit) {
             // Navigasi bawah HP: ikon 20dp di atas label 11sp, aktif = aksen.
             int c = active ? Palette.accent : Palette.textMuted;
-            tab.setBackground(null);
+            if (tablet) tab.setSelected(active); // pil di belakang ikon dari bg_tablet_nav_item
+            else tab.setBackground(null);
             tab.setTextColor(c);
             tab.setCompoundDrawableTintList(android.content.res.ColorStateList.valueOf(c));
             tab.setTypeface(android.graphics.Typeface.create(active ? "sans-serif-medium" : "sans-serif",
@@ -4511,7 +4843,9 @@ public class MainActivity extends Activity {
             TextView chip = chips[i];
             if (chip == null) continue;
             boolean isActive = keys[i].equalsIgnoreCase(activeKey);
-            if (phoneKit) {
+            if (tablet) {
+                styleTabletDay(chip, i, i == scheduleDayIndex());
+            } else if (phoneKit) {
                 chip.setBackgroundResource(isActive ? R.drawable.bg_ph_chip_active : R.drawable.bg_ph_chip);
                 chip.setTextColor(isActive ? Palette.bgRoot : Palette.textSecondary);
             } else {
@@ -4528,6 +4862,34 @@ public class MainActivity extends Activity {
                 ((HorizontalScrollView) layoutScheduleDays).smoothScrollTo(Math.max(0, scrollX), 0);
             });
         }
+    }
+
+    /** Kartu hari di tablet: "Kam" di atas tanggalnya, tujuh kartu sama lebar. */
+    private void styleTabletDay(TextView chip, int index, boolean active) {
+        java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("d MMM", new java.util.Locale("id", "ID"));
+        java.util.Calendar day = scheduleDate(index);
+        f.setTimeZone(day.getTimeZone());
+        String name = getScheduleDayLabel(SCHEDULE_KEYS[index]).substring(0, 3);
+        SpannableString s = new SpannableString(name + "\n" + f.format(day.getTime()));
+        int at = name.length() + 1;
+        s.setSpan(new android.text.style.TypefaceSpan("monospace"), at, s.length(), 0);
+        s.setSpan(new android.text.style.RelativeSizeSpan(0.92f), at, s.length(), 0);
+        s.setSpan(new android.text.style.ForegroundColorSpan(active ? Palette.accent : Palette.textMuted), at, s.length(), 0);
+        chip.setText(s);
+        chip.setMaxLines(2);
+        chip.setSelected(active); // dibacakan pembaca layar
+        chip.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        chip.setLineSpacing(dpToPx(2), 1f);
+        chip.setTextColor(active ? Palette.accent : Palette.textSecondary);
+        chip.setBackgroundResource(active ? R.drawable.bg_tablet_day_active : R.drawable.bg_tablet_day);
+        int pad = dpToPx(TabletUi.contentWidthDp(this) >= 700 ? 14 : 8);
+        chip.setPadding(pad, 0, pad, 0);
+        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) chip.getLayoutParams();
+        lp.width = 0;
+        lp.weight = 1;
+        lp.height = dpToPx(52);
+        lp.setMarginEnd(index < 6 ? dpToPx(8) : 0);
+        chip.setLayoutParams(lp);
     }
 
     private String getScheduleDayLabel(String key) {
@@ -4565,6 +4927,7 @@ public class MainActivity extends Activity {
 
     private void activateSearchInput() {
         if (etSearch == null) return;
+        if (tabletMenu != null) tabletMenu.dismiss();
         etSearch.setFocusable(true);
         etSearch.setFocusableInTouchMode(true);
         etSearch.requestFocus();
@@ -4833,7 +5196,7 @@ public class MainActivity extends Activity {
                             if (layoutEmptyState != null) {
                                 layoutEmptyState.setVisibility(View.VISIBLE);
                                 if (rvGrid != null) rvGrid.setVisibility(View.GONE);
-                                tvEmptyTitle.setText("Gagal Memuat Data");
+                                tvEmptyTitle.setText("Gagal memuat data");
                                 tvEmptyDesc.setText(err);
                             }
                         }
@@ -5009,6 +5372,12 @@ public class MainActivity extends Activity {
         tvItemCount.setText(count + " judul" + (koleksiEdit && count > 0 && TvFocusHelper.isTv(this) ? " · tahan OK untuk opsi" : "")
                 + (ctx.isEmpty() ? "" : (phoneKit && koleksi ? " " : " · ") + ctx));
         adapter.setOptionsEnabled(koleksiEdit);
+        if (tablet) {
+            boolean jadwal = "jadwal".equals(currentView);
+            adapter.setRowLayout(jadwal ? R.layout.item_tablet_schedule : 0);
+            adapter.setTopResult("cari".equals(currentView) && currentPage == 1);
+            if (jadwal) updateTabletSchedule(count);
+        }
         adapter.setData(list);
         boolean canNext;
         if (hasPagingInfo) {
@@ -5057,20 +5426,20 @@ public class MainActivity extends Activity {
             if (layoutEmptyState != null) {
                 layoutEmptyState.setVisibility(View.VISIBLE);
                 if ("riwayat".equals(currentView)) {
-                    tvEmptyTitle.setText("Belum Ada Riwayat Tontonan");
+                    tvEmptyTitle.setText("Belum ada riwayat tontonan");
                     tvEmptyDesc.setText("Anime yang Anda tonton akan otomatis tercatat di sini.");
                 } else if ("favorit".equals(currentView)) {
-                    tvEmptyTitle.setText("Belum Ada Anime Favorit");
+                    tvEmptyTitle.setText("Belum ada anime favorit");
                     tvEmptyDesc.setText("Tandai anime favorit Anda dengan menekan tombol + Favorit pada halaman detail.");
                 } else if ("ditonton".equals(currentView)) {
                     tvEmptyTitle.setText("Belum ada yang selesai ditonton");
                     tvEmptyDesc.setText("Episode yang kamu tonton sampai habis akan tercatat di sini.");
                 } else if ("jadwal".equals(currentView)) {
                     String dayLabel = getScheduleDayLabel(currentScheduleDay);
-                    tvEmptyTitle.setText("Tidak Ada Jadwal Rilis");
+                    tvEmptyTitle.setText("Tidak ada jadwal rilis");
                     tvEmptyDesc.setText("Tidak ada rilis anime untuk hari " + dayLabel + " yang tersedia di aplikasi.");
                 } else {
-                    tvEmptyTitle.setText("Tidak Ada Anime Ditemukan");
+                    tvEmptyTitle.setText("Tidak ada anime ditemukan");
                     tvEmptyDesc.setText("Tidak ada judul anime yang cocok dengan filter atau pencarian ini.");
                 }
             }
