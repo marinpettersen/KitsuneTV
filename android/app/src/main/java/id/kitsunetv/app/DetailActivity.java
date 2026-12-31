@@ -808,6 +808,8 @@ public class DetailActivity extends Activity {
         }).start();
 
         Intent intent = new Intent(DetailActivity.this, PlayerActivity.class);
+        // Ketukan ganda: permintaan kedua jatuh ke pemutar yang sudah terbuka, bukan membuka satu lagi.
+        intent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
         intent.putExtra("slug", slug);
         intent.putExtra("ep", ep);
         intent.putExtra("mode", mode != null ? mode : "sub");
