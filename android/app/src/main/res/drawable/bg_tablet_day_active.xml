@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Tablet: kartu hari terpilih di Jadwal. -->
+<!-- HP dan tablet: kartu hari terpilih di Jadwal. -->
 <ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#22808080">
     <item>
         <shape android:shape="rectangle">

@@ -1753,7 +1753,7 @@ public class MainActivity extends Activity {
         if (!(layoutScheduleDays instanceof HorizontalScrollView)) return;
         HorizontalScrollView hsv = (HorizontalScrollView) layoutScheduleDays;
         LinearLayout row = (LinearLayout) hsv.getChildAt(0);
-        hsv.setFillViewport(koleksi);
+        hsv.setFillViewport(koleksi || "jadwal".equals(currentView)); // tujuh kartu hari mengisi lebar layar
         // Pindah grup (Jadwal -> Jelajah, dst.): mulai dari chip pertama, bukan posisi geser
         // dari grup sebelumnya. Di dalam grup yang sama posisi geser dibiarkan.
         String group = koleksi ? "koleksi" : "jadwal".equals(currentView) ? "jadwal" : "jelajah";
@@ -4843,11 +4843,8 @@ public class MainActivity extends Activity {
             TextView chip = chips[i];
             if (chip == null) continue;
             boolean isActive = keys[i].equalsIgnoreCase(activeKey);
-            if (tablet) {
-                styleTabletDay(chip, i, i == scheduleDayIndex());
-            } else if (phoneKit) {
-                chip.setBackgroundResource(isActive ? R.drawable.bg_ph_chip_active : R.drawable.bg_ph_chip);
-                chip.setTextColor(isActive ? Palette.bgRoot : Palette.textSecondary);
+            if (phoneKit) {
+                styleDayCard(chip, i, i == scheduleDayIndex());
             } else {
                 chip.setBackgroundResource(isActive ? R.drawable.bg_tab_active : R.drawable.bg_header_button);
                 chip.setTextColor(isActive ? Palette.text : Palette.textMuted);
@@ -4864,31 +4861,41 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Kartu hari di tablet: "Kam" di atas tanggalnya, tujuh kartu sama lebar. */
-    private void styleTabletDay(TextView chip, int index, boolean active) {
-        java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("d MMM", new java.util.Locale("id", "ID"));
+    /** Kartu hari di HP dan tablet: "Kam" di atas tanggalnya, tujuh kartu sama lebar. */
+    private void styleDayCard(TextView chip, int index, boolean active) {
+        java.util.Locale id = new java.util.Locale("id", "ID");
+        java.text.SimpleDateFormat f = new java.text.SimpleDateFormat(tablet ? "d MMM" : "d", id);
+        java.text.SimpleDateFormat spoken = new java.text.SimpleDateFormat("EEEE, d MMMM", id);
         java.util.Calendar day = scheduleDate(index);
         f.setTimeZone(day.getTimeZone());
+        spoken.setTimeZone(day.getTimeZone());
         String name = getScheduleDayLabel(SCHEDULE_KEYS[index]).substring(0, 3);
         SpannableString s = new SpannableString(name + "\n" + f.format(day.getTime()));
         int at = name.length() + 1;
         s.setSpan(new android.text.style.TypefaceSpan("monospace"), at, s.length(), 0);
-        s.setSpan(new android.text.style.RelativeSizeSpan(0.92f), at, s.length(), 0);
-        s.setSpan(new android.text.style.ForegroundColorSpan(active ? Palette.accentText : Palette.textMuted), at, s.length(), 0);
+        // Tablet menonjolkan nama hari, HP menonjolkan tanggalnya (Figma).
+        s.setSpan(new android.text.style.RelativeSizeSpan(tablet ? 0.92f : 1.36f), at, s.length(), 0);
+        s.setSpan(new android.text.style.ForegroundColorSpan(active ? Palette.accentText : Palette.textMuted),
+                tablet ? at : 0, tablet ? s.length() : at, 0);
         chip.setText(s);
+        chip.setContentDescription(spoken.format(day.getTime()));
         chip.setMaxLines(2);
         chip.setSelected(active); // dibacakan pembaca layar
-        chip.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        chip.setGravity(tablet ? Gravity.CENTER_VERTICAL | Gravity.START : Gravity.CENTER);
         chip.setLineSpacing(dpToPx(2), 1f);
-        chip.setTextColor(active ? Palette.accentText : Palette.textSecondary);
+        chip.setTextColor(active ? Palette.accentText : tablet ? Palette.textSecondary : Palette.text);
         chip.setBackgroundResource(active ? R.drawable.bg_tablet_day_active : R.drawable.bg_tablet_day);
-        int pad = dpToPx(TabletUi.contentWidthDp(this) >= 700 ? 14 : 8);
+        int pad = !tablet ? 0 : dpToPx(TabletUi.contentWidthDp(this) >= 700 ? 14 : 8);
         chip.setPadding(pad, 0, pad, 0);
         LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) chip.getLayoutParams();
         lp.width = 0;
         lp.weight = 1;
-        lp.height = dpToPx(52);
-        lp.setMarginEnd(index < 6 ? dpToPx(8) : 0);
+        lp.height = tablet ? dpToPx(52) : ViewGroup.LayoutParams.WRAP_CONTENT;
+        lp.setMarginEnd(index < 6 ? dpToPx(tablet ? 8 : 4) : 0);
+        if (!tablet) {
+            chip.setTextSize(11);
+            chip.setMinHeight(dpToPx(56)); // ikut memanjang saat huruf sistem diperbesar
+        }
         chip.setLayoutParams(lp);
     }
 
