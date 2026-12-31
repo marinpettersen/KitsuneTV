@@ -13,18 +13,18 @@
     "#1": {
       "0000": {
         "fixed": {
-          "file_version": "0.1.1.0",
-          "product_version": "0.1.1.0"
+          "file_version": "0.1.2.0",
+          "product_version": "0.1.2.0"
         },
         "info": {
           "0409": {
             "CompanyName": "KitsuneTV",
             "FileDescription": "KitsuneTV - Nonton Santai di Lokal",
-            "FileVersion": "0.1.1.0",
+            "FileVersion": "0.1.2.0",
             "InternalName": "Kitsune.exe",
             "OriginalFilename": "Kitsune.exe",
             "ProductName": "KitsuneTV",
-            "ProductVersion": "0.1.1.0"
+            "ProductVersion": "0.1.2.0"
           }
         }
       }
