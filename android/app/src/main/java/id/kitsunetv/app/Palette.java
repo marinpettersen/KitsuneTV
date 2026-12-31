@@ -33,6 +33,8 @@ final class Palette {
 
     static boolean light = false;
     static int accent = 0xFFE8A25C;
+    /** Aksen untuk teks dan ikon: lebih gelap dari {@link #accent} di tema Terang supaya terbaca. */
+    static int accentText = 0xFFE8A25C;
     static int bgRoot = 0xFF101012;
     static int surface = 0xFF17171A;
     static int surfaceElevated = 0xFF1E1E22;
@@ -98,7 +100,7 @@ final class Palette {
                 R.attr.kitAccent, R.attr.kitBgRoot, R.attr.kitSurface, R.attr.kitSurfaceElevated, R.attr.kitBorder,
                 R.attr.kitText, R.attr.kitTextSecondary, R.attr.kitTextMuted, R.attr.kitTextHint,
                 R.attr.kitSuccess, R.attr.kitDanger, R.attr.kitOnAccent,
-                R.attr.kitWarning, R.attr.kitGlass, R.attr.kitGlassStroke});
+                R.attr.kitWarning, R.attr.kitGlass, R.attr.kitGlassStroke, R.attr.kitAccentText});
         accent = t.getColor(0, accent);
         bgRoot = t.getColor(1, bgRoot);
         surface = t.getColor(2, surface);
@@ -114,6 +116,7 @@ final class Palette {
         warning = t.getColor(12, warning);
         glass = t.getColor(13, glass);
         glassStroke = t.getColor(14, glassStroke);
+        accentText = t.getColor(15, accent);
         t.recycle();
         // Latar terang = luminans tinggi.
         light = ((bgRoot >> 16 & 0xFF) + (bgRoot >> 8 & 0xFF) + (bgRoot & 0xFF)) > 384;

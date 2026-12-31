@@ -9,6 +9,7 @@
         <item name="kitGlass">#26FFFFFF</item>
         <item name="kitGlassStroke">#33FFFFFF</item>
         <item name="kitAccent">#E8A25C</item>
+        <item name="kitAccentText">?attr/kitAccent</item>
         <item name="kitText">#F2F0EC</item>
         <item name="kitTextSecondary">#D6D3CD</item>
         <item name="kitTextMuted">#8E8B86</item>
@@ -96,10 +97,10 @@
     <style name="Accent.Hijau" parent=""><item name="kitAccent">#74C690</item></style>
     <style name="Accent.Ungu" parent=""><item name="kitAccent">#B39AF0</item></style>
     <!-- Aksen versi terang: sedikit lebih gelap agar kontras cukup di latar #F4F3EF -->
-    <style name="Accent.Amber.Light" parent=""><item name="kitAccent">#D0822F</item></style>
-    <style name="Accent.Putih.Light" parent=""><item name="kitAccent">#45433F</item></style>
-    <style name="Accent.Sakura.Light" parent=""><item name="kitAccent">#C9607F</item></style>
-    <style name="Accent.Biru.Light" parent=""><item name="kitAccent">#3F7BC4</item></style>
-    <style name="Accent.Hijau.Light" parent=""><item name="kitAccent">#3E9A5F</item></style>
-    <style name="Accent.Ungu.Light" parent=""><item name="kitAccent">#7E62C9</item></style>
+    <style name="Accent.Amber.Light" parent=""><item name="kitAccent">#D0822F</item><item name="kitAccentText">#945610</item></style>
+    <style name="Accent.Putih.Light" parent=""><item name="kitAccent">#45433F</item><item name="kitAccentText">#45433F</item></style>
+    <style name="Accent.Sakura.Light" parent=""><item name="kitAccent">#C9607F</item><item name="kitAccentText">#A8395A</item></style>
+    <style name="Accent.Biru.Light" parent=""><item name="kitAccent">#3F7BC4</item><item name="kitAccentText">#30619C</item></style>
+    <style name="Accent.Hijau.Light" parent=""><item name="kitAccent">#3E9A5F</item><item name="kitAccentText">#2C6E44</item></style>
+    <style name="Accent.Ungu.Light" parent=""><item name="kitAccent">#7E62C9</item><item name="kitAccentText">#6948C0</item></style>
 </resources>

@@ -1838,7 +1838,7 @@ function openPlayer(ep, resumeTime, forceRefresh){
     cur.source=r.data.source||"hianime";
     var picked=r.data.picked||(r.data.variants&&r.data.variants[0])||{q:"HD",url:r.data.master||""};
     var srvText=r.data.server||"";
-    $("pm-meta").innerHTML="ep "+ep+" · "+cur.mode.toUpperCase()+" · "+picked.q+" · <button id='pm-source-btn' class='server-badge' title='Klik untuk switch sumber' style='background:none;border:1px solid rgba(255,255,255,0.25);color:var(--accent);cursor:pointer;border-radius:4px;padding:1px 6px;font:inherit;'>"+esc(srvText)+" ⇄</button> <button id='pm-anipm-btn' class='server-badge' title='Putar lewat embed ani.pm' style='background:none;border:1px solid rgba(255,255,255,0.25);color:inherit;cursor:pointer;border-radius:4px;padding:1px 6px;font:inherit;'>ani.pm</button>"+(r.data.cached?" · cached":" · "+(Date.now()-t0)+"ms");
+    $("pm-meta").innerHTML="ep "+ep+" · "+cur.mode.toUpperCase()+" · "+picked.q+" · <button id='pm-source-btn' class='server-badge' title='Klik untuk switch sumber' style='background:none;border:1px solid rgba(255,255,255,0.25);color:var(--accent-text);cursor:pointer;border-radius:4px;padding:1px 6px;font:inherit;'>"+esc(srvText)+" ⇄</button> <button id='pm-anipm-btn' class='server-badge' title='Putar lewat embed ani.pm' style='background:none;border:1px solid rgba(255,255,255,0.25);color:inherit;cursor:pointer;border-radius:4px;padding:1px 6px;font:inherit;'>ani.pm</button>"+(r.data.cached?" · cached":" · "+(Date.now()-t0)+"ms");
     var apBtn=$("pm-anipm-btn");
     if(apBtn) apBtn.onclick=playViaAnipm;
     var srvBtn=$("pm-source-btn");
@@ -6356,7 +6356,7 @@ function syncAutoSkipUI(state){
   var badge = $("drawer-aniskip-badge");
   if(badge){
     badge.textContent = isEnabled ? "Aktif" : "Mati";
-    badge.style.color = isEnabled ? "#e8a25c" : "";
+    badge.style.color = isEnabled ? "var(--accent-text)" : "";
   }
 }
 function setTranslate(on){

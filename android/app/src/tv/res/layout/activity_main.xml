@@ -688,7 +688,7 @@
                             android:id="@+id/pb_central_loading"
                             android:layout_width="40dp"
                             android:layout_height="40dp"
-                            android:indeterminateTint="@color/text_accent" />
+                            android:indeterminateTint="@color/accent_cyan" />
 
                         <TextView
                             android:id="@+id/tv_loading_label"

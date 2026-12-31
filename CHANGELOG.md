@@ -19,6 +19,8 @@ Format versi menggunakan skema `MAJOR.MINOR.PATCH`:
 - Tampilan tablet di aplikasi Android sesuai desain Figma "Tablet", mode gelap, terang, dan AMOLED, untuk layar dengan lebar terkecil 600dp ke atas. Menu berpindah ke nav rail di kiri; Beranda memakai kartu sorotan lebar dan baris poster yang sejajar; kisi Jelajah dan Koleksi 6 kolom saat mendatar dan 4 kolom saat tegak; Jadwal menjadi daftar dengan jam dan status tayang; hasil cari teratas tampil sebagai kartu besar; Detail dua kolom dengan panel "Mirip dengan ini"; Menu menjadi halaman dua kolom. Tata letak menyesuaikan saat tablet diputar. APK tetap satu untuk HP dan tablet; tampilan HP dan TV tidak berubah. Kontrol pemutar video masih memakai tampilan HP. Fitur baru (MINOR); nomor versi dinaikkan saat rilis berikutnya.
 
 ### Changed
+- Mode terang di semua platform: teks dan ikon berwarna aksen kini lebih gelap supaya terbaca (kontras minimal 4,5:1, sebelumnya sekitar 2,6 sampai 3:1 untuk oranye). Tombol, bilah progres, dan garis fokus tetap memakai warna aksen yang sama. Di Android berlaku untuk keenam pilihan warna aksen. Mode gelap dan AMOLED tidak berubah.
+- HP: Jadwal kini berupa daftar menurut jam tayang, lengkap dengan nomor episode dan status ("Sudah tayang", "Tayang sekarang", atau sisa waktunya), menggantikan kisi poster. Tombol Hapus di Koleksi memakai ikon tempat sampah. Tanpa kenaikan versi tersendiri.
 - HP, tablet, dan TV: judul pesan kosong dan pesan gagal memuat kini memakai huruf kalimat, misalnya "Belum ada anime favorit". Tanpa kenaikan versi tersendiri.
 
 ### Fixed

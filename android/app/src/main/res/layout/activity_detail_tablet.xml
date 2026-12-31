@@ -242,7 +242,7 @@
                                 android:layout_width="16dp"
                                 android:layout_height="16dp"
                                 android:layout_marginStart="10dp"
-                                android:indeterminateTint="@color/text_accent"
+                                android:indeterminateTint="@color/accent_cyan"
                                 android:visibility="gone" />
 
                             <TextView

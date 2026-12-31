@@ -549,7 +549,7 @@ public class AnimeAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
         ImageLoader.load(wideImage(item), h.ivPoster, size.width, size.height);
     }
 
-    /** Baris tablet: Jadwal (punya jam dan status tayang) atau "Mirip dengan ini". */
+    /** Baris selebar layar: Jadwal di HP dan tablet (punya jam dan status tayang) atau "Mirip dengan ini" di tablet. */
     private void bindRow(AnimeViewHolder h, JSONObject item) {
         h.tvTitle.setText(item.optString("title", "Tanpa Judul"));
         ImageLoader.load(largePoster(item), h.ivPoster);

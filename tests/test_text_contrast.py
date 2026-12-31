@@ -52,6 +52,20 @@ def test_android_dim_text_contrast(theme, text, background):
     assert _contrast(tokens[text], tokens[background]) >= 4.5
 
 
+@pytest.mark.parametrize("background", ["bg", "surface", "surface-hover", "surface-active"])
+def test_web_light_accent_text_contrast(background):
+    tokens = _css_tokens('[data-theme="light"]')
+    assert _contrast(tokens["accent-text"], tokens[background]) >= 4.5
+
+
+@pytest.mark.parametrize("name", ["Amber", "Putih", "Sakura", "Biru", "Hijau", "Ungu"])
+@pytest.mark.parametrize("background", ["kitBgRoot", "kitSurface", "kitSurfaceElevated"])
+def test_android_light_accent_text_contrast(name, background):
+    style = re.search(rf'<style name="Accent.{name}.Light".*?</style>', THEMES).group(0)
+    color = re.search(r'"kitAccentText">(#[0-9A-F]{6})', style).group(1)
+    assert _contrast(color, _android_themes()["terang"][background]) >= 4.5
+
+
 def test_palette_default_matches_dark_theme():
     default = re.search(r"int textHint = 0xFF([0-9A-F]{6})", PALETTE).group(1)
     assert f"#{default}" == _android_themes()["gelap"]["kitTextHint"].upper()
