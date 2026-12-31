@@ -72,6 +72,27 @@ public class PhoneRenderTest extends RenderBase {
         ctl.pause().stop().destroy();
     }
 
+    /** Tujuh kartu hari muat selebar layar tanpa digeser, juga dengan huruf sistem 130%. */
+    @Test
+    @Config(qualifiers = "w320dp-h700dp-port-xhdpi", fontScale = 1.3f)
+    public void kartuHariHurufBesar() throws Exception {
+        theme("terang");
+        ActivityController<MainActivity> ctl = Robolectric.buildActivity(MainActivity.class).setup();
+        MainActivity a = ctl.get();
+        settle(5000);
+        click(a, R.id.btn_tab_jadwal);
+        settle(3000);
+        click(a, R.id.btn_day_jumat);
+        settle(3000);
+        shot(a, "terang-jadwal-huruf130");
+        android.widget.TextView jumat = a.findViewById(R.id.btn_day_jumat);
+        org.junit.Assert.assertTrue(jumat.isSelected());
+        org.junit.Assert.assertEquals(2, jumat.getLineCount());
+        org.junit.Assert.assertTrue(((android.view.View) jumat.getParent()).getWidth()
+                <= a.findViewById(R.id.layout_schedule_days).getWidth());
+        ctl.pause().stop().destroy();
+    }
+
     /** Buka pertama: semua baris katalog habis waktu, kerangka tampil, lalu baris terisi tanpa membuka ulang aplikasi. */
     @Test
     @Config(qualifiers = "w360dp-h800dp-port-xhdpi")
