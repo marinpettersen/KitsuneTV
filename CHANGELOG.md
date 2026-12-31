@@ -15,8 +15,12 @@ Format versi menggunakan skema `MAJOR.MINOR.PATCH`:
 
 ## [Unreleased]
 
+## [0.1.2] - 2027-01-01
+
+Versi naik PATCH (0.1.1 ke 0.1.2) atas keputusan pemilik proyek, walaupun rilis ini memuat tampilan tablet yang menurut SemVer seharusnya MINOR.
+
 ### Added
-- Tampilan tablet di aplikasi Android sesuai desain Figma "Tablet", mode gelap, terang, dan AMOLED, untuk layar dengan lebar terkecil 600dp ke atas. Menu berpindah ke nav rail di kiri; Beranda memakai kartu sorotan lebar dan baris poster yang sejajar; kisi Jelajah dan Koleksi 6 kolom saat mendatar dan 4 kolom saat tegak; Jadwal menjadi daftar dengan jam dan status tayang; hasil cari teratas tampil sebagai kartu besar; Detail dua kolom dengan panel "Mirip dengan ini"; Menu menjadi halaman dua kolom. Tata letak menyesuaikan saat tablet diputar. APK tetap satu untuk HP dan tablet; tampilan HP dan TV tidak berubah. Kontrol pemutar video masih memakai tampilan HP. Fitur baru (MINOR); nomor versi dinaikkan saat rilis berikutnya.
+- Tampilan tablet di aplikasi Android sesuai desain Figma "Tablet", mode gelap, terang, dan AMOLED, untuk layar dengan lebar terkecil 600dp ke atas. Menu berpindah ke nav rail di kiri; Beranda memakai kartu sorotan lebar dan baris poster yang sejajar; kisi Jelajah dan Koleksi 6 kolom saat mendatar dan 4 kolom saat tegak; Jadwal menjadi daftar dengan jam dan status tayang; hasil cari teratas tampil sebagai kartu besar; Detail dua kolom dengan panel "Mirip dengan ini"; Menu menjadi halaman dua kolom. Tata letak menyesuaikan saat tablet diputar. APK tetap satu untuk HP dan tablet; tampilan HP dan TV tidak berubah. Fitur baru (MINOR).
 
 ### Changed
 - Tablet: kontrol pemutar video mengikuti desain Figma "Tablet". Saat mendatar, kualitas, kecepatan, subtitle, dan daftar episode ada di baris bawah bersama tombol episode berikutnya; bagian opening dan ending ditandai di bilah waktu; gaya subtitle, pengaturan, dan ganti server ada di kanan atas. Gaya subtitle terbuka sebagai panel di sisi kanan sehingga perubahannya langsung terlihat di video. Tanpa kenaikan versi tersendiri.

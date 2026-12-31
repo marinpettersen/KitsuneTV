@@ -1,6 +1,6 @@
 [package]
 name = "kitsunetv-desktop"
-version = "0.1.1"
+version = "0.1.2"
 description = "KitsuneTV untuk Windows: Tauri membungkus frontend web dan backend Python lokal"
 edition = "2021"
 rust-version = "1.77"
