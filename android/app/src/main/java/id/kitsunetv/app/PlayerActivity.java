@@ -333,6 +333,7 @@ public class PlayerActivity extends Activity {
     private String activeEngine = "os_merge"; // "os_merge" | "ai" | "raw"
     private boolean subEnabled = true;
     private String activeStreamMode = "sub"; // "sub" | "dub"
+    private String activeSource = "";
     private String requestMode = "sub";
     private String customSubtitleName = "";
     private String customSubtitleUrl = "";
@@ -901,7 +902,7 @@ public class PlayerActivity extends Activity {
         tvSubLoading = findViewById(R.id.tv_sub_loading);
 
         if (title != null && !title.isEmpty()) {
-            tvPlayerTitle.setText(title + " - Ep " + ep);
+            tvPlayerTitle.setText(TabletUi.is(this) ? title : title + " - Ep " + ep);
         } else {
             tvPlayerTitle.setText("Episode " + ep);
         }
@@ -1012,6 +1013,7 @@ public class PlayerActivity extends Activity {
             updateAspectButtonLabel();
         } catch (Throwable ignored) {}
 
+        setupTabletControls();
         updateLayoutForOrientation(getResources().getConfiguration().orientation);
 
         // Pastikan hideSystemUi / showSystemUi dieksekusi setelah decorView terpasang di window
@@ -1235,6 +1237,18 @@ public class PlayerActivity extends Activity {
         if (clock != null) clock.setVisibility(View.GONE);
     }
 
+    /** Tablet mendatar (Figma Tablet · Player): judul 18sp, info 12sp mono, scrim atas 140dp. */
+    private void styleTabletTopBar() {
+        tvPlayerTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
+        tvPlayerTitle.setTextColor(Palette.IMG_TEXT);
+        if (tvSubStatus != null) {
+            tvSubStatus.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            tvSubStatus.setTextColor(0xFFD6D3CD);
+        }
+        layoutTopBar.setPadding(dpToPx(16), dpToPx(16), dpToPx(16), dpToPx(76));
+        layoutTopBar.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xBF000000, 0x00000000}));
+    }
+
     private void updateLayoutForOrientation(int orientation) {
         boolean isTv = TvFocusHelper.isTv(this);
         if (isTv || orientation == Configuration.ORIENTATION_LANDSCAPE) {
@@ -1259,6 +1273,7 @@ public class PlayerActivity extends Activity {
                 layoutTopBar.setPadding(padStart, dpToPx(16), padStart, dpToPx(16));
             }
             if (!isTv) stylePhoneLandscapeBar();
+            if (tabletPlayer != null) styleTabletTopBar();
             hideSystemUi();
         } else {
             // Mode Watch Portrait View
@@ -1288,6 +1303,7 @@ public class PlayerActivity extends Activity {
             showSystemUiForPortrait();
             updatePortraitEpisodeDisplay();
         }
+        layoutTabletControls();
         applySubtitleStyle();
     }
 
@@ -1312,6 +1328,8 @@ public class PlayerActivity extends Activity {
 
     private void handleBackAction() {
         performHapticTick();
+        if (tabletStyle != null) { closeTabletStyle(); return; }
+        if (TabletUi.is(this) && isEpisodeStripShown()) { hideEpisodeStrip(); return; }
         if (isScreenLocked) {
             showUnlockButtonBriefly();
             Toast.makeText(this, "Layar terkunci. Buka kunci layar terlebih dahulu.", Toast.LENGTH_SHORT).show();
@@ -1798,9 +1816,10 @@ public class PlayerActivity extends Activity {
             boolean isVisible = (visibility == View.VISIBLE);
             if (!isVisible) downFromTimeBar = false;
             boolean isLandscape = TvFocusHelper.isTv(this) || getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+            if (isVisible && TabletUi.is(this)) hideEpisodeStrip();
             // Naikkan subtitle saat kontrol tampil supaya tidak menimpa seek bar & tombol bawah.
             if (tvSubtitles != null && !isEpisodeStripShown()) {
-                float lift = isVisible ? -96f * getResources().getDisplayMetrics().density : 0f;
+                float lift = isVisible ? -(isTabletLandscape() ? TabletPlayer.SUBTITLE_LIFT_DP : 96f) * getResources().getDisplayMetrics().density : 0f;
                 tvSubtitles.animate().cancel();
                 tvSubtitles.animate().translationY(lift).setDuration(150).start();
             }
@@ -1821,7 +1840,8 @@ public class PlayerActivity extends Activity {
                 hidePauseOverlay();
                 updatePlayerClock();
                 handler.removeCallbacks(hideTopBarRunnable);
-                handler.postDelayed(hideTopBarRunnable, 5000);
+                // Tablet: mulai mengikuti tombol bawah begitu animasi munculnya (250 ms) selesai.
+                handler.postDelayed(hideTopBarRunnable, isTabletLandscape() ? 600 : 5000);
                 bindExoControlButtons();
                 updateExoButtonStates();
                 if (btnExoSub != null) {
@@ -2102,11 +2122,15 @@ public class PlayerActivity extends Activity {
         handler.postDelayed(hideUnlockButtonRunnable, 3000);
     }
 
-    private final Runnable hideTopBarRunnable = this::hideTopBarUnlessControls;
+    private final Runnable hideTopBarRunnable = this::hideTopBarWithControls;
 
-    /** HP: selama kontrol bertahan (misalnya saat dijeda) bilah atas tetap ada; listener kontrol yang menyembunyikannya. */
-    private void hideTopBarUnlessControls() {
-        if (!TvFocusHelper.isTv(this) && playerView != null && playerView.isControllerFullyVisible()) return;
+    /** HP dan tablet: bilah atas pergi bersama tombol bawah, dan tetap ada selama kontrol bertahan (misalnya saat dijeda). */
+    private void hideTopBarWithControls() {
+        if (!TvFocusHelper.isTv(this) && playerView != null && playerView.isControllerFullyVisible()) {
+            // Tablet: cek lagi sampai kontrol pergi. HP: listener kontrol yang menyembunyikannya.
+            if (isTabletLandscape()) handler.postDelayed(hideTopBarRunnable, 300);
+            return;
+        }
         hideTopBar();
     }
 
@@ -2192,7 +2216,8 @@ public class PlayerActivity extends Activity {
             hidePauseOverlay();
             updatePlayerClock();
             handler.removeCallbacks(hideTopBarRunnable);
-            handler.postDelayed(hideTopBarRunnable, 5000);
+            boolean follow = isTabletLandscape() && playerView != null && playerView.isControllerFullyVisible();
+            handler.postDelayed(hideTopBarRunnable, follow ? 300 : 5000);
         }
         if (btnScreenLock != null && !TvFocusHelper.isTv(this) && !isScreenLocked) {
             btnScreenLock.setVisibility(View.VISIBLE);
@@ -3419,6 +3444,7 @@ public class PlayerActivity extends Activity {
                 if (res.optBoolean("success")) {
                     JSONObject data = res.getJSONObject("data");
                     activeStreamMode = data.optString("mode", "sub");
+                    activeSource = data.optString("source", "");
                     String streamUrl = "";
                     String masterUrl = data.optString("master", "");
                     if (!masterUrl.isEmpty()) {
@@ -4107,6 +4133,11 @@ public class PlayerActivity extends Activity {
             }
         }
         if (tvSubStatus == null) return;
+        if (tabletPlayer != null) {
+            tvSubStatus.setText("Ep " + ep + " · " + activeStreamMode.toUpperCase(java.util.Locale.ROOT) + " · " + qualityLabel()
+                    + (activeSource.isEmpty() ? "" : " · " + sourceLabel(activeSource)));
+            return;
+        }
         if (!subEnabled || activeSubUrl == null || activeSubUrl.isEmpty()) {
             if ("dub".equalsIgnoreCase(activeStreamMode) || (activeSubUrl == null || activeSubUrl.isEmpty())) {
                 tvSubStatus.setText("Audio: English Dub (Tanpa Subtitle)");
@@ -5182,14 +5213,15 @@ public class PlayerActivity extends Activity {
         boolean isTv = TvFocusHelper.isTv(this);
         String pos = sp.getString("sub_pos", "low");
         String bg = sp.getString("sub_bg", "subtle");
-        String defaultSize = isTv ? "large" : "medium";
+        boolean isTablet = TabletUi.is(this);
+        String defaultSize = isTv || isTablet ? "large" : "medium";
         String size = sp.getString("sub_size", defaultSize);
         String wrapMode = sp.getString("sub_wrap", "compact");
 
         // 1. Margin Bawah (Posisi)
         int marginDp = 22; // Default 22dp: Rendah & pas di batas bawah layar
-        if (isTv) {
-            // Nilai Figma TV: Sangat bawah 10, Bawah 22, Sedang 40, Tinggi 58.
+        if (isTv || isTablet) {
+            // Nilai Figma TV dan tablet: Sangat bawah 10, Bawah 22, Sedang 40, Tinggi 58.
             if ("lowest".equals(pos)) marginDp = 10;
             else if ("mid".equals(pos)) marginDp = 40;
             else if ("high".equals(pos)) marginDp = 58;
@@ -5227,7 +5259,12 @@ public class PlayerActivity extends Activity {
         subMaxLines = isTv ? subLinesValue(sp) : 0;
         subBaseWidthPx = maxSubWidthPx;
         subWideWidthPx = (int) (screenWidth * 0.92f);
-        if (isTv && subPreviewOwner != null) {
+        if (tabletStyle != null) {
+            // Panel gaya di tablet: contoh subtitle berada di tengah area video yang tidak tertutup.
+            int sheetPx = dpToPx(TabletPlayer.StylePanel.WIDTH_DP);
+            subBaseWidthPx = Math.min(subBaseWidthPx, screenWidth - sheetPx - dpToPx(48));
+            tvSubtitles.setTranslationX(-sheetPx / 2f);
+        } else if (isTv && subPreviewOwner != null) {
             // Pratinjau: sheet menutup sisi kanan, jadi subtitle digeser ke area kiri yang masih terlihat.
             int sheetPx = dpToPx(380 + 28);
             int free = Math.max(dpToPx(240), screenWidth - sheetPx - dpToPx(48));
@@ -5261,6 +5298,8 @@ public class PlayerActivity extends Activity {
             else if ("jumbo".equals(size)) sizeSp = 38f;
             else if ("max".equals(size)) sizeSp = 42f;
             else sizeSp = 26f;
+        } else if (isTablet) {
+            sizeSp = TabletPlayer.StylePanel.sizeSp(size);
         } else {
             if ("small".equals(size)) sizeSp = 14f;
             else if ("medium".equals(size)) sizeSp = 17f; // Standar HP
@@ -5286,8 +5325,8 @@ public class PlayerActivity extends Activity {
             tvSubtitles.setShadowLayer(isTv ? 8f : 6f, 2f, 2f, 0xFF000000);
         } else {
             int bgColor = 0x4D000000; // 30% alpha (samar & lembut, tidak pekat)
-            if (isTv) {
-                // Figma TV: Tipis 15%, Transparan sedang 30%, Gelap 70% (Sedang 55% lama ikut Gelap).
+            if (isTv || isTablet) {
+                // Figma TV dan tablet: Tipis 15%, Transparan sedang 30%, Gelap 70% (Sedang 55% lama ikut Gelap).
                 if ("thin".equals(bg)) bgColor = 0x26000000;
                 else if ("dark".equals(bg) || "medium".equals(bg)) bgColor = 0xB3000000;
             } else if ("medium".equals(bg)) bgColor = 0x8C000000; // 55%
@@ -5344,6 +5383,7 @@ public class PlayerActivity extends Activity {
 
     private void showSubtitleStyleDialog() {
         if (TvFocusHelper.isTv(this)) { showSubtitleStyleSheetTv(); return; }
+        if (TabletUi.is(this)) { showTabletStyle(); return; }
         AlertDialog.Builder builder = new AlertDialog.Builder(this, dialogTheme());
         builder.setTitle("Pengaturan Tampilan Subtitle");
 
@@ -5711,6 +5751,7 @@ public class PlayerActivity extends Activity {
 
     private void restoreSubPickerTvFocus() {
         isNavigatingToSubDialog = false;
+        if (tabletStyle != null) { tabletStyle.refresh(); return; }
         tvSheetStack.clear();
         if (playerView != null && TvFocusHelper.isTv(this) && sheetOpener != null) {
             playerView.showController();
@@ -5995,6 +6036,8 @@ public class PlayerActivity extends Activity {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
         if (isInPictureInPictureMode) {
             inForeground = true;
+            closeTabletStyle();
+            hideEpisodeStrip();
             if (playerView != null) {
                 playerView.hideController();
                 playerView.setUseController(false);
@@ -6536,6 +6579,7 @@ public class PlayerActivity extends Activity {
             tvDur.setTextColor(0xFFA1A1A6);
             tvDur.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         }
+        if (tabletPlayer != null) tabletPlayer.styleTimes();
 
         androidx.media3.ui.TimeBar timeBar = playerView.findViewById(androidx.media3.ui.R.id.exo_progress);
         if (timeBar instanceof androidx.media3.ui.DefaultTimeBar) {
@@ -6558,6 +6602,7 @@ public class PlayerActivity extends Activity {
                     dtb.setScrubberColor(Palette.accent);
                 }
             });
+            layoutTabletControls();
         }
         if (timeBar != null && !isTimeBarListenerAttached) {
             isTimeBarListenerAttached = true;
@@ -6711,8 +6756,147 @@ public class PlayerActivity extends Activity {
                 TvFocusHelper.attachFocusScale(btnExoFullscreen, 1.15f, 6f);
             }
         }
+        if (tabletPlayer != null && !tabletTransportStyled) {
+            tabletTransportStyled = true;
+            tabletPlayer.styleTransport(btnExoPrev, btnExoRew, btnExoPlayPause, btnExoFfwd, btnExoNext);
+        }
         enforceExoCustomButtons();
         setupBottomBarFocusChain();
+    }
+
+    // ----- Tablet (Figma Tablet · Player) -----
+
+    private TabletPlayer tabletPlayer;
+    private TabletPlayer.StylePanel tabletStyle;
+    private View tabletStyleDim;
+    private boolean tabletTransportStyled;
+
+    private boolean isTabletLandscape() {
+        return TabletUi.is(this) && TabletUi.landscape(this);
+    }
+
+    private void setupTabletControls() {
+        if (!TabletUi.is(this) || playerView == null || !(layoutTopBar instanceof LinearLayout)) return;
+        tabletPlayer = new TabletPlayer(playerView, (LinearLayout) layoutTopBar);
+        TabletPlayer.onClick(tabletPlayer.quality, this::showQualitySelectorDialog);
+        TabletPlayer.onClick(tabletPlayer.speed, this::showSpeedSelectorDialog);
+        TabletPlayer.onClick(tabletPlayer.subtitle, this::showSubtitleSelectorDialog);
+        TabletPlayer.onClick(tabletPlayer.episodes, this::showEpisodeStrip);
+        TabletPlayer.onClick(tabletPlayer.next, this::playNextEpisode);
+        tabletPlayer.addCorner(R.drawable.ic_sheet_subtitles, "Gaya subtitle", this::showTabletStyle);
+        tabletPlayer.addCorner(R.drawable.ic_player_settings, "Pengaturan pemutar", this::showPlayerUnifiedSettingsDialog);
+        tabletPlayer.addCorner(R.drawable.ic_player_swap, "Ganti server", this::showServerDialog);
+        if (btnScreenLock instanceof android.widget.ImageButton) tabletPlayer.styleLock((android.widget.ImageButton) btnScreenLock);
+        tabletPlayer.stylePill(btnSkipOpEd, R.drawable.ic_player_next);
+        tabletPlayer.stylePill((TextView) btnScreenUnlock, R.drawable.ic_player_lock);
+        if (tvSubStatus != null) tvSubStatus.setTypeface(Typeface.MONOSPACE);
+    }
+
+    /** Letak kontrol tablet untuk arah layar sekarang; tegak kembali ke susunan HP. */
+    private void layoutTabletControls() {
+        if (tabletPlayer == null) return;
+        boolean land = TabletUi.landscape(this);
+        tabletPlayer.apply(land);
+        refreshTabletControls();
+        int bottom = dpToPx(land ? TabletPlayer.SKIP_BOTTOM_DP : 72);
+        if (btnSkipOpEd == null || ((ViewGroup.MarginLayoutParams) btnSkipOpEd.getLayoutParams()).bottomMargin == bottom) return;
+        TabletPlayer.bottomMargin(btnSkipOpEd, bottom);
+        TabletPlayer.bottomMargin(layoutUpNext, bottom);
+    }
+
+    private String qualityLabel() {
+        return activeQuality == null || activeQuality.isEmpty() || "best".equalsIgnoreCase(activeQuality)
+                || "auto".equalsIgnoreCase(activeQuality) ? "Auto" : activeQuality.toLowerCase(java.util.Locale.ROOT);
+    }
+
+    private void refreshTabletControls() {
+        String q = qualityLabel(), spd = formatSpeedLabel(currentPlaybackSpeed).replace('x', '\u00d7');
+        String sub = !subEnabled ? "Subtitle mati" : activeSubUrl == null || activeSubUrl.isEmpty() ? "Tanpa subtitle" : subLabelTv();
+        tabletPlayer.quality.setText("hd".equals(q) ? "HD" : q);
+        tabletPlayer.quality.setContentDescription("Kualitas " + q);
+        tabletPlayer.speed.setText(spd);
+        tabletPlayer.speed.setContentDescription("Kecepatan " + spd);
+        tabletPlayer.subtitle.setText(sub);
+        tabletPlayer.subtitle.setContentDescription(sub.toLowerCase(java.util.Locale.ROOT).contains("subtitle") ? sub : "Subtitle " + sub);
+        tabletPlayer.episodes.setVisibility(episodeList.size() == 1 ? View.GONE : View.VISIBLE);
+        boolean hasNext = hasNextEpisode();
+        tabletPlayer.next.setVisibility(hasNext && TabletUi.landscape(this) ? View.VISIBLE : View.GONE);
+        if (hasNext) tabletPlayer.next.setText("Ep " + getNextEpisodeNumber() + " · berikutnya");
+        long dur = player != null ? player.getDuration() : C.TIME_UNSET;
+        boolean known = dur != C.TIME_UNSET && dur > 0;
+        boolean op = known && introEndMs > introStartMs, ed = known && outroEndMs > outroStartMs;
+        tabletPlayer.setSegments(op ? introStartMs / (float) dur : 0, op ? Math.min(1f, introEndMs / (float) dur) : 0,
+                ed ? outroStartMs / (float) dur : 0, ed ? Math.min(1f, outroEndMs / (float) dur) : 0);
+        updateOpEdMarkers();
+    }
+
+    private void showServerDialog() {
+        String cur = sourceLabel(activeSource);
+        new AlertDialog.Builder(this, dialogTheme())
+                .setTitle("Ganti server")
+                .setSingleChoiceItems(new String[]{cur + " · sedang diputar", "ani.pm · cadangan"}, 0, (d, which) -> {
+                    d.dismiss();
+                    if (which == 1) openAnipm(ANIPM_MANUAL);
+                })
+                .setNegativeButton("Batal", null)
+                .show();
+    }
+
+    private void showTabletStyle() {
+        if (tabletStyle != null || playerView == null) return;
+        boolean light = "terang".equals(Palette.themeKey(getSharedPreferences(Palette.PREFS, MODE_PRIVATE)));
+        SharedPreferences sp = getSharedPreferences("kitsunetv_player_prefs", Context.MODE_PRIVATE);
+        if (light) Palette.restyle(this, true);
+        tabletStyle = new TabletPlayer.StylePanel(this, sp, new TabletPlayer.StyleHost() {
+            @Override public void changed() { applySubtitleStyle(); }
+            @Override public void sync() { showSubtitleLineSync(player != null ? player.getCurrentPosition() : 0L); }
+            @Override public String offset() { return formatOffsetId(subtitleOffsetMs); }
+            @Override public void closed() { closeTabletStyle(); }
+            @Override public void reset() {
+                sp.edit().putString("sub_pos", "low").putString("sub_bg", "subtle").putString("sub_size", "large")
+                        .putString("sub_wrap", "compact").apply();
+                setSubtitleOffsetQuiet(0L);
+                applySubtitleStyle();
+                Toast.makeText(PlayerActivity.this, "Tampilan dan offset subtitle kembali ke bawaan", Toast.LENGTH_SHORT).show();
+            }
+        });
+        if (light) Palette.restyle(this, false);
+        hideTopBar();
+        hidePauseOverlay();
+        handler.removeCallbacks(pauseOverlayRunnable);
+        playerView.hideController();
+        playerView.setUseController(false);
+        FrameLayout overlay = playerView.getOverlayFrameLayout();
+        if (overlay != null) {
+            // Di bawah teks subtitle, jadi contoh tetap seterang saat menonton.
+            tabletStyleDim = new View(this);
+            tabletStyleDim.setBackgroundColor(0x4D000000);
+            overlay.addView(tabletStyleDim, 0, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
+        ((ViewGroup) findViewById(android.R.id.content)).addView(tabletStyle);
+        tabletStyle.enter();
+        subPreviewText = "Kita sudah berjalan sejauh ini.\nSedikit lagi tidak akan terasa jauh.";
+        if (tvSubtitles != null) {
+            tvSubtitles.animate().cancel();
+            tvSubtitles.setTranslationY(0f);
+        }
+        applySubtitleStyle();
+        refreshSubtitleText();
+    }
+
+    private void closeTabletStyle() {
+        if (tabletStyle == null) return;
+        tabletStyle.leave();
+        tabletStyle = null;
+        if (tabletStyleDim != null) ((ViewGroup) tabletStyleDim.getParent()).removeView(tabletStyleDim);
+        tabletStyleDim = null;
+        subPreviewText = null;
+        applySubtitleStyle();
+        refreshSubtitleText();
+        if (playerView != null) {
+            playerView.setUseController(true);
+            playerView.showController();
+        }
     }
 
     private void enforceExoCustomButtons() {
@@ -6801,9 +6985,9 @@ public class PlayerActivity extends Activity {
         refreshTvBarExtras();
     }
 
-    /** TV: tanda awal/akhir OP dan ED di seek bar (memakai penanda ad bawaan DefaultTimeBar). */
+    /** TV dan tablet: tanda awal/akhir OP dan ED di seek bar (memakai penanda ad bawaan DefaultTimeBar). */
     private void updateOpEdMarkers() {
-        if (playerView == null || !TvFocusHelper.isTv(this)) return;
+        if (playerView == null || !TvFocusHelper.isTv(this) && tabletPlayer == null) return;
         List<Long> t = new ArrayList<>();
         if (introEndMs > introStartMs) { t.add(introStartMs); t.add(introEndMs); }
         if (outroEndMs > outroStartMs) { t.add(outroStartMs); t.add(outroEndMs); }
@@ -6814,6 +6998,11 @@ public class PlayerActivity extends Activity {
         if (tb instanceof androidx.media3.ui.DefaultTimeBar) {
             ((androidx.media3.ui.DefaultTimeBar) tb).setAdMarkerColor(Palette.warning);
             ((androidx.media3.ui.DefaultTimeBar) tb).setPlayedAdMarkerColor(Palette.alpha(Palette.warning, 0x99));
+            if (tabletPlayer != null) {
+                // Figma tablet: celah gelap di antara bagian, bukan tanda berwarna.
+                ((androidx.media3.ui.DefaultTimeBar) tb).setAdMarkerColor(0xFF101012);
+                ((androidx.media3.ui.DefaultTimeBar) tb).setPlayedAdMarkerColor(0xFF101012);
+            }
         }
         long[] times = new long[t.size()];
         boolean[] played = new boolean[t.size()];
@@ -6856,14 +7045,13 @@ public class PlayerActivity extends Activity {
     }
 
     private void refreshTvBarExtras() {
+        if (tabletPlayer != null) refreshTabletControls();
         if (tvBarEpisode != null) {
             int total = episodeList != null ? episodeList.size() : 0;
             tvBarEpisode.setText(total > 1 ? "·  Episode " + ep + " dari " + total : "·  Episode " + ep);
         }
         if (pillQuality != null) {
-            String q = activeQuality == null || activeQuality.isEmpty() || "best".equalsIgnoreCase(activeQuality)
-                    || "auto".equalsIgnoreCase(activeQuality) ? "Auto" : activeQuality.toLowerCase(java.util.Locale.ROOT);
-            pillQuality.setText(q);
+            pillQuality.setText(qualityLabel());
         }
         if (pillSpeed != null) pillSpeed.setText(formatSpeedLabel(currentPlaybackSpeed).replace('x', '\u00d7'));
         if (pillSub != null) {
@@ -7725,7 +7913,7 @@ public class PlayerActivity extends Activity {
         tvEpStripMeta.setTypeface(Typeface.MONOSPACE);
         tvEpStripMeta.setPadding(dpToPx(12), 0, 0, 0);
         header.addView(tvEpStripMeta, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        String[] hints = {"OK", "Putar", "Back", "Tutup"};
+        String[] hints = TabletUi.is(this) ? new String[0] : new String[]{"OK", "Putar", "Back", "Tutup"};
         for (int i = 0; i + 1 < hints.length; i += 2) {
             TextView key = new TextView(this);
             key.setText(hints[i]);
@@ -7758,6 +7946,9 @@ public class PlayerActivity extends Activity {
         rv.setAdapter(epStripAdapter);
         strip.addView(rv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dpToPx(72)));
         rvEpStrip = rv;
+        if (TabletUi.is(this)) rv.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override public void onScrolled(@NonNull RecyclerView v, int dx, int dy) { bumpEpStripHide(); }
+        });
 
         strip.setVisibility(View.GONE);
         wrap.addView(strip, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
@@ -8673,7 +8864,7 @@ public class PlayerActivity extends Activity {
         }
 
         if (title != null && !title.isEmpty()) {
-            tvPlayerTitle.setText(title + " - Ep " + ep);
+            tvPlayerTitle.setText(TabletUi.is(this) ? title : title + " - Ep " + ep);
         } else {
             tvPlayerTitle.setText("Episode " + ep);
         }

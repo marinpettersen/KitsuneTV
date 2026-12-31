@@ -179,4 +179,225 @@ public class TabletRenderTest extends RenderBase {
         shot(ctl.get(), "tablet-gelap-pembaruan", ShadowDialog.getLatestDialog());
         ctl.pause().stop().destroy();
     }
+
+    // ------------------------------------------------------------------ pemutar
+
+    @Test @Config(qualifiers = "sw800dp-w1280dp-h800dp-land-hdpi") public void playerDark() throws Exception { player("gelap", ""); }
+    @Test @Config(qualifiers = "sw800dp-w1280dp-h800dp-land-hdpi") public void playerLight() throws Exception { player("terang", ""); }
+    @Test @Config(qualifiers = "sw600dp-w960dp-h600dp-land-hdpi", fontScale = 1.3f) public void playerSmall() throws Exception { player("gelap", "-kecil"); }
+
+    private void player(String t, String suffix) throws Exception {
+        theme(t);
+        PlayerActivity[] out = new PlayerActivity[1];
+        ActivityController<PlayerActivity> ctl = openPlayer(out);
+        PlayerActivity a = out[0];
+        String p = "tablet-" + t + suffix + "-pemutar";
+        androidx.media3.ui.PlayerView pv = a.findViewById(R.id.player_view);
+        TabletPlayer tp = (TabletPlayer) field(a, "tabletPlayer");
+        Assert.assertEquals("Ep 59 · berikutnya", tp.next.getText().toString());
+        Assert.assertEquals("Indonesia", tp.subtitle.getText().toString());
+        shot(a, p);
+        inside(a, tp.quality, tp.speed, tp.subtitle, tp.episodes, tp.next);
+
+        tp.episodes.performClick();
+        settle(600);
+        shot(a, p + "-episode");
+        a.onBackPressed();
+        settle(300);
+        Assert.assertFalse("Kembali menutup daftar episode dulu", a.isFinishing());
+
+        call(a, "showTabletStyle");
+        settle(800);
+        shot(a, p + "-gaya");
+        TextView sub = a.findViewById(R.id.tv_subtitles);
+        android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
+        float base = sub.getTextSize();
+        TabletPlayer.StylePanel panel = (TabletPlayer.StylePanel) field(a, "tabletStyle");
+        chip(panel, "Ukuran 22sp").performClick();
+        chip(panel, "Posisi Tinggi · 58dp").performClick();
+        settle(300);
+        Assert.assertEquals(sp(dm, 19), base, 0.1f);
+        Assert.assertEquals(sp(dm, 22), sub.getTextSize(), 0.1f);
+        Assert.assertEquals(Math.round(58 * dm.density), ((android.view.ViewGroup.MarginLayoutParams) sub.getLayoutParams()).bottomMargin);
+        Assert.assertTrue(chip(panel, "Ukuran 22sp").isSelected());
+        a.onBackPressed();
+        settle(500);
+        Assert.assertNull("Kembali menutup panel", field(a, "tabletStyle"));
+        Assert.assertNull(panel.getParent());
+        Assert.assertEquals(0f, sub.getTranslationX(), 0f);
+        ctl.pause().stop().destroy();
+    }
+
+    /** Diputar ke tegak lalu kembali: susunan HP saat tegak, baris tablet utuh lagi saat mendatar. */
+    @Test
+    @Config(qualifiers = "sw800dp-w1280dp-h800dp-land-hdpi")
+    public void playerRotate() throws Exception {
+        theme("gelap");
+        PlayerActivity[] out = new PlayerActivity[1];
+        ActivityController<PlayerActivity> ctl = openPlayer(out);
+        PlayerActivity a = out[0];
+        TabletPlayer tp = (TabletPlayer) field(a, "tabletPlayer");
+        android.view.View pos = a.findViewById(androidx.media3.ui.R.id.exo_position), gear = a.findViewById(androidx.media3.ui.R.id.exo_settings);
+        Assert.assertFalse(gear.isShown());
+        turn(ctl, PORT);
+        ((androidx.media3.ui.PlayerView) a.findViewById(R.id.player_view)).showController();
+        settle(500);
+        playing(a);
+        measure(a);
+        shot(a, "tablet-gelap-tegak-pemutar");
+        Assert.assertFalse(tp.next.isShown());
+        Assert.assertTrue(gear.isShown());
+        Assert.assertFalse(tp.quality.isShown());
+        Assert.assertEquals(androidx.media3.ui.R.id.exo_time, ((android.view.View) pos.getParent()).getId());
+        call(a, "showTabletStyle");
+        settle(800);
+        measure(a);
+        shot(a, "tablet-gelap-tegak-pemutar-gaya");
+        call(a, "closeTabletStyle");
+        turn(ctl, "sw800dp-w1280dp-h800dp-land-hdpi");
+        ((androidx.media3.ui.PlayerView) a.findViewById(R.id.player_view)).showController();
+        settle(500);
+        playing(a);
+        measure(a);
+        shot(a, "tablet-gelap-pemutar-diputar-balik");
+        Assert.assertTrue("bilah atas kembali", a.findViewById(R.id.layout_top_bar).isShown());
+        Assert.assertTrue(tp.quality.isShown());
+        Assert.assertFalse(gear.isShown());
+        inside(a, tp.quality, tp.speed, tp.subtitle, tp.episodes, tp.next);
+        ctl.pause().stop().destroy();
+    }
+
+    /** Ketukan di video memunculkan dan menyembunyikan bilah atas bersama kontrol bawah, dan keduanya bertahan saat dijeda. */
+    @Test
+    @Config(qualifiers = "sw800dp-w1280dp-h800dp-land-hdpi")
+    public void playerTap() throws Exception {
+        theme("gelap");
+        PlayerActivity[] out = new PlayerActivity[1];
+        ActivityController<PlayerActivity> ctl = openPlayer(out);
+        PlayerActivity a = out[0];
+        androidx.media3.ui.PlayerView pv = a.findViewById(R.id.player_view);
+        android.view.View top = a.findViewById(R.id.layout_top_bar);
+        pv.hideController();
+        settle(3000);
+        Assert.assertFalse(top.isShown());
+        tap(pv);
+        settle(1000);
+        Assert.assertTrue("kontrol tampil", pv.isControllerFullyVisible());
+        Assert.assertTrue("bilah atas ikut tampil", top.isShown());
+        settle(6000);
+        Assert.assertEquals("bilah atas sama dengan kontrol", pv.isControllerFullyVisible(), top.isShown());
+        if (!pv.isControllerFullyVisible()) { tap(pv); settle(1000); }
+        tap(pv);
+        settle(3000);
+        Assert.assertFalse(pv.isControllerFullyVisible());
+        Assert.assertFalse(top.isShown());
+        ctl.pause().stop().destroy();
+    }
+
+    private static void tap(android.view.View v) {
+        long t = android.os.SystemClock.uptimeMillis();
+        float x = v.getWidth() * 0.5f, y = v.getHeight() * 0.3f;
+        v.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t, android.view.MotionEvent.ACTION_DOWN, x, y, 0));
+        v.dispatchTouchEvent(android.view.MotionEvent.obtain(t, t + 30, android.view.MotionEvent.ACTION_UP, x, y, 0));
+    }
+
+    private static void turn(ActivityController<PlayerActivity> ctl, String qualifiers) {
+        RuntimeEnvironment.setQualifiers("+" + qualifiers);
+        ctl.configurationChange(ctl.get().getResources().getConfiguration());
+        settle(500);
+        measure(ctl.get());
+    }
+
+    private static void measure(PlayerActivity a) {
+        android.view.View v = a.getWindow().getDecorView();
+        android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
+        v.measure(android.view.View.MeasureSpec.makeMeasureSpec(dm.widthPixels, android.view.View.MeasureSpec.EXACTLY),
+                android.view.View.MeasureSpec.makeMeasureSpec(dm.heightPixels, android.view.View.MeasureSpec.EXACTLY));
+        v.layout(0, 0, dm.widthPixels, dm.heightPixels);
+        settle(500);
+    }
+
+    /** Pemutar dengan keadaan seperti sedang menonton; tanpa sumber video, jadi gambar latar dipasang sendiri. */
+    private static ActivityController<PlayerActivity> openPlayer(PlayerActivity[] out) throws Exception {
+        java.util.ArrayList<Integer> eps = new java.util.ArrayList<>();
+        for (int e = 1; e <= 170; e++) eps.add(e);
+        Intent i = new Intent(ApplicationProvider.getApplicationContext(), PlayerActivity.class)
+                .putExtra("slug", "black-clover").putExtra("title", "Black Clover").putExtra("type", "TV").putExtra("ep", 58)
+                .putIntegerArrayListExtra("episode_list", eps);
+        ActivityController<PlayerActivity> ctl = Robolectric.buildActivity(PlayerActivity.class, i);
+        PlayerActivity a = out[0] = ctl.get();
+        set(a, "anipmLaunched", true);
+        ctl.setup();
+        settle(1500);
+        set(a, "activeQuality", "1080p");
+        set(a, "activeSubUrl", "x");
+        set(a, "activeSource", "hianime");
+        a.findViewById(R.id.layout_buffering).setAlpha(0);
+        String art = System.getProperty("pemutar");
+        if (art != null) {
+            android.widget.ImageView iv = new android.widget.ImageView(a);
+            iv.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            iv.setImageBitmap(android.graphics.BitmapFactory.decodeFile(art));
+            ((android.view.ViewGroup) a.findViewById(androidx.media3.ui.R.id.exo_content_frame)).addView(iv);
+        }
+        call(a, "updateExoButtonStates");
+        java.lang.reflect.Method st = PlayerActivity.class.getDeclaredMethod("updateSubStatusText", boolean.class);
+        st.setAccessible(true);
+        st.invoke(a, true);
+        ((androidx.media3.ui.PlayerView) a.findViewById(R.id.player_view)).showController();
+        settle(600);
+        playing(a);
+        return ctl;
+    }
+
+    /** Isi kontrol seperti video 23:40 yang diputar sampai 01:12; tanpa ini tombolnya redup karena belum ada video. */
+    private static void playing(PlayerActivity a) throws Exception {
+        androidx.media3.ui.DefaultTimeBar seek = a.findViewById(androidx.media3.ui.R.id.exo_progress);
+        seek.setEnabled(true);
+        seek.setDuration(1420000);
+        seek.setPosition(72000);
+        seek.setBufferedPosition(520000);
+        seek.setAdGroupTimesMs(new long[]{42000, 132000, 1330000}, new boolean[3], 3);
+        ((TextView) a.findViewById(androidx.media3.ui.R.id.exo_position)).setText("01:12");
+        ((TextView) a.findViewById(androidx.media3.ui.R.id.exo_duration)).setText("23:40");
+        ((TabletPlayer) field(a, "tabletPlayer")).setSegments(42 / 1420f, 132 / 1420f, 1330 / 1420f, 1);
+        for (String b : new String[]{"btnExoPlayPause", "btnExoRew", "btnExoFfwd"}) ((android.view.View) field(a, b)).setAlpha(1);
+        ((android.widget.ImageView) field(a, "btnExoPlayPause")).setImageResource(R.drawable.ic_pause);
+        android.widget.Button skip = a.findViewById(R.id.btn_skip_op_ed);
+        skip.setText("Lewati opening");
+        skip.setVisibility(android.view.View.VISIBLE);
+        settle(100);
+    }
+
+    private static void inside(PlayerActivity a, android.view.View... views) {
+        int right = -1, w = a.getWindow().getDecorView().getWidth();
+        for (android.view.View v : views) {
+            int[] at = new int[2];
+            v.getLocationInWindow(at);
+            Assert.assertTrue(v.getContentDescription() + " tumpang tindih atau keluar layar", at[0] > right && at[0] + v.getWidth() <= w && v.getWidth() > 0);
+            right = at[0] + v.getWidth();
+        }
+    }
+
+    private static float sp(android.util.DisplayMetrics dm, float v) {
+        return android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, v, dm);
+    }
+
+    private static android.view.View chip(TabletPlayer.StylePanel p, String name) {
+        java.util.ArrayList<android.view.View> found = new java.util.ArrayList<>();
+        p.findViewsWithText(found, name, android.view.View.FIND_VIEWS_WITH_CONTENT_DESCRIPTION);
+        return found.get(0);
+    }
+
+    private static void call(Object o, String method) throws Exception {
+        java.lang.reflect.Method m = o.getClass().getDeclaredMethod(method);
+        m.setAccessible(true);
+        m.invoke(o);
+    }
+
+    private static void set(Object o, String name, Object value) throws Exception {
+        java.lang.reflect.Field f = o.getClass().getDeclaredField(name);
+        f.setAccessible(true);
+        f.set(o, value);
+    }
 }

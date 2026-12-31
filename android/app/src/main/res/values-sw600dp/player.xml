@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Kontrol pemutar tablet (Figma Tablet · Player): bilah waktu lebih tebal dan ikon putar polos di dalam lingkaran gelap. -->
+<resources>
+    <dimen name="exo_styled_progress_bar_height">4dp</dimen>
+    <dimen name="exo_styled_progress_enabled_thumb_size">16dp</dimen>
+    <dimen name="exo_styled_progress_dragged_thumb_size">20dp</dimen>
+    <!-- Juga jarak geser saat kontrol menghilang: seluruh baris tablet turun sampai keluar layar. -->
+    <dimen name="exo_styled_bottom_bar_height">124dp</dimen>
+    <drawable name="exo_styled_controls_play">@drawable/ic_play</drawable>
+    <drawable name="exo_styled_controls_pause">@drawable/ic_pause</drawable>
+</resources>
