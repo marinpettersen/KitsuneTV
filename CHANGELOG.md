@@ -30,6 +30,7 @@ Versi naik PATCH (0.1.1 ke 0.1.2) atas keputusan pemilik proyek, walaupun rilis 
 - HP, tablet, dan TV: judul pesan kosong dan pesan gagal memuat kini memakai huruf kalimat, misalnya "Belum ada anime favorit". Tanpa kenaikan versi tersendiri.
 
 ### Fixed
+- Build APK rilis tidak lagi gagal di pemeriksaan lint karena resource kontrol pemutar tablet. Tanpa kenaikan versi tersendiri.
 - HP, tablet, dan TV, pemutar: posisi tonton terakhir tidak lagi terhapus saat pemutar ditutup atau episode diganti sebelum videonya siap, atau saat dialog Lanjutkan belum dijawab. Bila tautan video terputus di tengah episode dan dimuat ulang, video lanjut dari posisi tadi, bukan dari awal. Kenaikan PATCH dilakukan saat rilis berikutnya.
 - HP, pemutar: satu ketukan pada video kini memunculkan tombol bersama bilah judul, dan ketukan berikutnya menyembunyikan keduanya. Sebelumnya ketukan yang sama dihitung dua kali, sehingga saat mendatar bilah judul langsung hilang lagi, dan saat tegak tombolnya bisa muncul lagi setelah disembunyikan. Bilah judul juga tetap tampil selama tombol tampil, misalnya saat video dijeda. Kenaikan PATCH dilakukan saat rilis berikutnya.
 - HP dan TV, pemutar: suara tidak lagi dobel karena dua pemutar berjalan bersamaan. Ketukan ganda pada episode atau tombol putar hanya membuka satu pemutar, video baru menutup video lama yang masih di jendela kecil (PiP), dan video yang baru siap setelah pemutar ditinggal tidak mulai berputar di latar. Kenaikan PATCH dilakukan saat rilis berikutnya.

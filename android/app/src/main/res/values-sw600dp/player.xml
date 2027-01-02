@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Kontrol pemutar tablet (Figma Tablet · Player): bilah waktu lebih tebal dan ikon putar polos di dalam lingkaran gelap. -->
-<resources>
+<!-- Menimpa resource bawaan Media3, jadi nilai dasarnya ada di pustaka, bukan di values/. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingDefaultResource">
     <dimen name="exo_styled_progress_bar_height">4dp</dimen>
     <dimen name="exo_styled_progress_enabled_thumb_size">16dp</dimen>
     <dimen name="exo_styled_progress_dragged_thumb_size">20dp</dimen>
