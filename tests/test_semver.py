@@ -151,3 +151,14 @@ def test_update_checker_assets_filtering():
         "windows": "https://.../win.zip",
         "linux": "https://.../linux.appimage",
     }
+
+
+def test_versi_aset_web_ikut_versi_rilis():
+    """css/js sendiri memakai ?v= versi rilis, dan index.html selalu dicek ulang oleh WebView."""
+    with open(FRONTEND_HTML, "r", encoding="utf-8") as f:
+        vers = re.findall(r'(?:css/style\.css|js/(?:api|term|app)\.js)\?v=([^"]+)', f.read())
+    assert vers == [get_root_version()] * 4
+    for main in (os.path.join(ROOT_DIR, "backend", "main.py"),
+                 os.path.join(ROOT_DIR, "android", "app", "src", "main", "python", "backend", "main.py")):
+        with open(main, "r", encoding="utf-8") as f:
+            assert 'FileResponse(idx_path, headers={"Cache-Control": "no-cache"})' in f.read()

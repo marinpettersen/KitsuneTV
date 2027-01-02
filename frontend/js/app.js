@@ -1057,6 +1057,7 @@ function openTitle(slug,title,poster,type,epsCounter,meta){
   cur.slug=slug;cur.title=title;cur.poster=poster||cur.poster||"";cur.type=type||cur.type||"";cur.eps=[];
   cur.eps_counter=epsCounter||"";
   cur.lastWatchedEp=null;
+  cur.lastProg=null;
   cur.watched={};
   cur.activeEpRange=null;
   cur.meta=meta||null;
@@ -1377,6 +1378,7 @@ function loadEps(){
           if(!cur.watched) cur.watched = {};
           cur.watched[x.episode] = 1;
           cur.lastWatchedEp = x.episode;
+          setLastProgress(x.episode, x.progress, x.duration);
         }
       });
       if(foundInHist && thisSlug === cur.slug && cur.lastWatchedEp){
@@ -1450,6 +1452,7 @@ function renderEpGrid(){
     if(isLast){
       b.innerHTML = '<span class="ep-num">' + ep + '</span><span class="ep-badge-last">TERAKHIR</span>';
       b.title = "Episode " + ep + " (Terakhir ditonton)";
+      if(cur.lastProg && cur.lastProg.ep === ep) b.style.setProperty("--ep-prog", cur.lastProg.pct + "%");
     } else {
       b.textContent = ep;
       if(isWatched) b.title = "Episode " + ep + " (Sudah ditonton)";
@@ -1508,6 +1511,8 @@ function closeTitle(){
   if(typeof Tui!=="undefined"&&Tui.renderSel){
     setTimeout(function(){ Tui.renderSel(); }, 30);
   }
+  // Episode yang baru ditonton langsung tampil di "Lanjutkan menonton".
+  if(typeof Tui!=="undefined" && Tui.refreshHomeRows) Tui.refreshHomeRows();
 }
 function syncSeg(){
   document.querySelectorAll("#mode-seg button").forEach(function(x){x.classList.toggle("active",x.getAttribute("data-mode")===cur.mode);});
@@ -1523,6 +1528,12 @@ function formatTimeSec(sec){
     return h + ":" + (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
   }
   return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+}
+
+/** Posisi episode terakhir, dipakai bilah di dasar tombol episode halaman detail. */
+function setLastProgress(ep, pos, dur){
+  var pct = dur > 0 ? Math.min(100, Math.round(pos / dur * 100)) : 0;
+  cur.lastProg = {ep: parseInt(ep), pct: pct};
 }
 
 var _lastProgressSaveTime = 0;
@@ -1546,7 +1557,10 @@ function recordWatchProgress(force){
       dur = Math.floor(v.duration || 0);
     }
   }
-  if(curPos <= 0 && !force) return;
+  // Posisi 0 berarti pemutar belum siap atau sudah ditutup (juga saat jendela ditutup,
+  // lewat beforeunload), jadi jangan menimpa posisi yang tersimpan.
+  if(curPos <= 0) return;
+  setLastProgress(cur.ep, curPos, dur);
   window.KitsuneTV.saveProgress(cur.slug, cur.ep, curPos, dur).then(function(){
     renderContinue();
   }).catch(function(){});
@@ -6128,7 +6142,8 @@ function syncSubStyle(){
     try {
       window.art.subtitle.style("fontFamily", fontVal);
       window.art.subtitle.style("color", color);
-      window.art.subtitle.style("backgroundColor", bgVal);
+      // Latar hanya di .art-subtitle-inner (--sub-bg); wadahnya selebar 90% layar.
+      window.art.subtitle.style("backgroundColor", "transparent");
       window.art.subtitle.style("fontSize", szVal);
     } catch(_){}
   }
@@ -8389,8 +8404,15 @@ window.updateMainWallpaper = updateMainWallpaper;
 init();
 
 // ---- Sinkron antar perangkat (/api/sync, Supabase di belakang backend) ----
+var _syncLastOk = null;
 function renderSyncStatus(d){
   d = d || {};
+  // Sinkron berjalan di backend (pertama 5 detik setelah dibuka): muat ulang baris Beranda
+  // begitu ada sinkron baru, supaya tontonan dari HP/TV muncul tanpa membuka ulang aplikasi.
+  if(d.last_ok && d.last_ok !== _syncLastOk){
+    _syncLastOk = d.last_ok;
+    if(typeof Tui !== "undefined" && Tui.refreshHomeRows) Tui.refreshHomeRows();
+  }
   setSidebarVal("sidebar-sync-val", !d.configured ? "" : !d.enabled ? "off" : d.last_error ? "!" : "on");
   var st = $("sync-status"), code = $("sync-code"), ai = $("sync-ai-toggle");
   if(code) code.value = d.code || "";
@@ -8455,7 +8477,18 @@ function closeSyncModal(){
   detachModalFromActiveLayer(m);
 }
 
+/** Pantau status sinkron selama jendela terlihat; berhenti saat dialognya terbuka supaya kode yang sedang diketik tidak tertimpa. */
+function pollSyncStatus(){
+  var m = $("sync-modal");
+  if(document.hidden || (m && !m.classList.contains("hidden"))) return;
+  fetch("/api/sync").then(function(x){ return x.json(); }).then(function(r){
+    if(r && r.success) renderSyncStatus(r.data);
+  }).catch(function(){});
+}
+
 function initSyncUi(){
+  setTimeout(pollSyncStatus, 10000);
+  setInterval(pollSyncStatus, 30000);
   var bind = function(id, fn){ var el = $(id); if(el) el.addEventListener("click", fn); };
   bind("sidebar-sync", openSyncModal);
   bind("drawer-sync", function(){ closeDrawer(); openSyncModal(); });

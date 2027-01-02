@@ -469,6 +469,7 @@ var Tui = (function () {
     var id = a.id || a.slug;
     var card = document.createElement("div");
     card.className = "poster-card";
+    card.setAttribute("data-slug", id);
     card.tabIndex = 0;
     var media = document.createElement("div");
     media.className = "pc-media";
@@ -540,40 +541,72 @@ var Tui = (function () {
       var sec = document.createElement("section");
       sec.className = "home-row hidden";
       wrap.appendChild(sec); // slot dibuat dulu agar urutan baris tetap walau data datang acak
-      Promise.resolve(def.load()).then(function(r){
-        if(token !== S.homeToken || S.view !== "beranda") return;
-        var all = homeAll(r), items = all.slice(0, 20);
-        if(!items.length) return;
-        var d = (r && r.data && !Array.isArray(r.data)) ? r.data : {};
-        if(def.view === "terbaru") $("results-meta").textContent = homeSubtitle(d.total || all.length);
-        var head = document.createElement("div");
-        head.className = "home-row-head";
-        var ttl = document.createElement("button");
-        ttl.className = "home-row-title";
-        ttl.textContent = def.title;
-        ttl.title = "Lihat semua";
-        ttl.addEventListener("click", function(){ setView(def.view); });
-        head.appendChild(ttl);
-        var cnt = def.count ? def.count(d, all.length) : (d.total || all.length) + " judul";
-        if(cnt){
-          var c = document.createElement("span");
-          c.className = "home-row-count";
-          c.textContent = cnt;
-          head.appendChild(c);
-        }
-        var more = document.createElement("button");
-        more.className = "home-row-more";
-        more.textContent = "lihat semua →";
-        more.tabIndex = -1; // remote/keyboard tetap lewat kartu dan judul baris
-        more.addEventListener("click", function(){ setView(def.view); });
-        head.appendChild(more);
-        var track = document.createElement("div");
-        track.className = "home-track";
-        items.forEach(function(a){ track.appendChild(homeCard(a, def.view)); });
-        sec.appendChild(head);
-        sec.appendChild(track);
-        sec.classList.remove("hidden");
-      }).catch(function(){});
+      sec._homeDef = def;
+      fillHomeRow(sec, token);
+    });
+  }
+
+  /** Muat isi satu baris Beranda; isi lama dibiarkan sampai data baru datang dan memang berbeda. */
+  function fillHomeRow(sec, token){
+    var def = sec._homeDef;
+    return Promise.resolve(def.load()).then(function(r){
+      if(token !== S.homeToken || S.view !== "beranda") return;
+      if(!r || !r.success) return;
+      var all = homeAll(r), items = all.slice(0, 20);
+      var key = JSON.stringify([all.length, items]);
+      if(sec._homeKey === key) return;
+      sec._homeKey = key;
+      var oldTrack = sec.querySelector(".home-track");
+      var scrollX = oldTrack ? oldTrack.scrollLeft : 0;
+      var act = document.activeElement;
+      var focused = act && act.classList.contains("poster-card") && sec.contains(act) ? act : null;
+      var focusedId = focused && focused.getAttribute("data-slug");
+      sec.innerHTML = "";
+      sec.classList.toggle("hidden", !items.length);
+      if(!items.length) return;
+      var d = (r.data && !Array.isArray(r.data)) ? r.data : {};
+      if(def.view === "terbaru") $("results-meta").textContent = homeSubtitle(d.total || all.length);
+      var head = document.createElement("div");
+      head.className = "home-row-head";
+      var ttl = document.createElement("button");
+      ttl.className = "home-row-title";
+      ttl.textContent = def.title;
+      ttl.title = "Lihat semua";
+      ttl.addEventListener("click", function(){ setView(def.view); });
+      head.appendChild(ttl);
+      var cnt = def.count ? def.count(d, all.length) : (d.total || all.length) + " judul";
+      if(cnt){
+        var c = document.createElement("span");
+        c.className = "home-row-count";
+        c.textContent = cnt;
+        head.appendChild(c);
+      }
+      var more = document.createElement("button");
+      more.className = "home-row-more";
+      more.textContent = "lihat semua →";
+      more.tabIndex = -1; // remote/keyboard tetap lewat kartu dan judul baris
+      more.addEventListener("click", function(){ setView(def.view); });
+      head.appendChild(more);
+      var track = document.createElement("div");
+      track.className = "home-track";
+      items.forEach(function(a){ track.appendChild(homeCard(a, def.view)); });
+      sec.appendChild(head);
+      sec.appendChild(track);
+      track.scrollLeft = scrollX;
+      if(focused){
+        var cards = Array.prototype.slice.call(track.children);
+        var next = cards.filter(function(x){ return x.getAttribute("data-slug") === focusedId; })[0] || cards[0];
+        window.TvNavigationManager.setFocus(next, "grid", {scroll: false});
+      }
+    }).catch(function(){});
+  }
+
+  /** Segarkan baris milik pengguna setelah menonton atau sinkron, tanpa memuat ulang baris katalog. */
+  function refreshHomeRows(){
+    if(S.view !== "beranda") return;
+    document.querySelectorAll("#results .home-row").forEach(function(sec){
+      var v = sec._homeDef && sec._homeDef.view;
+      if(v === "riwayat" || v === "favorit") fillHomeRow(sec, S.homeToken);
     });
   }
 
@@ -2885,5 +2918,5 @@ var Tui = (function () {
     setView("beranda");
   }
 
-  return {boot:boot,paletteUpdate:function(){PAL.q=null;paletteUpdate();},log:log,clearLog:clearLog,setView:setView,loadView:loadView,moveSel:moveSel,renderSel:renderSel,blurCards:blurCards,openSelected:openSelected,startSearch:startSearch,doSearch:doSearch,renderResults:renderResults,renderPager:renderPager,renderRecents:renderRecents,cmdUsage:cmdUsage,openGenreModal:openGenreModal,closeGenreModal:closeGenreModal,openCatalogFilterModal:openCatalogFilterModal,closeCatalogFilterModal:closeCatalogFilterModal,getGridCols:getGridCols,applyGenreFilter:function(genreOrSlug){applyGenreFilter(slugifyGenre(genreOrSlug));},slugifyGenre:slugifyGenre,view:function(){return S.view;},state:function(){return S;},updateSearchClearBtn:updateSearchClearBtn,pageNext:pageNext,pagePrev:pagePrev,cycleView:cycleView};
+  return {boot:boot,refreshHomeRows:refreshHomeRows,paletteUpdate:function(){PAL.q=null;paletteUpdate();},log:log,clearLog:clearLog,setView:setView,loadView:loadView,moveSel:moveSel,renderSel:renderSel,blurCards:blurCards,openSelected:openSelected,startSearch:startSearch,doSearch:doSearch,renderResults:renderResults,renderPager:renderPager,renderRecents:renderRecents,cmdUsage:cmdUsage,openGenreModal:openGenreModal,closeGenreModal:closeGenreModal,openCatalogFilterModal:openCatalogFilterModal,closeCatalogFilterModal:closeCatalogFilterModal,getGridCols:getGridCols,applyGenreFilter:function(genreOrSlug){applyGenreFilter(slugifyGenre(genreOrSlug));},slugifyGenre:slugifyGenre,view:function(){return S.view;},state:function(){return S;},updateSearchClearBtn:updateSearchClearBtn,pageNext:pageNext,pagePrev:pagePrev,cycleView:cycleView};
 })();

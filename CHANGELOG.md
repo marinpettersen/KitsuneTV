@@ -15,6 +15,14 @@ Format versi menggunakan skema `MAJOR.MINOR.PATCH`:
 
 ## [Unreleased]
 
+### Fixed
+- Desktop dan web, pemutar: posisi tonton terakhir tidak lagi terhapus saat aplikasi atau halaman ditutup setelah menonton, atau saat pemutar ditutup sebelum videonya siap. Kenaikan PATCH dilakukan saat rilis berikutnya.
+- Desktop dan web, Beranda: baris "Lanjutkan menonton" dan "Favorit" kini diperbarui setelah menonton dan setelah sinkron dari perangkat lain. Sebelumnya isinya tetap lama sampai aplikasi dibuka ulang. Kenaikan PATCH dilakukan saat rilis berikutnya.
+- Desktop dan web, pemutar: subtitle tidak lagi berlatar dobel. Kotak gelap selebar layar di belakang kotak subtitle sudah dihapus. Kenaikan PATCH dilakukan saat rilis berikutnya.
+- Desktop dan web, halaman detail: bilah di dasar tombol episode terakhir kini menunjukkan posisi tonton yang sebenarnya, bukan selalu 40%. Kenaikan PATCH dilakukan saat rilis berikutnya.
+- Desktop dan web, menu samping: ekor huruf "g" dan "p" tidak lagi terpotong, misalnya pada "Pengaturan". Kenaikan PATCH dilakukan saat rilis berikutnya.
+- Desktop dan web: setelah aplikasi diperbarui, tampilan versi lama tidak lagi bisa tersangkut di cache. Alamat berkas tampilan kini ikut nomor versi, dan `tools/bump_version.py` menjaganya. Kenaikan PATCH dilakukan saat rilis berikutnya.
+
 ## [0.1.2] - 2027-01-01
 
 Versi naik PATCH (0.1.1 ke 0.1.2) atas keputusan pemilik proyek, walaupun rilis ini memuat tampilan tablet yang menurut SemVer seharusnya MINOR.
