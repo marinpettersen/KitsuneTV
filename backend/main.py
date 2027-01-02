@@ -4729,7 +4729,8 @@ if os.path.isdir(os.path.join(frontend_dir, "assets")):
 async def root():
     idx_path = os.path.join(frontend_dir, "index.html")
     if os.path.isfile(idx_path):
-        return FileResponse(idx_path)
+        # Wajib dicek ulang: index lama di cache WebView memuat css/js versi lama setelah pembaruan.
+        return FileResponse(idx_path, headers={"Cache-Control": "no-cache"})
     return ok({"status": "running", "app": "KitsuneTV Native Android Backend"})
 
 if __name__ == "__main__":

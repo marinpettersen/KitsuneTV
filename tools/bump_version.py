@@ -25,6 +25,7 @@ ANDROID_VER_FILE = os.path.join(ROOT_DIR, "android", "app", "src", "main", "pyth
 WINRES_FILE = os.path.join(ROOT_DIR, "launcher", "winres", "winres.json")
 MANIFEST_FILE = os.path.join(ROOT_DIR, "launcher", "winres", "kitsunetv.manifest")
 FRONTEND_HTML = os.path.join(ROOT_DIR, "frontend", "index.html")
+ASSET_VER_RE = r'((?:css/style\.css|js/(?:api|term|app)\.js)\?v=)([^"]+)'
 README_FILE = os.path.join(ROOT_DIR, "README.md")
 TAURI_CONF = os.path.join(ROOT_DIR, "desktop", "src-tauri", "tauri.conf.json")
 TAURI_CARGO = os.path.join(ROOT_DIR, "desktop", "src-tauri", "Cargo.toml")
@@ -162,6 +163,8 @@ def apply_version(new_version: str, sync_readme: bool = False):
         # Semua badge versi (sidebar dan header), dengan atau tanpa id.
         content = re.sub(r'(<span class="brand-ver"[^>]*>)v[^<]+(</span>)', rf'\g<1>v{new_version}\g<2>', content)
         content = re.sub(r'<span class="dim small">v[^<]+</span>', f'<span class="dim small">v{new_version}</span>', content)
+        # ?v= pada css/js sendiri (bukan vendor), supaya cache WebView tidak memakai berkas versi lama.
+        content = re.sub(ASSET_VER_RE, rf'\g<1>{new_version}', content)
         return content
     update_file(FRONTEND_HTML, repl_html)
     print(f" ✓ {os.path.relpath(FRONTEND_HTML, ROOT_DIR)} -> v{new_version}")
@@ -236,6 +239,8 @@ def check_consistency():
                 errors.append(f"frontend/index.html tidak memuat 'v{curr}'")
             elif stale:
                 errors.append(f"frontend/index.html: badge versi basi {stale} (harus v{curr})")
+            elif any(v != curr for _, v in re.findall(ASSET_VER_RE, c)):
+                errors.append(f"frontend/index.html: ?v= css/js belum {curr}")
             else:
                 print(f" ✓ frontend/index.html: 'v{curr}'")
 
